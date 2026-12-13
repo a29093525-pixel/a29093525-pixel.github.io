@@ -4,7 +4,7 @@ var REF_DATA={"atlas": {"categories": [{"name": "頭頸", "bones": [{"name": "�
 var root=null,lastFocus=null;
 function el(tag,style,text){var e=document.createElement(tag);if(style)e.setAttribute("style",style);if(text!=null)e.textContent=text;return e}
 var S={
- wrap:"position:fixed;inset:0;overflow-y:auto;background:#000;color:#fff;z-index:50;font-family:inherit",
+ wrap:"background:#000;color:#fff;min-height:100vh;font-family:inherit",
  main:"max-width:760px;margin:0 auto;padding:16px 16px 40px",
  h1:"font-size:32px;line-height:1.4;margin:8px 0 20px",
  h2:"font-size:28px;line-height:1.4;margin:28px 0 12px",
@@ -22,7 +22,7 @@ function show(build){
  if(!root){root=el("div",S.wrap);root.id="ref-root";document.body.appendChild(root)}
  root.innerHTML="";root.style.display="block";
  var main=el("main",S.main);root.appendChild(main);build(main);
- root.scrollTop=0;
+ window.scrollTo(0,0);
  var h=main.querySelector("h1");if(h)h.focus();
 }
 function closeRef(){location.href="../"}
@@ -166,7 +166,7 @@ function pointSearch(){
   input.addEventListener("input",update);
   main.appendChild(backBtn("回經絡學",function(){bookHome("meridian")}));
   main.appendChild(backBtn("回到首頁",closeRef));
-  setTimeout(function(){input.focus()},50);
+  
  });
 }
 window.__refOpen=function(bookId){bookHome(bookId)};var q=new URLSearchParams(location.search).get("book");bookHome(q==="atlas"||q==="systems"?q:"meridian");
