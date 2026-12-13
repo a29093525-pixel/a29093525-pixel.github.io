@@ -27,9 +27,9 @@ function show(build){
 }
 function closeRef(){location.href="../"}
 function backBtn(label,fn){return btn(label,fn,true)}
-function practiceBtn(cat,label){
+function practiceBtn(cat,label,bank){
  return btn(label||"去練習這一類題目",function(){
-   try{localStorage.setItem("ref-practice",JSON.stringify({bank:"c4",cat:cat}))}catch(e){}
+   try{localStorage.setItem("ref-practice",JSON.stringify({bank:bank||"c4",cat:cat}))}catch(e){}
    location.href="../";
  },true);
 }
@@ -77,7 +77,8 @@ function bonePage(cat,bone){
     main.appendChild(im);
     main.appendChild(para(img.desc));
   });
-  main.appendChild(backBtn("回解剖圖譜",function(){bookHome("atlas")}));
+  main.appendChild(practiceBtn("骨骼系統","去練習：骨骼系統題目","c2"));
+   main.appendChild(backBtn("回解剖圖譜",function(){bookHome("atlas")}));
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -89,7 +90,7 @@ function contentPage(page,bookId){
     main.appendChild(practiceBtn(page.practiceCat,"去練習："+page.title));
   }
   if(bookId==="systems"){
-    main.appendChild(btn("去練習：人體解剖學系統題庫",function(){try{localStorage.setItem("ref-practice",JSON.stringify({bank:"c7",cat:null}))}catch(e){}location.href="../"},true));
+    main.appendChild(practiceBtn(page.title,"去練習："+page.title,(page.title==="骨骼系統"||page.title==="肌肉系統"||page.title==="神經系統")?"c2":"c7"));
   }
   main.appendChild(backBtn(bookId==="meridian"?"回經絡特殊穴與五行":"回人體十大系統",function(){bookHome(bookId)}));
   main.appendChild(backBtn("回到首頁",closeRef));
