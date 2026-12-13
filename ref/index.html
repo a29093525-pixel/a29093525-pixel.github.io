@@ -97,10 +97,11 @@ function contentPage(page,bookId){
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
+function pointSeq(p){return parseInt(String(p.num).split(".")[1],10)}
 function pointDetail(p,backFn,backLabel){
  show(function(main){
   main.appendChild(heading("h1",p.name,true));
-  main.appendChild(para("所屬經絡："+p.meridian+"，第"+p.num+"個穴。"));
+  main.appendChild(para("所屬經絡："+p.meridian+"，第"+pointSeq(p)+"個穴。"));
   main.appendChild(heading("h2","定位"));
   main.appendChild(para(p.loc));
   if(p.tags&&p.tags.length){
@@ -133,11 +134,11 @@ function meridianList(){
 }
 function meridianPoints(mer){
  show(function(main){
-  var pts=REF_DATA.points.filter(function(p){return p.meridian===mer});
+  var pts=REF_DATA.points.filter(function(p){return p.meridian===mer}).sort(function(a,b){return pointSeq(a)-pointSeq(b)});
   main.appendChild(heading("h1",mer,true));
   main.appendChild(para("共"+pts.length+"個穴，照循行順序排。點穴位看定位、特殊屬性和穴位解剖。"));
   pts.forEach(function(p){
-    main.appendChild(btn("第"+p.num+"穴 "+p.name,function(){pointDetail(p,function(){meridianPoints(mer)},"回"+mer)}));
+    main.appendChild(btn("第"+pointSeq(p)+"個穴 "+p.name,function(){pointDetail(p,function(){meridianPoints(mer)},"回"+mer)}));
   });
   main.appendChild(practiceBtn("經絡","去練習：基礎練習，經絡題目"));
   main.appendChild(practiceBtn("肌肉神經與神經","去練習：進階練習，肌肉神經題目"));
