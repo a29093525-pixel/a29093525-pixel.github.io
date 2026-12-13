@@ -42,16 +42,16 @@ function renderSections(main,page){
 function bookHome(bookId){
  show(function(main){
   if(bookId==="atlas"){
-   main.appendChild(heading("h1","解剖圖譜",true));
-   main.appendChild(para("為什麼這樣排。骨頭照身體部位分，先看整體位置，再看單塊骨頭的形狀和標誌。每一張圖下面都有文字說明，聽旁白也懂。"));
+   main.appendChild(heading("h1","解剖圖譜（骨骼）",true));
+   main.appendChild(para("為什麼這樣排。這本只有骨骼圖，沒有肌肉圖。骨頭照身體部位分，先看整體位置，再看單塊骨頭的形狀和標誌。每一張圖下面都有文字說明，聽旁白也懂。"));
    REF_DATA.atlas.categories.forEach(function(cat){
      main.appendChild(heading("h2",cat.name));
      cat.bones.forEach(function(bone){
-       main.appendChild(btn(bone.name+"，共"+bone.images.length+"張圖",function(){bonePage(cat,bone)}));
+       main.appendChild(btn(bone.name,function(){bonePage(cat,bone)}));
      });
    });
   }else if(bookId==="meridian"){
-   main.appendChild(heading("h1","經絡特殊穴與五行",true));
+   main.appendChild(heading("h1","經絡學",true));
    main.appendChild(para("為什麼這樣排。先學經絡的邏輯，再查穴位，再整理特殊穴和五行。看懂規律，穴位就不用一個一個死背。"));
    REF_DATA.meridian.pages.forEach(function(page){
      main.appendChild(btn(page.title,function(){contentPage(page,"meridian")}));
@@ -59,7 +59,7 @@ function bookHome(bookId){
    main.appendChild(btn("穴位查詢",pointSearch));
    main.appendChild(btn("照經絡查穴位",meridianList));
   }else{
-   main.appendChild(heading("h1","人體十大系統",true));
+   main.appendChild(heading("h1","人體解剖學系統",true));
    main.appendChild(para("為什麼這樣排。身體照系統分，一個系統一頁。先基礎認識，再進階觀念。看完點練習，只練這個系統的題目。"));
    REF_DATA.systems.pages.forEach(function(page){
      main.appendChild(btn(page.title,function(){contentPage(page,"systems")}));
@@ -78,7 +78,7 @@ function bonePage(cat,bone){
     main.appendChild(para(img.desc));
   });
   main.appendChild(practiceBtn("骨骼系統","去練習：骨骼系統題目","c2"));
-   main.appendChild(backBtn("回解剖圖譜",function(){bookHome("atlas")}));
+   main.appendChild(backBtn("回解剖圖譜（骨骼）",function(){bookHome("atlas")}));
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -92,7 +92,7 @@ function contentPage(page,bookId){
   if(bookId==="systems"){
     main.appendChild(practiceBtn(page.title,"去練習："+page.title,(page.title==="骨骼系統"||page.title==="肌肉系統"||page.title==="神經系統")?"c2":"c7"));
   }
-  main.appendChild(backBtn(bookId==="meridian"?"回經絡特殊穴與五行":"回人體十大系統",function(){bookHome(bookId)}));
+  main.appendChild(backBtn(bookId==="meridian"?"回經絡學":"回人體解剖學系統",function(){bookHome(bookId)}));
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -119,7 +119,7 @@ function meridianList(){
     var pts=REF_DATA.points.filter(function(p){return p.meridian===mer});
     main.appendChild(btn(mer+"，共"+pts.length+"個穴",function(){meridianPoints(mer)}));
   });
-  main.appendChild(backBtn("回經絡特殊穴與五行",function(){bookHome("meridian")}));
+  main.appendChild(backBtn("回經絡學",function(){bookHome("meridian")}));
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -155,7 +155,7 @@ function pointSearch(){
     });
   }
   input.addEventListener("input",update);
-  main.appendChild(backBtn("回經絡特殊穴與五行",function(){bookHome("meridian")}));
+  main.appendChild(backBtn("回經絡學",function(){bookHome("meridian")}));
   main.appendChild(backBtn("回到首頁",closeRef));
   setTimeout(function(){input.focus()},50);
  });
