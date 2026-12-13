@@ -42,7 +42,7 @@ function renderSections(main,page){
 function bookHome(bookId){
  show(function(main){
   if(bookId==="atlas"){
-   main.appendChild(heading("h1","解剖圖譜（骨骼）",true));
+   main.appendChild(heading("h1","解剖圖（骨骼）",true));
    main.appendChild(para("為什麼這樣排。這本只有骨骼圖，沒有肌肉圖。骨頭照身體部位分，先看整體位置，再看單塊骨頭的形狀和標誌。每一張圖下面都有文字說明，聽旁白也懂。"));
    REF_DATA.atlas.categories.forEach(function(cat){
      main.appendChild(heading("h2",cat.name));
@@ -78,7 +78,7 @@ function bonePage(cat,bone){
     main.appendChild(para(img.desc));
   });
   main.appendChild(practiceBtn("骨骼系統","去練習：骨骼系統題目","c2"));
-   main.appendChild(backBtn("回解剖圖譜（骨骼）",function(){bookHome("atlas")}));
+   main.appendChild(backBtn("回解剖圖（骨骼）",function(){bookHome("atlas")}));
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
