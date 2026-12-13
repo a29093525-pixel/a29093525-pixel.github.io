@@ -85,7 +85,7 @@ function bookHome(bookId){
      main.appendChild(btn(page.title,function(){nav({view:"content",bookId:"meridian",title:page.title})}));
    });
   }else{
-   main.appendChild(heading("h1","人體解剖學系統查詢",true));
+   main.appendChild(heading("h1","人體解剖學系統",true));
    main.appendChild(para("為什麼這樣排。身體照系統分，一個系統一本小書。點進系統，先看章節目錄。每一章從為什麼開始，一步一步推理，最後整理重點。看完一章點去練習，只練這個系統的題目。內容參考上課講義與相關教材。"));
    REF_DATA.systems.pages.forEach(function(page){
      main.appendChild(btn(page.title,function(){nav({view:"content",bookId:"systems",title:page.title})}));
@@ -127,7 +127,7 @@ function contentPage(bookId,title){
     main.appendChild(btn(ch.heading,function(){nav({view:"chapter",title:page.title,idx:i})}));
    });
    main.appendChild(practiceBtn(page.title,"去練習："+page.title+"全部題目",(page.title==="骨骼系統"||page.title==="肌肉系統"||page.title==="神經系統")?"c2":"c7"));
-   main.appendChild(backBtn("回人體解剖學系統查詢",function(){goBack({view:"book",bookId:"systems"})}));
+   main.appendChild(backBtn("回人體解剖學系統",function(){goBack({view:"book",bookId:"systems"})}));
    main.appendChild(backBtn("回到首頁",closeRef));
   });
   return;
@@ -146,7 +146,7 @@ function contentPage(bookId,title){
   if(bookId==="systems"){
     main.appendChild(practiceBtn(page.title,"去練習："+page.title,(page.title==="骨骼系統"||page.title==="肌肉系統"||page.title==="神經系統")?"c2":"c7"));
   }
-  main.appendChild(backBtn(bookId==="meridian"?"回經絡學":"回人體解剖學系統查詢",function(){goBack({view:"book",bookId:bookId})}));
+  main.appendChild(backBtn(bookId==="meridian"?"回經絡學":"回人體解剖學系統",function(){goBack({view:"book",bookId:bookId})}));
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
