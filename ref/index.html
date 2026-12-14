@@ -106,7 +106,7 @@ function bonesHome(){
       main.appendChild(btn(bone.name,function(){nav({view:"bone",cat:cat.name,bone:bone.name})}));
     });
   });
-  main.appendChild(backBtn("回解剖圖（骨骼與肌肉）",function(){goBack({view:"book",bookId:"atlas"})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -117,7 +117,7 @@ function musclesHome(){
   REF_DATA.muscle.regions.forEach(function(rg){
     main.appendChild(btn(rg.name+"肌肉",function(){nav({view:"muscleRegion",region:rg.name})}));
   });
-  main.appendChild(backBtn("回解剖圖（骨骼與肌肉）",function(){goBack({view:"book",bookId:"atlas"})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -132,7 +132,7 @@ function muscleRegionPage(regionName){
     var count=rg.muscles.filter(function(m){return m.depth===depth}).length;
     if(count)main.appendChild(btn(regionName+depth,function(){nav({view:"muscleDepth",region:regionName,depth:depth})}));
   });
-  main.appendChild(backBtn("回肌肉",function(){goBack({view:"muscles"})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -146,7 +146,7 @@ function muscleDepthPage(regionName,depth){
   rg.muscles.forEach(function(m){
     if(m.depth===depth)main.appendChild(btn(m.name,function(){nav({view:"muscle",region:regionName,name:m.name})}));
   });
-  main.appendChild(backBtn("回"+regionName+"肌肉",function(){goBack({view:"muscleRegion",region:regionName})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -167,9 +167,9 @@ function musclePage(regionName,muscleName){
     });
   }
   if(window.__MUSCLE_IMG&&m.images.length&&window.__MUSCLE_IMG[m.images[0].file.replace("img/","")])drawImgs();
-  else{var sc=document.createElement("script");sc.src=regionFile;sc.onload=drawImgs;document.head.appendChild(sc);}
+  else{var sc=document.createElement("script");sc.src=regionFile+"?v=20261214";sc.onload=drawImgs;sc.onerror=drawImgs;document.head.appendChild(sc);}
   main.appendChild(practiceBtn("肌肉系統","去練習：肌肉系統題目","c2"));
-  main.appendChild(backBtn("回"+regionName+m.depth,function(){goBack({view:"muscleDepth",region:regionName,depth:m.depth})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -188,7 +188,7 @@ function bonePage(catName,boneName){
     main.appendChild(para(img.desc));
   });
   if(bone.name==="斜方肌")main.appendChild(practiceBtn("肌肉系統","去練習：肌肉系統題目","c2"));else main.appendChild(practiceBtn("骨骼系統","去練習：骨骼系統題目","c2"));
-  main.appendChild(backBtn("回骨骼",function(){goBack({view:"bones"})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -206,7 +206,7 @@ function contentPage(bookId,title){
     main.appendChild(btn(ch.heading,function(){nav({view:"chapter",title:page.title,idx:i})}));
    });
    if(page.title==="人體組成與恆定"||page.title==="皮膚系統"||page.title==="感覺器官"){main.appendChild(para("去練習題目準備中，之後照講義內容出題再接上。"));}else{main.appendChild(practiceBtn(page.practiceCat||page.title,"去練習："+page.title+"全部題目",(page.title==="骨骼系統"||page.title==="肌肉系統"||page.title==="神經系統")?"c2":"c7"));}
-   main.appendChild(backBtn("回人體解剖學系統",function(){goBack({view:"book",bookId:"systems"})}));
+   
    main.appendChild(backBtn("回到首頁",closeRef));
   });
   return;
@@ -225,7 +225,7 @@ function contentPage(bookId,title){
   if(bookId==="systems"){
     if(page.title==="人體組成與恆定"||page.title==="皮膚系統"||page.title==="感覺器官"){main.appendChild(para("去練習題目準備中，之後照講義內容出題再接上。"));}else{main.appendChild(practiceBtn(page.practiceCat||page.title,"去練習："+page.title,(page.title==="骨骼系統"||page.title==="肌肉系統"||page.title==="神經系統")?"c2":"c7"));}
   }
-  main.appendChild(backBtn(bookId==="meridian"?"回經絡學":"回人體解剖學系統",function(){goBack({view:"book",bookId:bookId})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -241,7 +241,7 @@ function chapterPage(title,idx){
   ch.paras.forEach(function(t){main.appendChild(para(t))});
   if(page.title==="人體組成與恆定"||page.title==="皮膚系統"||page.title==="感覺器官"){main.appendChild(para("去練習題目準備中，之後照講義內容出題再接上。"));}else{main.appendChild(practiceBtn(page.practiceCat||page.title,"去練習："+page.title+"題目",(page.title==="骨骼系統"||page.title==="肌肉系統"||page.title==="神經系統")?"c2":"c7"));}
   if(idx+1<page.chapters.length)main.appendChild(btn("下一章，"+page.chapters[idx+1].heading,function(){nav({view:"chapter",title:title,idx:idx+1})},true));
-  main.appendChild(backBtn("回"+title+"章節目錄",function(){goBack({view:"content",bookId:"systems",title:title})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -267,7 +267,7 @@ function pointDetail(name,backLabel){
   }
   main.appendChild(practiceBtn("定位","去練習：基礎練習，定位題目"));
   main.appendChild(practiceBtn("肌肉神經與神經","去練習：進階練習，肌肉神經題目"));
-  main.appendChild(backBtn(backLabel||"回上一層",function(){goBack({view:"query"})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -304,7 +304,7 @@ function meridianQuery(q){
     var pts=REF_DATA.points.filter(function(p){return p.meridian===mer});
     main.appendChild(btn(mer+"，共"+pts.length+"個穴",function(){nav({view:"points",mer:mer})}));
   });
-  main.appendChild(backBtn("回經絡學",function(){goBack({view:"book",bookId:"meridian"})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -318,7 +318,7 @@ function meridianPoints(mer){
   });
   main.appendChild(practiceBtn("經絡","去練習：基礎練習，經絡題目"));
   main.appendChild(practiceBtn("肌肉神經與神經","去練習：進階練習，肌肉神經題目"));
-  main.appendChild(backBtn("回經絡查詢",function(){goBack({view:"query"})}));
+  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
