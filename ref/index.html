@@ -36,7 +36,7 @@ function backBtn(label,fn){return btn(label,fn,true)}
 function practiceBtn(cat,label,bank){
  return btn(label||"去練習這一類題目",function(){
    try{localStorage.setItem("ref-practice",JSON.stringify({bank:bank||"c4",cat:cat}))}catch(e){}
-   if(curState&&pendingFocus){curState.returnFocus=pendingFocus;try{history.replaceState(curState,"")}catch(e){}}
+   if(curState&&pendingFocus){curState.returnFocus=pendingFocus;try{history.replaceState(curState,"")}catch(e){}try{sessionStorage.setItem("ref-return",JSON.stringify(curState))}catch(e){}}
    location.href="../";
  },true);
 }
@@ -520,9 +520,14 @@ function jpChapterPage(idx){jpLoad(function(){var c=window.__JP_BOOK.chapters[id
 window.__refOpen=function(bookId){nav({view:"book",bookId:bookId})};
 var params=new URLSearchParams(location.search);
 var q=params.get("book");var sq=params.get("q");
-var initState=sq?{view:"search",q:sq,depth:0}:(q?{view:"book",bookId:(q==="atlas"||q==="systems"||q==="shangke"?q:"meridian"),depth:0}:{view:"refHome",depth:0});
+var navType="";try{var ne=performance.getEntriesByType("navigation");if(ne&&ne[0])navType=ne[0].type}catch(e){}
+var savedState=null;
+if(!sq&&!q){if(history.state&&history.state.view&&history.state.view!=="refHome")savedState=history.state;else if(navType==="back_forward"){try{savedState=JSON.parse(sessionStorage.getItem("ref-return")||"null")}catch(e){}}}
+var initState=savedState||(sq?{view:"search",q:sq,depth:0}:(q?{view:"book",bookId:(q==="atlas"||q==="systems"||q==="shangke"?q:"meridian"),depth:0}:{view:"refHome",depth:0}));
+if(savedState&&savedState.returnFocus)restoreFocus=savedState.returnFocus;
 try{history.replaceState(initState,"")}catch(e){}
 renderState(initState);
+window.addEventListener("pageshow",function(e){if(e.persisted){var s=null;try{s=JSON.parse(sessionStorage.getItem("ref-return")||"null")}catch(err){}if(s&&s.view){restoreFocus=s.returnFocus||null;renderState(s)}}});
 })();
 </script>
 </body></html>
