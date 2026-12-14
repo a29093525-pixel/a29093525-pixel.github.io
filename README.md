@@ -10,7 +10,7 @@
   - data/yiji.js：乙級按摩技術士（也包含共同科目，傳統整復推拿會一起用到）
   - data/zhengfu.js：傳統整復推拿技術士（打開時會先載入 data/yiji.js 的共同科目）
   - data/foot.js：腳底按摩技術士
-  - data/jirou.js：肌肉骨骼與神經題庫
+  - data/jirou.js：肌肉、骨骼與神經題庫
   - data/jiepou.js：解剖生理學題庫
   - data/jingxue.js：經絡學題庫
   - data/shangke.js：傷科推拿與病症題庫
