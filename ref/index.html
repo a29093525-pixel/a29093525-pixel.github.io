@@ -73,6 +73,10 @@ function renderState(st){
  else if(st.view==="skParts")skPartsPage();
  else if(st.view==="skChapters")skChaptersPage(st.part);
  else if(st.view==="skChapter")skChapterPage(st.part,st.idx);
+ else if(st.view==="refHome")refHomePage();
+ else if(st.view==="search")searchPage(st.q||"");
+ else if(st.view==="jpChapters")jpChaptersPage();
+ else if(st.view==="jpChapter")jpChapterPage(st.idx);
 }
 window.addEventListener("popstate",function(e){
  if(e.state&&e.state.view)renderState(e.state);
@@ -93,9 +97,10 @@ function bookHome(bookId){
    });
   }else if(bookId==="shangke"){
    main.appendChild(heading("h1","傷科推拿",true));
-   main.appendChild(para("先選書。激痛點手冊照十部查肌肉和激痛點。傷科按摩學照部位查病症和調理方向。內容參考上課講義與相關教材。"));
+   main.appendChild(para("先選書。激痛點手冊照十部查肌肉和激痛點。傷科按摩學照部位查病症和調理方向。解剖列車照筋膜線看全身連動。內容參考上課講義與相關教材。"));
    main.appendChild(btn("激痛點手冊",function(){nav({view:"jtParts"})}));
    main.appendChild(btn("傷科按摩學",function(){nav({view:"skParts"})}));
+   main.appendChild(btn("解剖列車",function(){nav({view:"jpChapters"})}));
   }else{
    main.appendChild(heading("h1","人體解剖學系統",true));
    main.appendChild(para("順序這樣安排。身體照系統分，一個系統一本小書。點進系統，先看章節目錄。每一章從生活裡遇到的狀況講起，一步一步推理，最後整理重點。看完一章點去練習，只練這個系統的題目。內容參考上課講義與相關教材。"));
@@ -388,9 +393,131 @@ function skChapterPage(pi,ci){skLoad(function(){var c=window.__SK_BOOK.parts[pi]
  main.appendChild(para("題目準備中。"));
  main.appendChild(backBtn("回到首頁",closeRef));
 })})}
+
+function searchForm(initial){
+ var form=document.createElement("form");
+ var input=document.createElement("input");input.type="search";input.name="q";input.setAttribute("style",S.input);
+ input.setAttribute("aria-label","搜尋欄位，可輸入肌肉、穴位、症狀");
+ input.setAttribute("placeholder","可輸入肌肉、穴位、症狀");
+ input.setAttribute("enterkeyhint","search");
+ if(initial)input.value=initial;
+ form.appendChild(input);
+ form.addEventListener("submit",function(e){e.preventDefault();var v=input.value.trim();if(v)nav({view:"search",q:v})});
+ return form;
+}
+function refHomePage(){show(function(main){
+ main.appendChild(heading("h1","參考查詢",true));
+ main.appendChild(searchForm(""));
+ main.appendChild(btn("解剖圖（骨骼與肌肉）",function(){nav({view:"book",bookId:"atlas"})}));
+ main.appendChild(btn("經絡學",function(){nav({view:"book",bookId:"meridian"})}));
+ main.appendChild(btn("人體解剖學系統",function(){nav({view:"book",bookId:"systems"})}));
+ main.appendChild(btn("傷科推拿",function(){nav({view:"book",bookId:"shangke"})}));
+ main.appendChild(backBtn("回到首頁",closeRef));
+})}
+var SEARCH_FIX=[["機動點","激痛點"],["集痛點","激痛點"],["雞痛點","激痛點"],["基隆店","激痛點"],["三科","傷科"],["商科","傷科"],["精確","經穴"],["精血","經穴"],["經血","經穴"],["解播列車","解剖列車"],["接駁列車","解剖列車"],["解頗","解剖"],["雞肉","肌肉"],["骨杜","骨度"],["取血","取穴"],["特殊學","特殊穴"],["精確學","經絡學"],["經絡學學","經絡學"],["武術學","五輸穴"],["吳數學","五輸穴"],["原炫","原穴"],["賣會太遠","脈會太淵"],["太原","太淵"],["孔雀","孔最"],["吃澤","尺澤"],["大林型機","菱形肌"],["高芳雲","膏肓俞"],["鬆動樹","鬆動術"],["衝動術","鬆動術"],["理學檢驗","理學檢查"],["滴血檢查","理學檢查"],["岡上肌","棘上肌"],["肩周炎","肩關節周圍炎"],["五十肩","肩關節周圍炎"],["網球肘","肱骨外上髁炎"],["媽媽手","橈側伸腕肌腱"],["板機指","扳機指"],["腕隧道","腕溝管"],["坐骨神經","坐骨神經痛"]];
+function normQuery(q){
+ var v=String(q||"").trim().replace(/\s+/g,"");
+ SEARCH_FIX.forEach(function(p){v=v.split(p[0]).join(p[1])});
+ return v;
+}
+function loadAllSearchData(cb){
+ var jobs=[];
+ if(!window.__SK_BOOK)jobs.push("shangke-book.js?v=20261214d");
+ if(!window.__JP_BOOK)jobs.push("jiepou-book.js?v=20261214d");
+ for(var i=0;i<10;i++){if(!(window.__JT_PART&&window.__JT_PART[i]))jobs.push("jitong/part"+i+".js?v=20261214d")}
+ var left=jobs.length;if(!left){cb();return}
+ jobs.forEach(function(src){loadJs(src,function(){left--;if(!left)cb()})});
+}
+function buildSearchIndex(){
+ var ix=[];
+ function add(title,sub,text,state){ix.push({title:title,sub:sub,text:(title+" "+sub+" "+(text||"")),state:state})}
+ REF_DATA.atlas.categories.forEach(function(cat){cat.bones.forEach(function(b){
+   add(b.name,"解剖圖，骨骼，"+cat.name,b.images.map(function(im){return im.title+" "+im.desc}).join(" "),{view:"bone",cat:cat.name,bone:b.name});
+ })});
+ REF_DATA.muscle.regions.forEach(function(rg){rg.muscles.forEach(function(m){
+   add(m.name,"解剖圖，肌肉，"+rg.name,m.desc+" "+m.images.map(function(im){return im.caption}).join(" "),{view:"muscle",region:rg.name,name:m.name});
+ })});
+ REF_DATA.points.forEach(function(p){
+   add(p.name,"經絡學，經穴，穴位，"+p.meridian,p.loc+" "+(p.tags||[]).join(" ")+" "+(p.anat||""),{view:"point",name:p.name});
+ });
+ REF_DATA.meridian.pages.forEach(function(page){
+   add(page.title,"經絡學",page.sections.map(function(sec){return sec.heading+" "+sec.paras.join(" ")}).join(" "),{view:"content",bookId:"meridian",title:page.title});
+ });
+ REF_DATA.systems.pages.forEach(function(page){(page.chapters||[]).forEach(function(ch,i){
+   add(ch.heading,"人體解剖學系統，"+page.title,ch.paras.join(" "),{view:"chapter",title:page.title,idx:i});
+ })});
+ JT_INDEX.parts.forEach(function(part){part.chapters.forEach(function(c){
+   var ch=window.__JT_PART&&window.__JT_PART[c.part]&&window.__JT_PART[c.part].chapters[c.id];
+   var text=ch?ch.blocks.map(function(b){return b.x||b.caption||""}).join(" "):"";
+   add(c.title,"傷科推拿，激痛點手冊，"+part.name,text,{view:"jtChapter",part:c.part,id:c.id,title:c.title});
+ })});
+ if(window.__SK_BOOK)window.__SK_BOOK.parts.forEach(function(part,pi){part.chapters.forEach(function(c,ci){
+   add(c.title,"傷科推拿，傷科按摩學，"+part.name,c.sections.map(function(sec){return sec.heading+" "+sec.paras.join(" ")}).join(" "),{view:"skChapter",part:pi,idx:ci});
+ })});
+ if(window.__JP_BOOK)window.__JP_BOOK.chapters.forEach(function(c,i){
+   add(c.title,"傷科推拿，解剖列車",c.sections.map(function(sec){return sec.heading+" "+sec.paras.join(" ")}).join(" "),{view:"jpChapter",idx:i});
+ });
+ return ix;
+}
+function searchPage(rawQ){
+ var q=normQuery(rawQ);
+ show(function(main){
+  main.appendChild(heading("h1","搜尋結果",true));
+  main.appendChild(searchForm(rawQ));
+  main.appendChild(para("搜尋中，請稍候。"));
+ });
+ loadAllSearchData(function(){
+  var ix=buildSearchIndex();
+  var scored=[];
+  ix.forEach(function(e){
+    var score=0;
+    if(e.title===q)score=100;
+    else if(e.title.indexOf(q)>=0)score=80;
+    else if(q.length>=2&&e.text.indexOf(q)>=0)score=50;
+    if(score)scored.push({e:e,score:score});
+  });
+  if(!scored.length){
+    ix.forEach(function(e){
+      var hit=0;for(var i=0;i<q.length;i++){if(e.title.indexOf(q[i])>=0)hit++}
+      if(q.length>=2&&hit>=Math.ceil(q.length*0.6))scored.push({e:e,score:10+hit});
+    });
+  }
+  scored.sort(function(a,b){return b.score-a.score});
+  show(function(main){
+   main.appendChild(heading("h1","搜尋結果",true));
+   main.appendChild(searchForm(rawQ));
+   if(q!==String(rawQ).trim())main.appendChild(para("你打的是"+rawQ+"，我用"+q+"來找。"));
+   if(!scored.length){
+     main.appendChild(para("找不到相近的結果，換個字試試。例如打肌肉名字、穴位名字或症狀名字。"));
+   }else{
+     main.appendChild(para("找到"+scored.length+"個結果，先看最相近的。"));
+     scored.slice(0,30).forEach(function(r){
+       (function(entry){main.appendChild(btn(entry.title+"，"+entry.sub,function(){nav(entry.state)}))})(r.e);
+     });
+   }
+   main.appendChild(backBtn("回到首頁",closeRef));
+  });
+ });
+}
+function jpLoad(cb){if(window.__JP_BOOK)cb();else loadJs("jiepou-book.js?v=20261214d",cb)}
+function jpChaptersPage(){jpLoad(function(){show(function(main){
+ main.appendChild(heading("h1","解剖列車",true));
+ main.appendChild(para("照章節排。先看簡介和遊戲規則，再看後表線、前表線、體側線、螺旋線。每條線看路線經過哪裡，姿勢和動作怎麼連動。內容參考上課講義與相關教材。"));
+ window.__JP_BOOK.chapters.forEach(function(c,i){main.appendChild(btn(c.title,function(){nav({view:"jpChapter",idx:i})}))});
+ main.appendChild(backBtn("回到首頁",closeRef));
+})})}
+function jpChapterPage(idx){jpLoad(function(){var c=window.__JP_BOOK.chapters[idx];if(!c){jpChaptersPage();return}show(function(main){
+ main.appendChild(heading("h1",c.title,true));
+ renderSections(main,c);
+ main.appendChild(para("題目準備中。"));
+ if(idx+1<window.__JP_BOOK.chapters.length)main.appendChild(btn("下一章，"+window.__JP_BOOK.chapters[idx+1].title,function(){nav({view:"jpChapter",idx:idx+1})},true));
+ main.appendChild(backBtn("回到首頁",closeRef));
+})})}
+
 window.__refOpen=function(bookId){nav({view:"book",bookId:bookId})};
-var q=new URLSearchParams(location.search).get("book");
-var initState={view:"book",bookId:(q==="atlas"||q==="systems"||q==="shangke"?q:"meridian"),depth:0};
+var params=new URLSearchParams(location.search);
+var q=params.get("book");var sq=params.get("q");
+var initState=sq?{view:"search",q:sq,depth:0}:(q?{view:"book",bookId:(q==="atlas"||q==="systems"||q==="shangke"?q:"meridian"),depth:0}:{view:"refHome",depth:0});
 try{history.replaceState(initState,"")}catch(e){}
 renderState(initState);
 })();
