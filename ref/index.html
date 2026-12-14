@@ -278,34 +278,10 @@ function pointDetail(name,backLabel){
 function meridianQuery(q){
  show(function(main){
   main.appendChild(heading("h1","經絡查詢",true));
-  main.appendChild(heading("h2","搜尋穴位"));
-  var input=document.createElement("input");input.type="search";input.setAttribute("style",S.input);
-  input.setAttribute("aria-label","穴位名字");input.placeholder="打穴位名字";
-  if(q)input.value=q;
-  main.appendChild(input);
-  var results=el("div");results.setAttribute("aria-live","polite");main.appendChild(results);
-  function update(){
-    var query=input.value.trim();results.innerHTML="";
-    if(curState&&curState.view==="query"){
-      curState.q=query;
-      try{history.replaceState(curState,"")}catch(e){}
-    }
-    if(!query)return;
-    var found=REF_DATA.points.filter(function(p){return p.name.indexOf(query)>=0});
-    if(!found.length){results.appendChild(para("找不到這個穴位，換個字試試。"));return}
-    results.appendChild(para("找到"+found.length+"個穴位。"));
-    found.slice(0,30).forEach(function(p){
-      results.appendChild(btn(p.name+"，"+p.meridian,function(){nav({view:"point",name:p.name,backLabel:"回經絡查詢"})}));
-    });
-  }
-  input.addEventListener("input",update);
-  if(q)update();
-  main.appendChild(heading("h2","依經絡找穴位"));
   REF_DATA.meridianOrder.forEach(function(mer){
     var pts=REF_DATA.points.filter(function(p){return p.meridian===mer});
     main.appendChild(btn(mer+"，共"+pts.length+"個穴",function(){nav({view:"points",mer:mer})}));
   });
-  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -399,87 +375,48 @@ function refHomePage(){show(function(main){
  main.appendChild(btn("傷科推拿講義",function(){nav({view:"book",bookId:"shangke"})}));
  main.appendChild(backBtn("回到首頁",closeRef));
 })}
-var SEARCH_FIX=[["機動點","激痛點"],["集痛點","激痛點"],["雞痛點","激痛點"],["基隆店","激痛點"],["三科","傷科"],["商科","傷科"],["精確","經穴"],["精血","經穴"],["經血","經穴"],["解播列車","解剖列車"],["接駁列車","解剖列車"],["解頗","解剖"],["雞肉","肌肉"],["骨杜","骨度"],["取血","取穴"],["特殊學","特殊穴"],["精確學","經絡學"],["經絡學學","經絡學"],["武術學","五輸穴"],["吳數學","五輸穴"],["原炫","原穴"],["賣會太遠","脈會太淵"],["太原","太淵"],["孔雀","孔最"],["吃澤","尺澤"],["大林型機","菱形肌"],["高芳雲","膏肓俞"],["鬆動樹","鬆動術"],["衝動術","鬆動術"],["理學檢驗","理學檢查"],["滴血檢查","理學檢查"],["岡上肌","棘上肌"],["肩周炎","肩關節周圍炎"],["五十肩","肩關節周圍炎"],["網球肘","肱骨外上髁炎"],["媽媽手","橈側伸腕肌腱"],["板機指","扳機指"],["腕隧道","腕溝管"],["坐骨神經","坐骨神經痛"]];
-function normQuery(q){
- var v=String(q||"").trim().replace(/\s+/g,"");
- SEARCH_FIX.forEach(function(p){v=v.split(p[0]).join(p[1])});
- return v;
-}
-function loadAllSearchData(cb){
- var jobs=[];
- if(!window.__SK_BOOK)jobs.push("shangke-book.js?v=20261214d");
- if(!window.__JP_BOOK)jobs.push("jiepou-book.js?v=20261214d");
- for(var i=0;i<10;i++){if(!(window.__JT_PART&&window.__JT_PART[i]))jobs.push("jitong/part"+i+".js?v=20261214d")}
- var left=jobs.length;if(!left){cb();return}
- jobs.forEach(function(src){loadJs(src,function(){left--;if(!left)cb()})});
-}
+var SEARCH_FIX=[["機動點","激痛點"],["集痛點","激痛點"],["雞痛點","激痛點"],["基隆店","激痛點"],["激動點","激痛點"],["肌痛點","激痛點"],["三科","傷科"],["商科","傷科"],["上課推拿","傷科推拿"],["三顆","傷科"],["精確學","經絡學"],["精確","經絡學"],["精血","經絡學"],["經血","經絡學"],["進去學","經絡學"],["解播列車","解剖列車"],["接駁列車","解剖列車"],["解頗","解剖"],["雞肉","肌肉"],["骨杜","骨度"],["古度","骨度"],["取血","取穴"],["特殊學","特殊穴"],["武術學","五輸穴"],["吳數學","五輸穴"],["原炫","原穴"],["賣會太遠","脈會太淵"],["太原","太淵"],["孔雀","孔最"],["吃澤","尺澤"],["大林型機","菱形肌"],["菱形機","菱形肌"],["高芳雲","膏肓俞"],["鬆動樹","鬆動術"],["衝動術","鬆動術"],["理學檢驗","理學檢查"],["滴血檢查","理學檢查"],["岡上肌","棘上肌"],["肩周炎","肩關節周圍炎"],["五十肩","肩關節周圍炎"],["網球肘","肱骨外上髁炎"],["高爾夫球肘","肱骨內上髁炎"],["媽媽手","橈側伸腕肌腱"],["板機指","扳機指"],["腕隧道","腕溝管"],["坐骨神經","坐骨神經痛"],["斜方機","斜方肌"],["提肩胛機","提肩胛肌"],["肱二頭機","肱二頭肌"],["臀大機","臀大肌"],["股四頭機","股四頭肌"],["腓腸機","腓腸肌"],["梨狀機","梨狀肌"],["落枕頭","落枕"],["腰間盤","腰椎間盤"],["足底筋膜","足底筋膜炎"],["基金模","肌筋膜"]];
+var HOMO_GROUPS=["機肌激集雞基吉積脊","穴學血雪","科顆棵","傷商上","經精驚","絡落駱","淵原源園緣圓","最嘴","澤則擇","菱林凌零","膏高糕","肓荒慌","俞魚餘漁","鬆松","動洞凍","術樹數束","理裡李禮","檢簡剪","查察茶","棘極急及","肩堅間","肘走","腕碗晚","膝西希息","踝懷","髖寬","腰要邀","頸警景","椎追錐","盤盼","突圖徒","炎言顏研","痛通同童","麻媽馬","痺閉必壁","凝寧","枕真針珍","谷骨股古鼓","泉全權","衝充蟲","湧勇永","會惠匯慧","池遲持","井景警","跳條調","委尾偉","承成城程","崑昆","溪西希","溜留流","照趙兆","列烈裂","缺卻雀","曲取區","關觀官","神身深申","門們","際計記繼","迎營贏","倉蒼","聽廳","睛精經","明名鳴","攢鑽","竹主煮","絲思私","空孔恐","陽洋楊揚","維圍危","聰蔥","表錶","線先仙","旋玄懸","筋今金斤","膜模磨魔","梨離璃","狀壯撞","腓肥","腸長常場","目木幕","脛徑競","前錢","鋸據聚","斜邪鞋","方芳房防","胸凶兄","鎖所索","乳辱","提題體","胛夾甲","肱弓公","頭投","臀屯","四似寺","縫逢","匠醬將","收手守","長常腸","短段斷","恥齒","薄博伯","趾指止","屈曲","伸身深","後厚候","背備被","闊括擴","張章","閉必","大打達","中鐘鍾","小曉","滑華","髕賓","墊店電","骶底抵","髂恰","節結潔","跟根","腱建健","退推","行形型","變化話","類累淚","風瘋封","濕失師詩","強牆","直值植","軟暖","牽千遷","引銀因","胃位味","脹帳漲","期奇","眠綿棉","便變遍","秘蜜密","半伴","不步布","遂歲碎","暈運孕","性姓興","廓擴闊","症證正政","候後厚","袖秀繡","損孫","擠濟","扳板版","狹霞","窄宅","化話","月越","疼","足族竹","底抵"];
+var HOMO_MAP={};
+HOMO_GROUPS.forEach(function(g){for(var i=1;i<g.length;i++)HOMO_MAP[g[i]]=g[0]});
+function homoNorm(v){var out="";for(var i=0;i<v.length;i++)out+=HOMO_MAP[v[i]]||v[i];return out}
+function normQuery(q){var v=String(q||"").trim().replace(/\s+/g,"");SEARCH_FIX.forEach(function(p){v=v.split(p[0]).join(p[1])});if(v.length>2&&v[v.length-1]==="穴")v=v.slice(0,-1);return v}
+function loadAllSearchData(cb){var jobs=[];if(!window.__SK_BOOK)jobs.push("shangke-book.js?v=20261214e");if(!window.__JP_BOOK)jobs.push("jiepou-book.js?v=20261214e");var left=jobs.length;if(!left){cb();return}jobs.forEach(function(src){loadJs(src,function(){left--;if(!left)cb()})})}
+function cleanTitle(t){return String(t||"").replace(/^第[一二三四五六七八九十百零0-9]+[章部節]\s*/,"").trim()}
 function buildSearchIndex(){
- var ix=[];
- function add(title,sub,text,state){ix.push({title:title,sub:sub,text:(title+" "+sub+" "+(text||"")),state:state})}
- REF_DATA.atlas.categories.forEach(function(cat){cat.bones.forEach(function(b){
-   add(b.name,"解剖圖講義，骨骼，"+cat.name,b.images.map(function(im){return im.title+" "+im.desc}).join(" "),{view:"bone",cat:cat.name,bone:b.name});
- })});
- REF_DATA.muscle.regions.forEach(function(rg){rg.muscles.forEach(function(m){
-   add(m.name,"解剖圖講義，肌肉，"+rg.name,m.desc+" "+m.images.map(function(im){return im.caption}).join(" "),{view:"muscle",region:rg.name,name:m.name});
- })});
- REF_DATA.points.forEach(function(p){
-   add(p.name,"經絡學講義，經穴，穴位，"+p.meridian,p.loc+" "+(p.tags||[]).join(" ")+" "+(p.anat||""),{view:"point",name:p.name});
- });
- REF_DATA.meridian.pages.forEach(function(page){
-   add(page.title,"經絡學講義",page.sections.map(function(sec){return sec.heading+" "+sec.paras.join(" ")}).join(" "),{view:"content",bookId:"meridian",title:page.title});
- });
- REF_DATA.systems.pages.forEach(function(page){(page.chapters||[]).forEach(function(ch,i){
-   add(ch.heading,"人體解剖學講義，"+page.title,ch.paras.join(" "),{view:"chapter",title:page.title,idx:i});
- })});
- JT_INDEX.parts.forEach(function(part){part.chapters.forEach(function(c){
-   var ch=window.__JT_PART&&window.__JT_PART[c.part]&&window.__JT_PART[c.part].chapters[c.id];
-   var text=ch?ch.blocks.map(function(b){return b.x||b.caption||""}).join(" "):"";
-   add(c.title,"傷科推拿講義，激痛點手冊，"+part.name,text,{view:"jtChapter",part:c.part,id:c.id,title:c.title});
- })});
- if(window.__SK_BOOK)window.__SK_BOOK.parts.forEach(function(part,pi){part.chapters.forEach(function(c,ci){
-   add(c.title,"傷科推拿講義，傷科按摩學，"+part.name,c.sections.map(function(sec){return sec.heading+" "+sec.paras.join(" ")}).join(" "),{view:"skChapter",part:pi,idx:ci});
- })});
- if(window.__JP_BOOK)window.__JP_BOOK.chapters.forEach(function(c,i){
-   add(c.title,"傷科推拿講義，解剖列車",c.sections.map(function(sec){return sec.heading+" "+sec.paras.join(" ")}).join(" "),{view:"jpChapter",idx:i});
- });
+ var ix=[];function add(title,sub,state){ix.push({title:title,match:cleanTitle(title),sub:sub,state:state})}
+ add("解剖圖講義","講義",{view:"book",bookId:"atlas"});add("經絡學講義","講義",{view:"book",bookId:"meridian"});add("人體解剖學講義","講義",{view:"book",bookId:"systems"});add("傷科推拿講義","講義",{view:"book",bookId:"shangke"});
+ add("激痛點手冊","傷科推拿講義",{view:"jtParts"});add("傷科按摩學","傷科推拿講義",{view:"skParts"});add("解剖列車","傷科推拿講義",{view:"jpChapters"});
+ REF_DATA.atlas.categories.forEach(function(cat){cat.bones.forEach(function(b){add(b.name,"解剖圖講義，骨骼，"+cat.name,{view:"bone",cat:cat.name,bone:b.name})})});
+ REF_DATA.muscle.regions.forEach(function(rg){rg.muscles.forEach(function(m){add(m.name,"解剖圖講義，肌肉，"+rg.name,{view:"muscle",region:rg.name,name:m.name})})});
+ REF_DATA.points.forEach(function(p){add(p.name,"經絡學講義，穴位，"+p.meridian,{view:"point",name:p.name})});
+ REF_DATA.meridian.pages.forEach(function(page){add(page.title,"經絡學講義",{view:"content",bookId:"meridian",title:page.title})});
+ REF_DATA.systems.pages.forEach(function(page){add(page.title,"人體解剖學講義",{view:"content",bookId:"systems",title:page.title});(page.chapters||[]).forEach(function(ch,i){add(ch.heading,"人體解剖學講義，"+page.title,{view:"chapter",title:page.title,idx:i})})});
+ JT_INDEX.parts.forEach(function(part){part.chapters.forEach(function(c){add(c.title,"傷科推拿講義，激痛點手冊",{view:"jtChapter",part:c.part,id:c.id,title:c.title})})});
+ if(window.__SK_BOOK)window.__SK_BOOK.parts.forEach(function(part,pi){part.chapters.forEach(function(c,ci){add(c.title,"傷科推拿講義，傷科按摩學，"+part.name,{view:"skChapter",part:pi,idx:ci})})});
+ if(window.__JP_BOOK)window.__JP_BOOK.chapters.forEach(function(c,i){add(c.title,"傷科推拿講義，解剖列車",{view:"jpChapter",idx:i})});
  return ix;
 }
+function editDist(a,b){var m=a.length,n=b.length;if(Math.abs(m-n)>3)return 99;var prev=[],cur=[],i,j;for(j=0;j<=n;j++)prev[j]=j;for(i=1;i<=m;i++){cur[0]=i;for(j=1;j<=n;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1))}var t=prev;prev=cur;cur=t}return prev[n]}
+function scoreTitle(q,title){var t=cleanTitle(title),hq=homoNorm(q),ht=homoNorm(t);
+ if(t===q)return 100;if(ht===hq)return 96;if(t.indexOf(q)===0)return 90;if(ht.indexOf(hq)===0)return 86;
+ if(t.indexOf(q)>=0)return 80-Math.min(10,t.length-q.length);if(ht.indexOf(hq)>=0)return 74-Math.min(10,t.length-q.length);
+ if(q.indexOf(t)>=0&&t.length>=2)return 70;if(hq.indexOf(ht)>=0&&t.length>=2)return 66;
+ var d=editDist(hq,ht);if(d===1)return 60;if(d===2&&q.length>=3)return 50;if(d===3&&q.length>=5)return 40;
+ var hit=0,used={};for(var i=0;i<hq.length;i++){var idx=ht.indexOf(hq[i]);if(idx>=0&&!used[idx]){used[idx]=1;hit++}}
+ var ratio=q.length?hit/q.length:0;if(ratio>=0.6&&hit>=2)return 20+Math.round(ratio*15)-Math.min(8,Math.abs(t.length-q.length));return 0}
 function searchPage(rawQ){
  var q=normQuery(rawQ);
- show(function(main){
-  main.appendChild(heading("h1","搜尋結果",true));
-  main.appendChild(searchForm(rawQ));
-  main.appendChild(para("搜尋中，請稍候。"));
- });
+ show(function(main){main.appendChild(heading("h1","搜尋結果",true));main.appendChild(searchForm(rawQ));main.appendChild(para("搜尋中，請稍候。"))});
  loadAllSearchData(function(){
-  var ix=buildSearchIndex();
-  var scored=[];
-  ix.forEach(function(e){
-    var score=0;
-    if(e.title===q)score=100;
-    else if(e.title.indexOf(q)>=0)score=80;
-    else if(q.length>=2&&e.text.indexOf(q)>=0)score=50;
-    if(score)scored.push({e:e,score:score});
-  });
-  if(!scored.length){
-    ix.forEach(function(e){
-      var hit=0;for(var i=0;i<q.length;i++){if(e.title.indexOf(q[i])>=0)hit++}
-      if(q.length>=2&&hit>=Math.ceil(q.length*0.6))scored.push({e:e,score:10+hit});
-    });
-  }
-  scored.sort(function(a,b){return b.score-a.score});
+  var scored=[];buildSearchIndex().forEach(function(e){var sc=scoreTitle(q,e.match);if(sc>0)scored.push({e:e,score:sc})});
+  scored.sort(function(a,b){return b.score-a.score||a.e.match.length-b.e.match.length});
+  var top=scored.slice(0,10);
   show(function(main){
-   main.appendChild(heading("h1","搜尋結果",true));
-   main.appendChild(searchForm(rawQ));
+   main.appendChild(heading("h1","搜尋結果",true));main.appendChild(searchForm(rawQ));
    if(q!==String(rawQ).trim())main.appendChild(para("你打的是"+rawQ+"，我用"+q+"來找。"));
-   if(!scored.length){
-     main.appendChild(para("找不到相近的結果，換個字試試。例如打肌肉名字、穴位名字或症狀名字。"));
-   }else{
-     main.appendChild(para("找到"+scored.length+"個結果，先看最相近的。"));
-     scored.slice(0,30).forEach(function(r){
-       (function(entry){main.appendChild(btn(entry.title+"，"+entry.sub,function(){nav(entry.state)}))})(r.e);
-     });
-   }
+   if(!top.length)main.appendChild(para("找不到相近的結果，換個字試試。例如打肌肉名字、穴位名字或症狀名字。"));
+   else{main.appendChild(para("找到"+top.length+"個結果，先看最相近的。"));top.forEach(function(r){(function(entry){main.appendChild(btn(entry.title+"，"+entry.sub,function(){nav(entry.state)}))})(r.e)})}
    main.appendChild(backBtn("回到首頁",closeRef));
   });
  });
