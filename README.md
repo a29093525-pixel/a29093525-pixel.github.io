@@ -10,15 +10,19 @@
   - data/yiji.js：乙級按摩技術士（也包含共同科目，傳統整復推拿會一起用到）
   - data/zhengfu.js：傳統整復推拿技術士（打開時會先載入 data/yiji.js 的共同科目）
   - data/foot.js：腳底按摩技術士
-  - data/jirou.js：肌肉、骨骼與神經
-  - data/jiepou.js：人體解剖學系統
-  - data/jingxue.js：經穴與解剖
-  - data/shangke.js：傷科推拿與病症學習
-- ref/index.html：講義（解剖圖講義、經絡學講義、人體解剖學講義、傷科推拿講義）的頁面和文字內容。
+  - data/jirou.js：肌肉骨骼與神經題庫
+  - data/jiepou.js：解剖生理學題庫
+  - data/jingxue.js：經絡學題庫
+  - data/shangke.js：傷科推拿與病症題庫
+- ref/index.html：講義頁面程式和搜尋標題索引，不放講義全文，所以開得快。
+- ref/book-meridian.js：經絡學講義，點了才下載。
+- ref/book-atlas.js：骨骼與肌肉圖，點了才下載。
+- ref/book-systems.js：解剖生理學講義，點了才下載。
+- ref/book-shangke.js：傷科推拿與病症講義目錄，點了才下載。
 - ref/jitong/：激痛點手冊文字，照十部一個檔案，點章節才下載。
-- ref/shangke-book.js：傷科按摩學文字，點進傷科推拿講義才下載。
-- ref/jiepou-book.js：解剖列車文字，點進傷科推拿講義才下載。
-- ref/img/：解剖圖講義的圖片，看到那一頁才下載。
+- ref/shangke-book.js：傷科按摩學文字，點了才下載。
+- ref/jiepou-book.js：解剖列車文字，點了才下載。
+- ref/img/：骨骼與肌肉圖和激痛點的圖片，看到那一頁才下載。
 - bing/：丙級按摩學科刷題，獨立網站。
 - a11y/：無障礙檢測刷題，獨立網站。
 
