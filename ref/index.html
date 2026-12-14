@@ -113,7 +113,7 @@ function bonesHome(){
 function musclesHome(){
  show(function(main){
   main.appendChild(heading("h1","肌肉",true));
-  main.appendChild(para("先選部位。頭頸、軀幹、上肢、下肢。每部位再選淺層、中層或深層。"));
+  main.appendChild(para("先選部位。頭頸、軀幹、上肢、下肢。"));
   REF_DATA.muscle.regions.forEach(function(rg){
     main.appendChild(btn(rg.name+"肌肉",function(){nav({view:"muscleRegion",region:rg.name})}));
   });
@@ -127,10 +127,9 @@ function muscleRegionPage(regionName){
  if(!rg){musclesHome();return}
  show(function(main){
   main.appendChild(heading("h1",regionName+"肌肉",true));
-  main.appendChild(para("選層次。淺層先，中層次之，深層最後。"));
-  ["淺層","中層","深層"].forEach(function(depth){
-    var count=rg.muscles.filter(function(m){return m.depth===depth}).length;
-    if(count)main.appendChild(btn(regionName+depth,function(){nav({view:"muscleDepth",region:regionName,depth:depth})}));
+  main.appendChild(para("點肌肉看附著在骨骼上的樣子，起點、止點和走向。"));
+  rg.muscles.slice().sort(function(a,b){return parseInt(a.images[0].file.replace(/[^0-9]/g,""),10)-parseInt(b.images[0].file.replace(/[^0-9]/g,""),10)}).forEach(function(m){
+    main.appendChild(btn(m.name,function(){nav({view:"muscle",region:regionName,name:m.name})}));
   });
   
   main.appendChild(backBtn("回到首頁",closeRef));
@@ -156,7 +155,7 @@ function musclePage(regionName,muscleName){
  if(!m){musclesHome();return}
  show(function(main){
   main.appendChild(heading("h1",m.name,true));
-  main.appendChild(para(regionName+"，"+m.depth+"。"+m.desc));
+  main.appendChild(para(m.desc));
   m.images.forEach(function(img){
     var im=document.createElement("img");im.alt=img.caption;im.setAttribute("style",S.img);
     main.appendChild(im);
