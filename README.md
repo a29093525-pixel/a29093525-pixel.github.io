@@ -14,11 +14,11 @@
   - data/jiepou.js：人體解剖學系統
   - data/jingxue.js：經穴與解剖
   - data/shangke.js：傷科推拿與病症學習
-- ref/index.html：參考查詢（解剖圖（骨骼與肌肉）、經絡學、人體解剖學系統、傷科推拿）的頁面和文字內容。
+- ref/index.html：講義（解剖圖講義、經絡學講義、人體解剖學講義、傷科推拿講義）的頁面和文字內容。
 - ref/jitong/：激痛點手冊文字，照十部一個檔案，點章節才下載。
-- ref/shangke-book.js：傷科按摩學文字，點進傷科推拿才下載。
-- ref/jiepou-book.js：解剖列車文字，點進傷科推拿才下載。
-- ref/img/：解剖圖（骨骼與肌肉）的圖片，看到那一頁才下載。
+- ref/shangke-book.js：傷科按摩學文字，點進傷科推拿講義才下載。
+- ref/jiepou-book.js：解剖列車文字，點進傷科推拿講義才下載。
+- ref/img/：解剖圖講義的圖片，看到那一頁才下載。
 - bing/：丙級按摩學科刷題，獨立網站。
 - a11y/：無障礙檢測刷題，獨立網站。
 
