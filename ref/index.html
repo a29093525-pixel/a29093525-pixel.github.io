@@ -472,8 +472,8 @@ function skChapterPage(pi,ci){skLoad(function(){var c=window.__SK_BOOK.parts[pi]
 function searchForm(initial){
  var form=document.createElement("form");
  var input=document.createElement("input");input.type="search";input.name="q";input.setAttribute("style",S.input);
- input.setAttribute("aria-label","搜尋講義，輸入肌肉、穴位或症狀後，按鍵盤的搜尋鍵");
- input.setAttribute("placeholder","搜尋講義，輸入肌肉、穴位或症狀後，按鍵盤的搜尋鍵");
+ input.setAttribute("aria-label","搜尋講義，輸入肌肉、穴位或症狀");
+ input.setAttribute("placeholder","搜尋講義，輸入肌肉、穴位或症狀");
  input.setAttribute("enterkeyhint","search");
  if(initial)input.value=initial;
  form.appendChild(input);

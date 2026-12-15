@@ -1071,7 +1071,7 @@ function ensure(){
   var back=m.querySelector('[data-sa-nav="back"]');
   if(!back){back=makeBtn("back","返回",goBack,BACK_STYLE);m.insertBefore(back,m.firstChild)}
   else if(m.firstChild!==back)m.insertBefore(back,m.firstChild);
-  var showBack=stack.length>0||homes.length>0||isQuizOrDone()||location.pathname.indexOf("/bing/")>=0;
+  var showBack=stack.length>0||homes.length>0||isQuizOrDone();
   var want=showBack?"":"none";if(back.style.display!==want)back.style.display=want;
   var h1=m.querySelector("h1");
   if(h1){var pad=showBack?"92px":"";if(h1.style.paddingLeft!==pad)h1.style.paddingLeft=pad}
