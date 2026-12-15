@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612152105";function check(){try{if(sessionStorage.getItem("site-auto-update")===V)return}catch(e){}fetch("/version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){t=(t||"").trim();if(t&&t!==V){try{sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);u.searchParams.set("v",t);location.replace(u.toString())}}).catch(function(){})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612152107";function check(){try{if(sessionStorage.getItem("site-auto-update")===V)return}catch(e){}fetch("/version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){t=(t||"").trim();if(t&&t!==V){try{sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);u.searchParams.set("v",t);location.replace(u.toString())}}).catch(function(){})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
 (function(){
 var REF_DATA={};
 var root=null,lastFocus=null,curState=null,pendingFocus=null,restoreFocus=null,searchShown=10,userMoved=false;
@@ -46,7 +46,9 @@ function parentState(st){
  if(v==="skChapters")return{view:"skParts"};
  if(v==="jtChapter")return{view:"jtChapters",part:st.part};
  if(v==="jtChapters")return{view:"jtParts"};
- if(v==="bone"||v==="muscleRegion"||v==="bones"||v==="muscles")return{view:"book",bookId:"atlas"};
+ if(v==="bone")return{view:"bones"};
+ if(v==="muscleRegion")return{view:"muscles"};
+ if(v==="bones"||v==="muscles")return{view:"book",bookId:"atlas"};
  if(v==="muscle")return{view:"muscleRegion",region:st.region};
  if(v==="content")return{view:"book",bookId:st.bookId};
  if(v==="chapter")return{view:"content",bookId:"systems",title:st.title};
@@ -181,17 +183,8 @@ function bookHome(bookId){
  show(function(main){
   if(bookId==="atlas"){
    main.appendChild(heading("h1","骨骼與肌肉圖",true));
-   main.appendChild(heading("h2","骨骼"));
-   REF_DATA.atlas.categories.forEach(function(cat){
-    main.appendChild(heading("h3",cat.name));
-    cat.bones.forEach(function(bone){
-     main.appendChild(btn(bone.name,function(){nav({view:"bone",cat:cat.name,bone:bone.name})}));
-    });
-   });
-   main.appendChild(heading("h2","肌肉"));
-   REF_DATA.muscle.regions.forEach(function(rg){
-    main.appendChild(btn(rg.name+"肌肉",function(){nav({view:"muscleRegion",region:rg.name})}));
-   });
+   main.appendChild(btn("骨骼圖",function(){nav({view:"bones"})}));
+   main.appendChild(btn("肌肉圖",function(){nav({view:"muscles"})}));
   }else if(bookId==="meridian"){
    main.appendChild(heading("h1","經絡學講義",true));
    REF_DATA.meridian.pages.forEach(function(page,i){
@@ -214,8 +207,27 @@ function bookHome(bookId){
  });
 }
 
-function bonesHome(){bookHome("atlas")}
-function musclesHome(){bookHome("atlas")}
+function bonesHome(){
+ show(function(main){
+  main.appendChild(heading("h1","骨骼圖",true));
+  REF_DATA.atlas.categories.forEach(function(cat){
+   main.appendChild(heading("h2",cat.name));
+   cat.bones.forEach(function(bone){
+    main.appendChild(btn(bone.name,function(){nav({view:"bone",cat:cat.name,bone:bone.name})}));
+   });
+  });
+  main.appendChild(backBtn("回到首頁",closeRef));
+ });
+}
+function musclesHome(){
+ show(function(main){
+  main.appendChild(heading("h1","肌肉圖",true));
+  REF_DATA.muscle.regions.forEach(function(rg){
+   main.appendChild(btn(rg.name+"肌肉",function(){nav({view:"muscleRegion",region:rg.name})}));
+  });
+  main.appendChild(backBtn("回到首頁",closeRef));
+ });
+}
 function muscleRegionPage(regionName){
  var rg=null;
  REF_DATA.muscle.regions.forEach(function(r){if(r.name===regionName)rg=r});
