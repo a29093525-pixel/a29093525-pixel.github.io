@@ -12,4 +12,45 @@
 ,o("section",{style:{margin:"24px 0"},children:[o("h2",{style:{fontSize:28,margin:"0 0 12px 0"},children:"講義"}),o("form",{onSubmit:e=>{e.preventDefault();let v=e.target.elements.q.value.trim();if(v)location.href="ref/?q="+encodeURIComponent(v)},children:o("input",{name:"q",type:"search",enterKeyHint:"search","aria-label":"搜尋講義，輸入肌肉、穴位或症狀後，按鍵盤的搜尋鍵",placeholder:"搜尋講義，輸入肌肉、穴位或症狀後，按鍵盤的搜尋鍵",style:{...p1,boxSizing:"border-box",cursor:"text",background:"#222"}})}),[["meridian","經絡學講義"],["atlas","骨骼與肌肉圖"],["systems","解剖生理學講義"],["shangke","傷科推拿與病症講義"]].map(x=>o("button",{type:"button",style:p1,onClick:()=>{location.href="ref/?book="+x[0]},children:x[1]},x[0]))]})
 ,[Jt[1]].map(m=>o("section",{style:{margin:"24px 0"},children:[o("h2",{style:{fontSize:28,margin:"0 0 12px 0"},children:m.title}),m.banks.map(b=>o("button",{type:"button","data-bank":b.id,style:p1,onClick:()=>r(b),children:b.name},b.id))]},m.title))]})}fs(o(si,{}),document.getElementById("root"))});ri();})();
 
-</script></body></html>
+</script><script>
+(function(){
+var LABELS=["經絡學講義","骨骼與肌肉圖","解剖生理學講義","傷科推拿與病症講義"];
+document.addEventListener("click",function(e){
+ var b=e.target&&e.target.closest?e.target.closest("button"):null;
+ if(b&&LABELS.indexOf(b.textContent.trim())>=0){
+  try{sessionStorage.setItem("home-return-label",b.textContent.trim())}catch(err){}
+ }
+},true);
+document.addEventListener("submit",function(e){
+ var f=e.target;
+ if(f&&f.querySelector&&f.querySelector("input[type=search]")){
+  try{sessionStorage.setItem("home-return-label","__search_input")}catch(err){}
+ }
+},true);
+function restore(){
+ var label=null;
+ try{label=sessionStorage.getItem("home-return-label")}catch(err){}
+ if(!label)return;
+ var tries=0;
+ (function attempt(){
+  var target=null;
+  if(label==="__search_input")target=document.querySelector("input[type=search]");
+  else{
+   var all=document.querySelectorAll("button");
+   for(var i=0;i<all.length;i++){if(all[i].textContent.trim()===label){target=all[i];break}}
+  }
+  if(target){
+   try{sessionStorage.removeItem("home-return-label")}catch(err){}
+   target.focus();
+   if(target.scrollIntoView)target.scrollIntoView({block:"center"});
+   setTimeout(function(){if(document.activeElement===document.body&&target.isConnected)target.focus()},60);
+   return;
+  }
+  if(++tries<30)setTimeout(attempt,100);
+ })();
+}
+restore();
+window.addEventListener("pageshow",function(e){if(e.persisted)restore()});
+})();
+</script>
+</body></html>

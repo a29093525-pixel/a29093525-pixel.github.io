@@ -19,12 +19,26 @@ function btn(label,fn,center){var b=el("button",center?S.btnC:S.btn,label);b.typ
 function para(t){return el("p",S.p,t)}
 function heading(level,text,focus){var h=el(level,level==="h1"?S.h1:level==="h2"?S.h2:S.h3,text);if(focus)h.tabIndex=-1;return h}
 function isStandalone(){try{return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true}catch(e){return false}}
+function homeLabel(){
+ var m={meridian:"經絡學講義",atlas:"骨骼與肌肉圖",systems:"解剖生理學講義",shangke:"傷科推拿與病症講義"};
+ if(curState&&m[curState.bookId])return m[curState.bookId];
+ var v=curState&&curState.view||"";
+ if(/^(sk|jt|jp)/.test(v))return m.shangke;
+ if(/^(meridian|points|point)/.test(v))return m.meridian;
+ if(/^(bone|muscle|atlas)/.test(v))return m.atlas;
+ if(/^(systems|content|chapter)/.test(v))return m.systems;
+ return null;
+}
+function goHome(){
+ try{if(!sessionStorage.getItem("home-return-label")){var l=homeLabel();if(l)sessionStorage.setItem("home-return-label",l)}}catch(e){}
+ location.href="../";
+}
 function topBackBtn(){
- var b=el("button",S.btnC,"返回");b.type="button";
+ var b=el("button","display:inline-block;width:auto;flex:none;text-align:center;font-family:inherit;font-size:20px;line-height:1.4;padding:8px 16px;margin:0;border:none;border-radius:0;background:#222;color:#fff;cursor:pointer;box-sizing:border-box","返回");b.type="button";
  b.addEventListener("click",function(){
   pendingFocus=null;
   if(curState&&typeof curState.depth==="number"&&curState.depth>0){history.back()}
-  else{location.href="../"}
+  else{goHome()}
  });
  return b;
 }
@@ -32,8 +46,15 @@ function show(build,keepRestore){
  if(!root){root=el("div",S.wrap);root.id="ref-root";document.body.appendChild(root)}
  root.innerHTML="";root.style.display="block";
  var main=el("main",S.main);root.appendChild(main);
- if(isStandalone())main.appendChild(topBackBtn());
  build(main);
+ if(isStandalone()){
+  var bb=topBackBtn(),hh=main.querySelector("h1");
+  if(hh&&hh.parentNode===main){
+   var row=el("div","display:flex;align-items:center;gap:14px;margin:8px 0 20px");
+   hh.style.margin="0";
+   main.insertBefore(row,hh);row.appendChild(bb);row.appendChild(hh);
+  }else main.insertBefore(bb,main.firstChild);
+ }
  var last=main.lastElementChild;
  if(!last||last.textContent!=="回到首頁")main.appendChild(backBtn("回到首頁",closeRef));
  window.scrollTo(0,0);
@@ -41,15 +62,19 @@ function show(build,keepRestore){
   var rf=restoreFocus;restoreFocus=null;var target=null;
   if(rf.label==="__search_input"){target=main.querySelector("input[type=search]")}
   else{var seen=0,all=main.querySelectorAll("button");for(var i=0;i<all.length;i++){if(all[i].textContent===rf.label){if(seen===rf.same){target=all[i];break}seen++}}}
-  if(target){target.focus();if(target.scrollIntoView)target.scrollIntoView({block:"center"});return}
+  if(!target&&rf.label!=="__search_input"){for(var j=0;j<all.length;j++){if(all[j].textContent===rf.label){target=all[j];break}}}
+  if(target){target.focus();if(target.scrollIntoView)target.scrollIntoView({block:"center"});
+   setTimeout(function(){if(document.activeElement===document.body&&target.isConnected)target.focus()},60);return}
  }
- var h=main.querySelector("h1");if(h)h.focus();
+ var h=main.querySelector("h1");if(h){h.focus();
+  setTimeout(function(){if(document.activeElement===document.body&&h.isConnected)h.focus()},60)}
 }
-function closeRef(){location.href="../"}
-function backBtn(label,fn){return btn(label,fn,true)}
+function closeRef(){goHome()}
+function backBtn(label,fn){var b=btn(label,fn,true);b.style.width="auto";b.style.minWidth="220px";b.style.margin="24px auto 14px";b.style.padding="12px 28px";b.style.minHeight="56px";return b}
 function practiceBtn(cat,label,bank){
  return btn(label||"去練習這一類題目",function(){
    try{localStorage.setItem("ref-practice",JSON.stringify({bank:bank||"c4",cat:cat}))}catch(e){}
+   try{sessionStorage.removeItem("home-return-label")}catch(e){}
    if(curState&&pendingFocus){curState.returnFocus=pendingFocus;try{history.replaceState(curState,"")}catch(e){}try{sessionStorage.setItem("ref-return",JSON.stringify(curState))}catch(e){}}
    location.href="../";
  },true);
