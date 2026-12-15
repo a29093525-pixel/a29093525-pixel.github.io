@@ -43,3 +43,8 @@
 ## 新增一個題庫
 
 新題庫需要改 index.html 的程式，請照現有題庫的做法：題目放 data/ 新檔案，程式裡用 window.__BD.新檔名 讀取，首頁按鈕加上 init、f、dep、k 四個欄位。
+
+
+## 自動更新（主畫面模式不用刪掉重加）
+- version.txt 放目前版本號，四個入口頁（index.html、ref/index.html、bing/index.html、a11y/index.html）開頭都寫了同一個版本號，開啟時會查 version.txt，有新版自動換新版。
+- 以後每次上傳更新，都要把 version.txt 和四個入口頁開頭的版本號一起改成新的日期時間（例如 202612151755），不然主畫面模式不會自動刷新。
