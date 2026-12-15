@@ -40,10 +40,10 @@ function practiceBtn(cat,label,bank){
    location.href="../";
  },true);
 }
-function renderSections(main,page){
+function renderSections(main,page,list){
  page.sections.forEach(function(sec){
    main.appendChild(heading("h2",sec.heading));
-   sec.paras.forEach(function(t){main.appendChild(para(t))});
+   if(list){var ul=el("ul","font-size:21px;line-height:1.7;margin:0 0 14px;padding-left:28px");sec.paras.forEach(function(t){ul.appendChild(el("li","margin:0 0 10px",t))});main.appendChild(ul)}else{sec.paras.forEach(function(t){main.appendChild(para(t))})}
  });
 }
 /* 逐層返回：每一層進去時記一筆瀏覽器歷史，返回上一頁就回到上一層 */
@@ -425,7 +425,7 @@ function skChaptersPage(pi){skLoad(function(){var p=window.__SK_BOOK.parts[pi];s
 })})}
 function skChapterPage(pi,ci){skLoad(function(){var c=window.__SK_BOOK.parts[pi].chapters[ci];show(function(main){
  main.appendChild(heading("h1",c.title,true));
- renderSections(main,c);
+ renderSections(main,c,true);
  main.appendChild(para("題目準備中。"));
  main.appendChild(backBtn("回到首頁",closeRef));
 })})}
