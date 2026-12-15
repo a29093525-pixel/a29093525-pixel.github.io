@@ -23,6 +23,7 @@
 - ref/shangke-book.js：傷科按摩學文字，點了才下載。
 - ref/jiepou-book.js：解剖列車文字，點了才下載。
 - ref/bingli-book.js：病理學文字，點了才下載。
+- ref/shuke-book.js：傳統整復推拿技術士術科操作要領文字，點了才下載。
 - ref/img/：骨骼與肌肉圖和激痛點的圖片，看到那一頁才下載。
 - bing/：丙級按摩學科刷題，獨立網站。
 - a11y/：無障礙檢測刷題，獨立網站。
