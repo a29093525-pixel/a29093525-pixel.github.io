@@ -53,4 +53,82 @@ restore();
 window.addEventListener("pageshow",function(e){if(e.persisted)restore()});
 })();
 </script>
-</body></html>
+<script>
+/* 主畫面模式導覽：返回小按鈕在標題旁、最後一項回到首頁。Safari 裡不出現，不重複。 */
+(function(){
+function isStandalone(){try{return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true}catch(e){return false}}
+if(!isStandalone())return;
+var stack=[],lastClicked="",homeBankLabel="",curSig=null,applying=false,progClick=false,navUntil=0;
+function mainEl(){return document.querySelector("main")}
+function sig(){var m=mainEl();if(!m)return "";var h1=m.querySelector("h1");var h2s=m.querySelectorAll("h2");var s=h1?h1.textContent.trim():"";for(var i=0;i<h2s.length;i++)s+="|"+h2s[i].textContent.trim();if(m.textContent.indexOf("這一組做完了")>=0)s+="|done";return s}
+function findBtn(label){var all=document.querySelectorAll("main button");for(var i=0;i<all.length;i++){if(all[i].getAttribute("data-sa-nav"))continue;if(all[i].textContent.trim()===label)return all[i]}return null}
+function focusLabel(label,fallback){var tries=0;(function attempt(){var t=label?findBtn(label):null;if(!t&&fallback)t=findBtn(fallback);if(t)t.focus();if(++tries<8)setTimeout(attempt,100)})()}
+function prog(el){progClick=true;el.click();progClick=false}
+function isQuizOrDone(){var m=mainEl();if(!m)return false;var h2s=m.querySelectorAll("h2");for(var i=0;i<h2s.length;i++)if(h2s[i].textContent.trim()==="作答")return true;return m.textContent.indexOf("這一組做完了")>=0}
+function goBack(){
+ navUntil=Date.now()+1500;lastClicked="";
+ var entry=stack.length?stack.pop():null;
+ var focusWanted=entry?entry.label:"";
+ var reopen=findBtn("回到開頭，重新選擇");
+ if(reopen){prog(reopen);focusLabel(focusWanted,"開始練習");return}
+ var home=document.querySelector("main [data-home]");
+ if(home){
+  if(isQuizOrDone()&&homeBankLabel){
+   prog(home);
+   var tries=0;(function again(){var b=findBtn(homeBankLabel);if(b){prog(b);focusLabel(focusWanted,"開始練習");return}if(++tries<20)setTimeout(again,100)})();
+  }else{prog(home);if(focusWanted)focusLabel(focusWanted)}
+  return;
+ }
+ if(isQuizOrDone()){try{sessionStorage.setItem("sa-focus","開始練習")}catch(e){}location.reload();return}
+ location.href="../";
+}
+function goHome(){
+ navUntil=Date.now()+1500;lastClicked="";
+ var home=document.querySelector("main [data-home]");
+ if(home){stack=[];prog(home);return}
+ if(location.pathname!=="/"&&location.pathname!=="/index.html"){location.href="../";return}
+ var h1=document.querySelector("main h1");if(h1){h1.tabIndex=-1;h1.focus()}
+}
+function makeBtn(kind,label,fn,style){
+ var b=document.createElement("button");b.type="button";b.textContent=label;
+ b.setAttribute("data-sa-nav",kind);b.setAttribute("style",style);
+ b.addEventListener("click",fn);return b;
+}
+var BACK_STYLE="position:absolute;top:14px;left:16px;width:auto;text-align:center;font-family:inherit;font-size:20px;line-height:1.4;padding:8px 16px;margin:0;border:none;border-radius:0;background:#222;color:#fff;cursor:pointer;box-sizing:border-box;-webkit-appearance:none;appearance:none";
+var HOME_STYLE="display:block;width:auto;text-align:center;font-family:inherit;font-size:20px;line-height:1.4;padding:10px 28px;margin:24px auto 14px;border:none;border-radius:0;background:#222;color:#fff;cursor:pointer;box-sizing:border-box;-webkit-appearance:none;appearance:none";
+function ensure(){
+ if(applying)return;var m=mainEl();if(!m)return;applying=true;
+ try{
+  var s=sig();
+  if(curSig===null)curSig=s;
+  else if(s!==curSig){if(lastClicked&&Date.now()>navUntil)stack.push({label:lastClicked});curSig=s;lastClicked=""}
+  if(m.style.position!=="relative")m.style.position="relative";
+  var homes=m.querySelectorAll("[data-home]");
+  for(var i=0;i<homes.length;i++){if(homes[i].style.display!=="none")homes[i].style.display="none"}
+  var back=m.querySelector('[data-sa-nav="back"]');
+  if(!back){back=makeBtn("back","返回",goBack,BACK_STYLE);m.insertBefore(back,m.firstChild)}
+  else if(m.firstChild!==back)m.insertBefore(back,m.firstChild);
+  var showBack=stack.length>0||homes.length>0||isQuizOrDone()||location.pathname.indexOf("/bing/")>=0;
+  var want=showBack?"":"none";if(back.style.display!==want)back.style.display=want;
+  var h1=m.querySelector("h1");
+  if(h1){var pad=showBack?"92px":"";if(h1.style.paddingLeft!==pad)h1.style.paddingLeft=pad}
+  var homeBtn=m.querySelector('[data-sa-nav="home"]');
+  if(!homeBtn){homeBtn=makeBtn("home","回到首頁",goHome,HOME_STYLE);m.appendChild(homeBtn)}
+  else if(m.lastElementChild!==homeBtn)m.appendChild(homeBtn);
+ }finally{applying=false}
+}
+document.addEventListener("click",function(e){
+ if(progClick)return;
+ var b=e.target&&e.target.closest?e.target.closest("button"):null;
+ if(!b||b.getAttribute("data-sa-nav"))return;
+ lastClicked=b.textContent.trim();
+ if(b.getAttribute("data-bank")&&b.getAttribute("data-bank")!=="continue")homeBankLabel=lastClicked;
+ else if(lastClicked.indexOf("繼續上次：")===0)homeBankLabel=lastClicked.slice(5);
+},true);
+var pending=false;
+function schedule(){if(pending)return;pending=true;setTimeout(function(){pending=false;ensure()},0)}
+new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});
+ensure();
+try{var f=sessionStorage.getItem("sa-focus");if(f){sessionStorage.removeItem("sa-focus");focusLabel(f)}}catch(e){}
+})();
+</script></body></html>

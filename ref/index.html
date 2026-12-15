@@ -70,7 +70,7 @@ function show(build,keepRestore){
   setTimeout(function(){if(document.activeElement===document.body&&h.isConnected)h.focus()},60)}
 }
 function closeRef(){goHome()}
-function backBtn(label,fn){var b=btn(label,fn,true);b.style.width="auto";b.style.minWidth="220px";b.style.margin="24px auto 14px";b.style.padding="12px 28px";b.style.minHeight="56px";return b}
+function backBtn(label,fn){var b=btn(label,fn,true);b.style.width="auto";b.style.minWidth="0";b.style.margin="24px auto 14px";b.style.padding="12px 28px";b.style.minHeight="56px";return b}
 function practiceBtn(cat,label,bank){
  return btn(label||"去練習這一類題目",function(){
    try{localStorage.setItem("ref-practice",JSON.stringify({bank:bank||"c4",cat:cat}))}catch(e){}
