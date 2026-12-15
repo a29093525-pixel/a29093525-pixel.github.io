@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
 (function(){
 var REF_DATA={};
 var root=null,lastFocus=null,curState=null,pendingFocus=null,restoreFocus=null,searchShown=10;
@@ -18,10 +18,24 @@ var S={
 function btn(label,fn,center){var b=el("button",center?S.btnC:S.btn,label);b.type="button";b.addEventListener("click",function(){var same=0,all=document.querySelectorAll("button");for(var i=0;i<all.length;i++){if(all[i]===b)break;if(all[i].textContent===label)same++}pendingFocus={label:label,same:same};fn()});return b}
 function para(t){return el("p",S.p,t)}
 function heading(level,text,focus){var h=el(level,level==="h1"?S.h1:level==="h2"?S.h2:S.h3,text);if(focus)h.tabIndex=-1;return h}
+function isStandalone(){try{return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true}catch(e){return false}}
+function topBackBtn(){
+ var b=el("button",S.btnC,"返回");b.type="button";
+ b.addEventListener("click",function(){
+  pendingFocus=null;
+  if(curState&&typeof curState.depth==="number"&&curState.depth>0){history.back()}
+  else{location.href="../"}
+ });
+ return b;
+}
 function show(build,keepRestore){
  if(!root){root=el("div",S.wrap);root.id="ref-root";document.body.appendChild(root)}
  root.innerHTML="";root.style.display="block";
- var main=el("main",S.main);root.appendChild(main);build(main);
+ var main=el("main",S.main);root.appendChild(main);
+ if(isStandalone())main.appendChild(topBackBtn());
+ build(main);
+ var last=main.lastElementChild;
+ if(!last||last.textContent!=="回到首頁")main.appendChild(backBtn("回到首頁",closeRef));
  window.scrollTo(0,0);
  if(restoreFocus&&!keepRestore){
   var rf=restoreFocus;restoreFocus=null;var target=null;
@@ -43,7 +57,7 @@ function practiceBtn(cat,label,bank){
 function renderSections(main,page,list){
  page.sections.forEach(function(sec){
    main.appendChild(heading("h2",sec.heading));
-   if(list){var ul=el("ul","font-size:21px;line-height:1.7;margin:0 0 14px;padding-left:28px");sec.paras.forEach(function(t){ul.appendChild(el("li","margin:0 0 10px",t))});main.appendChild(ul)}else{sec.paras.forEach(function(t){main.appendChild(para(t))})}
+   if(list){sec.paras.forEach(function(t){main.appendChild(el("p","font-size:21px;line-height:1.7;margin:0 0 10px",t))})}else{sec.paras.forEach(function(t){main.appendChild(para(t))})}
  });
 }
 /* 逐層返回：每一層進去時記一筆瀏覽器歷史，返回上一頁就回到上一層 */
