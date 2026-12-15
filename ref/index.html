@@ -10,10 +10,10 @@ var S={
  h2:"font-size:28px;line-height:1.4;margin:28px 0 12px",
  h3:"font-size:24px;line-height:1.4;margin:22px 0 10px",
  p:"font-size:21px;line-height:1.7;margin:0 0 14px",
- btn:"display:block;width:100%;text-align:left;font-family:inherit;font-size:24px;line-height:1.5;padding:18px;min-height:72px;margin-bottom:14px;border-radius:14px;border:2px solid #fff;background:#000;color:#fff;cursor:pointer;box-sizing:border-box",
- btnC:"display:block;width:100%;text-align:center;font-family:inherit;font-size:24px;line-height:1.5;padding:18px;min-height:72px;margin-bottom:14px;border-radius:14px;border:2px solid #fff;background:#000;color:#fff;cursor:pointer;box-sizing:border-box",
- input:"display:block;width:100%;font-family:inherit;font-size:24px;line-height:1.5;padding:16px;min-height:64px;margin-bottom:14px;border-radius:14px;border:2px solid #fff;background:#000;color:#fff;box-sizing:border-box",
- img:"display:block;width:100%;max-width:640px;height:auto;margin:0 auto 14px;background:#000;border-radius:10px"
+ btn:"display:block;width:100%;text-align:left;font-family:inherit;font-size:24px;line-height:1.5;padding:18px;min-height:72px;margin-bottom:14px;border:none;border-radius:0;background:#000;color:#fff;cursor:pointer;box-sizing:border-box",
+ btnC:"display:block;width:100%;text-align:center;font-family:inherit;font-size:24px;line-height:1.5;padding:18px;min-height:72px;margin-bottom:14px;border:none;border-radius:0;background:#000;color:#fff;cursor:pointer;box-sizing:border-box",
+ input:"display:block;width:100%;font-family:inherit;font-size:24px;line-height:1.5;padding:16px;min-height:64px;margin-bottom:14px;border:none;border-radius:0;background:#222;color:#fff;box-sizing:border-box",
+ img:"display:block;width:100%;max-width:640px;height:auto;margin:0 auto 14px;background:#000"
 };
 function btn(label,fn,center){var b=el("button",center?S.btnC:S.btn,label);b.type="button";b.addEventListener("click",function(){var same=0,all=document.querySelectorAll("button");for(var i=0;i<all.length;i++){if(all[i]===b)break;if(all[i].textContent===label)same++}pendingFocus={label:label,same:same};fn()});return b}
 function para(t){return el("p",S.p,t)}
