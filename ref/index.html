@@ -111,14 +111,6 @@ function show(build,keepRestore){
 }
 function closeRef(){goHome()}
 function backBtn(label,fn){var b=btn(label,fn,true);b.style.width="auto";b.style.minWidth="0";b.style.margin="24px auto 14px";b.style.padding="12px 28px";b.style.minHeight="56px";return b}
-function practiceBtn(cat,label,bank){
- return btn(label||"去練習這一類題目",function(){
-   try{localStorage.setItem("ref-practice",JSON.stringify({bank:bank||"c4",cat:cat}))}catch(e){}
-   try{sessionStorage.removeItem("home-return-label")}catch(e){}
-   if(curState&&pendingFocus){curState.returnFocus=pendingFocus;try{history.replaceState(curState,"")}catch(e){}try{sessionStorage.setItem("ref-return",JSON.stringify(curState))}catch(e){}}
-   location.href="../";
- },true);
-}
 function renderSections(main,page,list){
  page.sections.forEach(function(sec){
    main.appendChild(heading("h2",sec.heading));
@@ -279,7 +271,6 @@ function musclePage(regionName,muscleName){
     if(window.__MUSCLE_IMG&&window.__MUSCLE_IMG[key]){im.src=window.__MUSCLE_IMG[key];}
     else{var sc=document.createElement("script");sc.src=img.file.replace(".webp",".js")+"?v=20261214b";sc.onload=function(){if(window.__MUSCLE_IMG&&window.__MUSCLE_IMG[key])im.src=window.__MUSCLE_IMG[key];};document.head.appendChild(sc);}
   });
-  main.appendChild(practiceBtn("肌肉系統","去練習：肌肉系統題目","c2"));
   
   main.appendChild(backBtn("回到首頁",closeRef));
  });
@@ -298,7 +289,6 @@ function bonePage(catName,boneName){
     main.appendChild(im);
     main.appendChild(para(img.desc));
   });
-  if(bone.name==="斜方肌")main.appendChild(practiceBtn("肌肉系統","去練習：肌肉系統題目","c2"));else main.appendChild(practiceBtn("骨骼系統","去練習：骨骼系統題目","c2"));
   
   main.appendChild(backBtn("回到首頁",closeRef));
  });
@@ -316,7 +306,6 @@ function contentPage(bookId,title){
    page.chapters.forEach(function(ch,i){
     main.appendChild(btn(ch.heading,function(){nav({view:"chapter",title:page.title,idx:i})}));
    });
-   if(page.title==="人體組成與恆定"||page.title==="皮膚系統"||page.title==="感覺器官"){main.appendChild(para("去練習題目準備中，之後照講義內容出題再接上。"));}else{main.appendChild(practiceBtn(page.practiceCat||page.title,"去練習："+page.title+"全部題目",(page.title==="骨骼系統"||page.title==="肌肉系統"||page.title==="神經系統")?"c2":"c7"));}
    
    main.appendChild(backBtn("回到首頁",closeRef));
   });
@@ -325,17 +314,6 @@ function contentPage(bookId,title){
  show(function(main){
   main.appendChild(heading("h1",page.title,true));
   renderSections(main,page);
-  if(bookId==="meridian"){
-    var MP={"五輸穴":["特殊穴|wushu","去練習：基礎練習，五輸穴"],"原穴與絡穴":["特殊穴|yuanluo","去練習：基礎練習，原穴與絡穴"],"其他特殊穴":["特殊穴|other","去練習：基礎練習，其他特殊穴"],"取穴方式":["定位","去練習：基礎練習，穴位定位題目"]};
-    if(page.title!=="孕婦慎用穴"){
-      var mp=MP[page.title]||[page.practiceCat||"特殊穴","去練習：基礎練習，"+page.title];
-      main.appendChild(practiceBtn(mp[0],mp[1]));
-      main.appendChild(practiceBtn("肌肉神經與神經","去練習：進階練習，肌肉神經題目"));
-    }
-  }
-  if(bookId==="systems"){
-    if(page.title==="人體組成與恆定"||page.title==="皮膚系統"||page.title==="感覺器官"){main.appendChild(para("去練習題目準備中，之後照講義內容出題再接上。"));}else{main.appendChild(practiceBtn(page.practiceCat||page.title,"去練習："+page.title,(page.title==="骨骼系統"||page.title==="肌肉系統"||page.title==="神經系統")?"c2":"c7"));}
-  }
   
   main.appendChild(backBtn("回到首頁",closeRef));
  });
@@ -350,7 +328,6 @@ function chapterPage(title,idx){
   main.appendChild(heading("h1",ch.heading,true));
   main.appendChild(para(title));
   ch.paras.forEach(function(t){main.appendChild(para(t))});
-  if(page.title==="人體組成與恆定"||page.title==="皮膚系統"||page.title==="感覺器官"){main.appendChild(para("去練習題目準備中，之後照講義內容出題再接上。"));}else{main.appendChild(practiceBtn(page.practiceCat||page.title,"去練習："+page.title+"題目",(page.title==="骨骼系統"||page.title==="肌肉系統"||page.title==="神經系統")?"c2":"c7"));}
   if(idx+1<page.chapters.length)main.appendChild(btn("下一章，"+page.chapters[idx+1].heading,function(){nav({view:"chapter",title:title,idx:idx+1})},true));
   
   main.appendChild(backBtn("回到首頁",closeRef));
@@ -376,8 +353,6 @@ function pointDetail(name,backLabel){
   }else{
     main.appendChild(para(p.name+"沒有肌肉神經資料，講義只有定位，沒有寫肌肉和神經。"));
   }
-  main.appendChild(practiceBtn("定位","去練習：基礎練習，定位題目"));
-  main.appendChild(practiceBtn("肌肉神經與神經","去練習：進階練習，肌肉神經題目"));
   
   main.appendChild(backBtn("回到首頁",closeRef));
  });
@@ -400,8 +375,6 @@ function meridianPoints(mer){
   pts.forEach(function(p){
     main.appendChild(btn("第"+pointSeq(p)+"個穴 "+p.name,function(){nav({view:"point",name:p.name,backLabel:"回"+mer})}));
   });
-  main.appendChild(practiceBtn("經絡","去練習：基礎練習，經絡題目"));
-  main.appendChild(practiceBtn("肌肉神經與神經","去練習：進階練習，肌肉神經題目"));
   
   main.appendChild(backBtn("回到首頁",closeRef));
  });
