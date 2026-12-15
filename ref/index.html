@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612152226";function check(){try{if(sessionStorage.getItem("site-auto-update")===V)return}catch(e){}fetch("/version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){t=(t||"").trim();if(t&&t!==V){try{sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);u.searchParams.set("v",t);location.replace(u.toString())}}).catch(function(){})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612152232";function check(){try{if(sessionStorage.getItem("site-auto-update")===V)return}catch(e){}fetch("/version.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){t=(t||"").trim();if(t&&t!==V){try{sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);u.searchParams.set("v",t);location.replace(u.toString())}}).catch(function(){})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()})})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
 (function(){
 var REF_DATA={};
 var root=null,lastFocus=null,curState=null,pendingFocus=null,restoreFocus=null,searchShown=10,userMoved=false;
@@ -426,7 +426,7 @@ function needSrc(need){
  if(need.indexOf("jtpart")===0)return "jitong/part"+need.slice(6)+".js?v=batch2";
  if(need==="skbook")return "shangke-book.js?v=20261215e";
  if(need==="jpbook")return "jiepou-book.js?v=202612152100";
- if(need==="blbook")return "bingli-book.js?v=202612152100";  if(need==="zfbook")return "shuke-book.js?v=202612152226";
+ if(need==="blbook")return "bingli-book.js?v=202612152100";  if(need==="zfbook")return "shuke-book.js?v=202612152232";
  return "";
 }
 function needsFor(st){
@@ -623,7 +623,7 @@ function jpChapterPage(idx){jpLoad(function(){var c=window.__JP_BOOK.chapters[id
 })})}
 
 
-function zfLoad(cb){if(window.__ZF_BOOK)cb();else loadJs("shuke-book.js?v=202612152226",cb)}
+function zfLoad(cb){if(window.__ZF_BOOK)cb();else loadJs("shuke-book.js?v=202612152232",cb)}
 var ZF_ORAL_CATS=[
  {name:"接待口述",secs:[0]},
  {name:"調理中口述",secs:[1]},
