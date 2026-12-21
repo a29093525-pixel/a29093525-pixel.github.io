@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612211334",P="../version.txt",busy=false,last=0;function check(){var now=Date.now();if(busy||now-last<30000)return;busy=true;last=now;fetch(P+"?t="+now,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(!/^\d{12}$/.test(t)||t===V)return;try{if(sessionStorage.getItem("site-auto-update")===t)return;sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);if(u.searchParams.get("v")===t)return;u.searchParams.set("v",t);location.replace(u.toString())}).catch(function(){}).then(function(){busy=false})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()});document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})})();</script><script>/*字體大小：開啟時先套用*/try{if(localStorage.getItem("site-font-size-v1")==="large")document.documentElement.style.zoom="1.3"}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612211344",P="../version.txt",busy=false,last=0;function check(){var now=Date.now();if(busy||now-last<30000)return;busy=true;last=now;fetch(P+"?t="+now,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(!/^\d{12}$/.test(t)||t===V)return;try{if(sessionStorage.getItem("site-auto-update")===t)return;sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);if(u.searchParams.get("v")===t)return;u.searchParams.set("v",t);location.replace(u.toString())}).catch(function(){}).then(function(){busy=false})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()});document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})})();</script><script>/*字體大小：開啟時先套用*/try{if(localStorage.getItem("site-font-size-v1")==="large")document.documentElement.style.zoom="1.3"}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
 (function(){
 var REF_DATA={};
 var root=null,lastFocus=null,curState=null,pendingFocus=null,restoreFocus=null,searchShown=10,userMoved=false;
@@ -529,7 +529,6 @@ function jtChapterPage(part,id,title){
      else loadJs("img/"+b.img+".js?v=202612181755",function(){if(window.__JT_IMG&&window.__JT_IMG[b.img])im.src=window.__JT_IMG[b.img]});
     }else main.appendChild(para(b.x));
    });
-   main.appendChild(para("題目準備中。"));
    main.appendChild(backBtn("回到首頁",closeRef));
   });
  }
@@ -654,7 +653,6 @@ function jpChaptersPage(){jpLoad(function(){show(function(main){
 function jpChapterPage(idx){jpLoad(function(){var c=window.__JP_BOOK.chapters[idx];if(!c){jpChaptersPage();return}show(function(main){
  main.appendChild(heading("h1",c.title,true));
  renderSections(main,c);
- main.appendChild(para("題目準備中。"));
  if(idx+1<window.__JP_BOOK.chapters.length)main.appendChild(btn("下一章，"+window.__JP_BOOK.chapters[idx+1].title,function(){nav({view:"jpChapter",idx:idx+1})},true));
  main.appendChild(backBtn("回到首頁",closeRef));
 })})}
@@ -708,7 +706,6 @@ function blChaptersPage(){blLoad(function(){show(function(main){
 function blChapterPage(idx){blLoad(function(){var c=window.__BL_BOOK.chapters[idx];if(!c){blChaptersPage();return}show(function(main){
  main.appendChild(heading("h1",c.title,true));
  renderSections(main,c,true);
- main.appendChild(para("題目準備中。"));
  if(idx+1<window.__BL_BOOK.chapters.length)main.appendChild(btn("下一章，"+window.__BL_BOOK.chapters[idx+1].title,function(){nav({view:"blChapter",idx:idx+1})},true));
  main.appendChild(backBtn("回到首頁",closeRef));
 })})}
@@ -760,7 +757,6 @@ function nkChaptersPage(){nkLoad(function(){show(function(main){
 function nkChapterPage(idx){nkLoad(function(){var c=window.__NK_BOOK.chapters[idx];if(!c){nkChaptersPage();return}show(function(main){
  main.appendChild(heading("h1",c.title,true));
  renderSections(main,c,true);
- main.appendChild(para("題目準備中。"));
  if(idx+1<window.__NK_BOOK.chapters.length)main.appendChild(btn("下一章，"+window.__NK_BOOK.chapters[idx+1].title,function(){nav({view:"nkChapter",idx:idx+1})},true));
  main.appendChild(backBtn("回到首頁",closeRef));
 })})}
@@ -774,7 +770,6 @@ function erChaptersPage(){erLoad(function(){show(function(main){
 function erChapterPage(idx){erLoad(function(){var c=window.__ER_BOOK.chapters[idx];if(!c){erChaptersPage();return}show(function(main){
  main.appendChild(heading("h1",c.title,true));
  renderSections(main,c,true);
- main.appendChild(para("題目準備中。"));
  if(idx+1<window.__ER_BOOK.chapters.length)main.appendChild(btn("下一章，"+window.__ER_BOOK.chapters[idx+1].title,function(){nav({view:"erChapter",idx:idx+1})},true));
  main.appendChild(backBtn("回到首頁",closeRef));
 })})}
@@ -788,7 +783,6 @@ function fkChaptersPage(){fkLoad(function(){show(function(main){
 function fkChapterPage(idx){fkLoad(function(){var c=window.__FK_BOOK.chapters[idx];if(!c){fkChaptersPage();return}show(function(main){
  main.appendChild(heading("h1",c.title,true));
  renderSections(main,c,true);
- main.appendChild(para("題目準備中。"));
  if(idx+1<window.__FK_BOOK.chapters.length)main.appendChild(btn("下一章，"+window.__FK_BOOK.chapters[idx+1].title,function(){nav({view:"fkChapter",idx:idx+1})},true));
  main.appendChild(backBtn("回到首頁",closeRef));
 })})}
