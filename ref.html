@@ -207,6 +207,7 @@ function bookHome(bookId){
    main.appendChild(btn("肌肉圖",function(){nav({view:"muscles"})}));
   }else if(bookId==="meridian"){
    main.appendChild(heading("h1","經絡學講義",true));
+   var rb4=refResumeBtn("anmo-site-acupoint-wrongbook-v1-current-set","c4",{view:"book",bookId:bookId});if(rb4)main.appendChild(rb4);
    REF_DATA.meridian.pages.forEach(function(page,i){
      main.appendChild(btn(page.title,function(){nav({view:"content",bookId:"meridian",title:page.title})}));
      if(i===1)main.appendChild(btn("經絡查詢",function(){nav({view:"query"})}));
@@ -340,7 +341,7 @@ function contentPage(bookId,title){
  show(function(main){
   main.appendChild(heading("h1",page.title,true));
   renderSections(main,page);
-  
+  if(bookId==="meridian"&&page.practiceCat){var pcat=page.practiceCat;if(pcat==="特殊穴"){if(page.id==="wushu")pcat="特殊穴|wushu";else if(page.id==="yuanluo")pcat="特殊穴|yuanluo";else if(page.id==="special-other")pcat="特殊穴|other"}main.appendChild(btn("去練習",function(){try{localStorage.setItem("ref-practice",JSON.stringify({bank:"c4",cat:pcat}));var rf={label:"去練習",same:0};var rs={view:"content",bookId:"meridian",title:title,depth:(curState&&typeof curState.depth==="number")?curState.depth:2,returnFocus:rf};if(curState&&curState.from)rs.from=curState.from;sessionStorage.setItem("ref-return",JSON.stringify(rs));if(curState){var st=Object.assign({},curState);st.returnFocus=rf;history.replaceState(st,"")}}catch(e){}location.href="../"}))}
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
