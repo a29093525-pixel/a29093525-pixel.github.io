@@ -283,22 +283,60 @@ function muscleDepthPage(regionName,depth){
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
+var MUSCLE3D_FILES={"頭頸":"muscle3d-headneck.js","軀幹":"muscle3d-trunk.js","上肢":"muscle3d-upper.js","下肢":"muscle3d-lower.js"};
 function musclePage(regionName,muscleName){
  var rg=null,m=null;
  REF_DATA.muscle.regions.forEach(function(r){if(r.name===regionName){rg=r;r.muscles.forEach(function(x){if(x.name===muscleName)m=x})}});
  if(!m){musclesHome();return}
+ if(!window.__MUSCLE3D||!window.__MUSCLE3D[regionName]){
+  if(window.__MUSCLE3D_FAIL){renderMusclePage(regionName,m);return}
+  loadJs(MUSCLE3D_FILES[regionName]+"?v=202612221333",function(ok){if(!ok)window.__MUSCLE3D_FAIL=1;musclePage(regionName,muscleName)});
+  return;
+ }
+ renderMusclePage(regionName,m);
+}
+function renderMusclePage(regionName,m){
  show(function(main){
   main.appendChild(heading("h1",m.name,true));
   main.appendChild(para(m.desc));
-  m.images.forEach(function(img){
-    var im=document.createElement("img");im.alt=img.caption;im.setAttribute("style",S.img);
-    main.appendChild(im);
-    main.appendChild(para(img.caption));
-    var key=img.file.replace("img/","");
-    if(window.__MUSCLE_IMG&&window.__MUSCLE_IMG[key]){im.src=window.__MUSCLE_IMG[key];}
-    else{var sc=document.createElement("script");sc.src=img.file.replace(".webp",".js")+"?v=202612181755";sc.onload=function(){if(window.__MUSCLE_IMG&&window.__MUSCLE_IMG[key])im.src=window.__MUSCLE_IMG[key];};document.head.appendChild(sc);}
-  });
-  
+  var live=el("div","position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap");
+  live.setAttribute("aria-live","polite");live.setAttribute("role","status");
+  main.appendChild(live);
+  function announce(t){live.textContent="";setTimeout(function(){live.textContent=t},40)}
+  var CN="零一二三四五六七八九";
+  function cn(n){return n<10?CN[n]:String(n)}
+  function addToggle(label,items,build){
+   var b=el("button",S.btn,label);b.type="button";b.setAttribute("aria-expanded","false");
+   var panel=el("div");panel.hidden=true;var built=false;
+   b.addEventListener("click",function(){
+    var open=panel.hidden;
+    if(open&&!built){built=true;build(panel)}
+    panel.hidden=!open;
+    b.setAttribute("aria-expanded",open?"true":"false");
+    announce(label.split("，")[0]+(open?"已展開":"已收合"));
+   });
+   main.appendChild(b);main.appendChild(panel);
+  }
+  var d3=(window.__MUSCLE3D&&window.__MUSCLE3D[regionName]&&window.__MUSCLE3D[regionName][m.name])||null;
+  if(d3&&d3.length){
+   addToggle("立體圖，"+cn(d3.length)+"張",d3,function(panel){
+    d3.forEach(function(it){
+     var im=document.createElement("img");im.alt=it.alt;im.setAttribute("style",S.img);im.src=it.src;
+     panel.appendChild(im);
+    });
+   });
+  }
+  if(m.images&&m.images.length){
+   addToggle("線條圖，"+cn(m.images.length)+"張",m.images,function(panel){
+    m.images.forEach(function(img){
+     var im=document.createElement("img");im.alt=img.alt||"";im.setAttribute("style",S.img);
+     panel.appendChild(im);
+     var key=img.file.replace("img/","");
+     if(window.__MUSCLE_IMG&&window.__MUSCLE_IMG[key]){im.src=window.__MUSCLE_IMG[key];}
+     else{var sc=document.createElement("script");sc.src=img.file.replace(".webp",".js")+"?v=202612181755";sc.onload=function(){if(window.__MUSCLE_IMG&&window.__MUSCLE_IMG[key])im.src=window.__MUSCLE_IMG[key];};document.head.appendChild(sc);}
+    });
+   });
+  }
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -429,7 +467,7 @@ function needReady(need){
  return true;
 }
 function needSrc(need){
- if(BOOK_FILES[need])return BOOK_FILES[need]+"?v="+(need==="systems"?"202612191237":"202612181755");
+ if(BOOK_FILES[need])return BOOK_FILES[need]+"?v="+(need==="systems"?"202612191237":need==="atlas"?"202612221333":"202612181755");
  if(need.indexOf("jtpart")===0)return "jitong/part"+need.slice(6)+".js?v=202612181755";
  if(need==="skbook")return "shangke-book.js?v=202612211309";
  if(need==="jpbook")return "jiepou-book.js?v=202612181755";
