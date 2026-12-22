@@ -290,7 +290,7 @@ function musclePage(regionName,muscleName){
  if(!m){musclesHome();return}
  if(!window.__MUSCLE3D||!window.__MUSCLE3D[regionName]){
   if(window.__MUSCLE3D_FAIL){renderMusclePage(regionName,m);return}
-  loadJs(MUSCLE3D_FILES[regionName]+"?v=202612222245",function(ok){if(!ok)window.__MUSCLE3D_FAIL=1;musclePage(regionName,muscleName)});
+  loadJs(MUSCLE3D_FILES[regionName]+"?v=202612222256",function(ok){if(!ok)window.__MUSCLE3D_FAIL=1;musclePage(regionName,muscleName)});
   return;
  }
  renderMusclePage(regionName,m);
@@ -467,7 +467,7 @@ function needReady(need){
  return true;
 }
 function needSrc(need){
- if(BOOK_FILES[need])return BOOK_FILES[need]+"?v="+(need==="systems"?"202612191237":need==="atlas"?"202612222245":"202612181755");
+ if(BOOK_FILES[need])return BOOK_FILES[need]+"?v="+(need==="systems"?"202612191237":need==="atlas"?"202612222256":"202612181755");
  if(need.indexOf("jtpart")===0)return "jitong/part"+need.slice(6)+".js?v=202612181755";
  if(need==="skbook")return "shangke-book.js?v=202612211309";
  if(need==="jpbook")return "jiepou-book.js?v=202612181755";
