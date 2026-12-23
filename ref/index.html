@@ -20,6 +20,7 @@ var S={
 };
 function btn(label,fn,center){var b=el("button",center?S.btnC:S.btn,label);b.type="button";b.addEventListener("click",function(){var same=0,all=document.querySelectorAll("button");for(var i=0;i<all.length;i++){if(all[i]===b)break;if(all[i].textContent===label)same++}pendingFocus={label:label,same:same};fn()});return b}
 function para(t){return el("p",S.p,t)}
+function paraH(t){if(t.indexOf("### ")===0)return heading("h3",t.slice(4));if(t.indexOf("## ")===0)return heading("h2",t.slice(3));return para(t)}
 function heading(level,text,focus){var h=el(level,level==="h1"?S.h1:level==="h2"?S.h2:S.h3,text);if(focus)h.tabIndex=-1;return h}
 function isStandalone(){try{return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true}catch(e){return false}}
 function homeLabel(){
@@ -392,7 +393,7 @@ function chapterPage(title,idx){
  show(function(main){
   main.appendChild(heading("h1",ch.heading,true));
   main.appendChild(para(title));
-  ch.paras.forEach(function(t){main.appendChild(para(t))});
+  ch.paras.forEach(function(t){main.appendChild(paraH(t))});
   if(idx+1<page.chapters.length)main.appendChild(btn("下一章，"+page.chapters[idx+1].heading,function(){nav({view:"chapter",title:title,idx:idx+1})},true));
   if(idx+1>=page.chapters.length&&page.practiceCat)main.appendChild(btn("去練習",function(){try{localStorage.setItem("ref-practice",JSON.stringify({bank:"c7",cat:page.practiceCat}));var rf={label:"去練習",same:0};var rs={view:"chapter",title:title,idx:idx,depth:(curState&&typeof curState.depth==="number")?curState.depth:2,returnFocus:rf};if(curState&&curState.from)rs.from=curState.from;sessionStorage.setItem("ref-return",JSON.stringify(rs));if(curState){var st=Object.assign({},curState);st.returnFocus=rf;history.replaceState(st,"")}}catch(e){}location.href="../"}));
   
