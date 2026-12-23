@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612240622",P="../version.txt",busy=false,last=0;function check(){var now=Date.now();if(busy||now-last<30000)return;busy=true;last=now;fetch(P+"?t="+now,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(!/^\d{12}$/.test(t)||t===V)return;try{if(sessionStorage.getItem("site-auto-update")===t)return;sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);if(u.searchParams.get("v")===t)return;u.searchParams.set("v",t);location.replace(u.toString())}).catch(function(){}).then(function(){busy=false})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()});document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})})();</script><script>/*字體大小：開啟時先套用*/try{var fp=parseInt(localStorage.getItem("site-font-pct-v1"),10);if(isNaN(fp))fp=localStorage.getItem("site-font-size-v1")==="large"?80:50;if(fp<0)fp=0;if(fp>100)fp=100;var fz=fp<=50?0.75+fp*0.005:1+(fp-50)*0.01;if(fz!==1)document.documentElement.style.zoom=String(Math.round(fz*1000)/1000)}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button{border:1px solid #555}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612240738",P="../version.txt",busy=false,last=0;function check(){var now=Date.now();if(busy||now-last<30000)return;busy=true;last=now;fetch(P+"?t="+now,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(!/^\d{12}$/.test(t)||t===V)return;try{if(sessionStorage.getItem("site-auto-update")===t)return;sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);if(u.searchParams.get("v")===t)return;u.searchParams.set("v",t);location.replace(u.toString())}).catch(function(){}).then(function(){busy=false})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()});document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})})();</script><script>/*字體大小：開啟時先套用*/try{var fp=parseInt(localStorage.getItem("site-font-pct-v1"),10);if(isNaN(fp))fp=localStorage.getItem("site-font-size-v1")==="large"?80:50;if(fp<0)fp=0;if(fp>100)fp=100;var fz=fp<=50?0.75+fp*0.005:1+(fp-50)*0.01;if(fz!==1)document.documentElement.style.zoom=String(Math.round(fz*1000)/1000)}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button{border:1px solid #555}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
 (function(){
 var REF_DATA={};
 var root=null,lastFocus=null,curState=null,pendingFocus=null,restoreFocus=null,searchShown=10,userMoved=false;
@@ -404,26 +404,28 @@ function chapterPage(title,idx){
  });
 }
 function pointSeq(p){return parseInt(String(p.num).split(".")[1],10)}
+function cnNum(n){var d=["零","一","二","三","四","五","六","七","八","九"];if(n<10)return d[n];if(n===10)return "十";if(n<20)return "十"+d[n-10];return d[Math.floor(n/10)]+"十"+(n%10?d[n%10]:"")}
 function pointDetail(name,backLabel){
  var p=null;
  REF_DATA.points.forEach(function(x){if(x.name===name)p=x});
  if(!p){meridianQuery("");return}
  show(function(main){
   main.appendChild(heading("h1",p.name,true));
-  main.appendChild(para("所屬經絡："+p.meridian+"，第"+pointSeq(p)+"個穴。"));
-  main.appendChild(heading("h2","定位"));
+  main.appendChild(para("屬於"+p.meridian+"，是第"+cnNum(pointSeq(p))+"個穴位。"));
+  main.appendChild(heading("h2","取穴位置"));
   main.appendChild(para(p.loc));
-  if(p.tags&&p.tags.length){
-    main.appendChild(heading("h2","特殊屬性"));
-    main.appendChild(para(p.name+"是"+p.tags.join("、")+"。"));
+  if(p.mnemonic&&p.mnemonic.length){
+    main.appendChild(heading("h2","本穴定位口訣"));
+    p.mnemonic.forEach(function(t){main.appendChild(para(t))});
+  }
+  if((p.tags&&p.tags.length)||(p.specialMnemonic&&p.specialMnemonic.length)){
+    main.appendChild(heading("h2","特定穴身分與口訣"));
+    if(p.tags&&p.tags.length)main.appendChild(para(p.name+"是"+p.tags.join("、")+"。"));
+    (p.specialMnemonic||[]).forEach(function(t){main.appendChild(para(t))});
   }
   main.appendChild(heading("h2","穴位解剖，肌肉和神經"));
-  if(p.anat){
-    main.appendChild(para("按壓"+p.name+"，由淺到深會碰到。"+p.anat+"。"));
-  }else{
-    main.appendChild(para(p.name+"沒有肌肉神經資料，講義只有定位，沒有寫肌肉和神經。"));
-  }
-  
+  if(p.anat)main.appendChild(para(p.anat));
+  else main.appendChild(para("這個穴位的講義只有定位，沒有寫肌肉和神經。"));
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -440,12 +442,18 @@ function meridianQuery(q){
 function meridianPoints(mer){
  show(function(main){
   var pts=REF_DATA.points.filter(function(p){return p.meridian===mer}).sort(function(a,b){return pointSeq(a)-pointSeq(b)});
+  var meta=(REF_DATA.meridianMeta||{})[mer];
   main.appendChild(heading("h1",mer,true));
-  main.appendChild(para("共"+pts.length+"個穴。"));
+  main.appendChild(para("本經共"+cnNum(pts.length)+"個穴位。"));
+  if(meta){
+   if(meta.path&&meta.path.length){main.appendChild(heading("h2","循行"));meta.path.forEach(function(t){main.appendChild(para(t))})}
+   if(meta.startEnd){main.appendChild(heading("h2","起止穴與穴位數"));main.appendChild(para(meta.startEnd))}
+   if(meta.mnemonic&&meta.mnemonic.length){main.appendChild(heading("h2","定位口訣"));meta.mnemonic.forEach(function(t){main.appendChild(para(t))})}
+  }
+  main.appendChild(heading("h2","本經穴位清單"));
   pts.forEach(function(p){
     main.appendChild(btn("第"+pointSeq(p)+"個穴 "+p.name,function(){nav({view:"point",name:p.name,backLabel:"回"+mer})}));
   });
-  
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -471,7 +479,7 @@ function needReady(need){
  return true;
 }
 function needSrc(need){
- if(BOOK_FILES[need])return BOOK_FILES[need]+"?v="+(need==="systems"?"202612240622":need==="atlas"?"202612222338":"202612181755");
+ if(BOOK_FILES[need])return BOOK_FILES[need]+"?v="+(need==="systems"||need==="meridian"?"202612240738":need==="atlas"?"202612222338":"202612181755");
  if(need.indexOf("jtpart")===0)return "jitong/part"+need.slice(6)+".js?v=202612181755";
  if(need==="skbook")return "shangke-book.js?v=202612211309";
  if(need==="jpbook")return "jiepou-book.js?v=202612181755";
