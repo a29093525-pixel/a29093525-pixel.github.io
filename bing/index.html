@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612230908",P="../version.txt",busy=false,last=0;function check(){var now=Date.now();if(busy||now-last<30000)return;busy=true;last=now;fetch(P+"?t="+now,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(!/^\d{12}$/.test(t)||t===V)return;try{if(sessionStorage.getItem("site-auto-update")===t)return;sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);if(u.searchParams.get("v")===t)return;u.searchParams.set("v",t);location.replace(u.toString())}).catch(function(){}).then(function(){busy=false})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()});document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})})();</script><script>/*字體大小：開啟時先套用*/try{var fp=parseInt(localStorage.getItem("site-font-pct-v1"),10);if(isNaN(fp))fp=localStorage.getItem("site-font-size-v1")==="large"?80:50;if(fp<0)fp=0;if(fp>100)fp=100;var fz=fp<=50?0.75+fp*0.005:1+(fp-50)*0.01;if(fz!==1)document.documentElement.style.zoom=String(Math.round(fz*1000)/1000)}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>丙級按摩學科練習</title>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612240832",P="../version.txt",busy=false,last=0;function check(){var now=Date.now();if(busy||now-last<30000)return;busy=true;last=now;fetch(P+"?t="+now,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(!/^\d{12}$/.test(t)||t===V)return;try{if(sessionStorage.getItem("site-auto-update")===t)return;sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);if(u.searchParams.get("v")===t)return;u.searchParams.set("v",t);location.replace(u.toString())}).catch(function(){}).then(function(){busy=false})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()});document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})})();</script><script>/*字體大小：開啟時先套用*/try{var fp=parseInt(localStorage.getItem("site-font-pct-v1"),10);if(isNaN(fp))fp=localStorage.getItem("site-font-size-v1")==="large"?80:50;if(fp<0)fp=0;if(fp>100)fp=100;var fz=fp<=50?0.75+fp*0.005:1+(fp-50)*0.01;if(fz!==1)document.documentElement.style.zoom=String(Math.round(fz*1000)/1000)}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>丙級按摩學科練習</title>
 <style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:22px;line-height:1.6}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><div id="root"></div><script>/* 打開先停在開始畫面：進行中的一組先收好，按「繼續上次」才接回（照主站） */
 (function(){try{
  if(sessionStorage.getItem("bing-resume-go")==="1"){sessionStorage.removeItem("bing-resume-go");try{localStorage.removeItem("bing-held-set-v1")}catch(e){}return}
@@ -1163,7 +1163,7 @@ setTimeout(check,150);
 /* 設定頁、第一次使用說明對話框、字體大小（2026-12-22 新增，照主站設定頁） */
 (function(){
 "use strict";
-var FONT_KEY="site-font-pct-v1",OLD_FONT_KEY="site-font-size-v1",SEEN_KEY="bing-welcome-seen-v1",CUR_VER="202612230908";
+var FONT_KEY="site-font-pct-v1",OLD_FONT_KEY="site-font-size-v1",SEEN_KEY="bing-welcome-seen-v1",CUR_VER="202612240832";
 var P1="display:block;width:100%;text-align:left;font-family:inherit;font-size:24px;line-height:1.5;padding:18px;min-height:72px;margin:0 0 14px;border:none;border-radius:0;background:#000;color:#fff;cursor:pointer;box-sizing:border-box";
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -1176,10 +1176,23 @@ function heading(text){return el("h2","font-size:26px;line-height:1.5;margin:22p
 function para(text){return el("p","font-size:22px;line-height:1.7;margin:0 0 10px",text)}
 
 /* ---------- 使用說明頁（再進一層） ---------- */
-var manualEl=null,lastManualBtn=null;
+var manualEl=null,lastManualBtn=null,manualBg=[];
+function setBg(except,store){
+  var kids=document.body.children;
+  for(var i=0;i<kids.length;i++){
+    var k=kids[i];
+    if(except.indexOf(k)>=0||k.tagName==="SCRIPT"||k.hasAttribute("inert"))continue;
+    if(k.tagName==="NAV"&&except.indexOf("keepNav")>=0)continue;
+    k.setAttribute("inert","");store.push(k);
+  }
+}
+function unsetBg(store){for(var i=0;i<store.length;i++)store[i].removeAttribute("inert");store.length=0}
+function isolateManualBg(){manualBg=[];setBg([manualEl],manualBg)}
+function releaseManualBg(){unsetBg(manualBg)}
 function closeManual(){
   if(!manualEl)return;
   manualEl.remove();manualEl=null;
+  releaseManualBg();
   if(lastManualBtn&&document.contains(lastManualBtn))lastManualBtn.focus();
 }
 function openManual(fromBtn){
@@ -1187,6 +1200,7 @@ function openManual(fromBtn){
   if(manualEl)return;
   var wrap=el("div","position:fixed;inset:0;background:#000;z-index:130;overflow-y:auto;padding:16px 16px 60px;box-sizing:border-box");
   wrap.setAttribute("data-bing-manual-page","1");
+  wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","使用說明");
   var back=el("button",P1+"width:auto;min-height:60px;padding:12px 22px","返回");
   back.type="button";back.setAttribute("data-bing-manual-back","1");
   back.addEventListener("click",closeManual);
@@ -1199,23 +1213,27 @@ function openManual(fromBtn){
   wrap.appendChild(para("字體大小在設定裡調，會記住。清除紀錄在開始畫面清。"));
   document.body.appendChild(wrap);
   manualEl=wrap;
+  isolateManualBg();
   back.focus();
   wrap.scrollTop=0;
 }
 
 /* ---------- 設定頁 ---------- */
-var settingsEl=null,lastSettingsBtn=null;
+var settingsEl=null,lastSettingsBtn=null,settingsBg=[];
 function closeSettings(){
   if(manualEl)closeManual();
   if(!settingsEl)return;
   settingsEl.remove();settingsEl=null;
+  unsetBg(settingsBg);
   if(lastSettingsBtn&&document.contains(lastSettingsBtn))lastSettingsBtn.focus();
+  else{var h=document.querySelector("main h1, main h2");if(h){h.tabIndex=-1;h.focus()}}
 }
 function openSettings(fromBtn){
   lastSettingsBtn=fromBtn||null;
   if(settingsEl)return;
   var wrap=el("div","position:fixed;inset:0;background:#000;z-index:120;overflow-y:auto;padding:16px 16px 60px;box-sizing:border-box");
   wrap.setAttribute("data-bing-settings-page","1");
+  wrap.setAttribute("role","dialog");wrap.setAttribute("aria-modal","true");wrap.setAttribute("aria-label","設定");
   var back=el("button",P1+"width:auto;min-height:60px;padding:12px 22px","返回");
   back.type="button";back.setAttribute("data-bing-settings-back","1");
   back.addEventListener("click",closeSettings);
@@ -1253,6 +1271,7 @@ function openSettings(fromBtn){
   wrap.appendChild(stP);
   document.body.appendChild(wrap);
   settingsEl=wrap;
+  settingsBg=[];setBg([settingsEl],settingsBg);
   syncFont();
   back.focus();
   wrap.scrollTop=0;
@@ -1265,15 +1284,30 @@ function openSettings(fromBtn){
   }catch(e){stP.textContent="目前無法檢查新版，下次打開會再自動檢查。"}
 }
 document.addEventListener("keydown",function(e){
-  if(e.key!=="Escape")return;
-  if(manualEl)closeManual();
-  else if(settingsEl)closeSettings();
+  if(e.key==="Escape"){
+    if(manualEl)closeManual();
+    else if(settingsEl)closeSettings();
+    return;
+  }
+  if(e.key!=="Tab")return;
+  var top=manualEl||settingsEl;
+  if(!top)return;
+  var f=[].slice.call(top.querySelectorAll("button,input,a[href],[tabindex]:not([tabindex='-1'])")).filter(function(x){return x.getClientRects().length});
+  if(!f.length)return;
+  var first=f[0],last=f[f.length-1];
+  if(!top.contains(document.activeElement)){e.preventDefault();first.focus()}
+  else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
 });
 
+window.__bingOpenSettings=openSettings;
 /* ---------- 開始畫面的設定按鈕 ---------- */
 function injectSettingsBtn(){
   var root=document.getElementById("root");
   if(!root)return;
+  var dup=root.querySelectorAll("[data-bing-settings-btn]");
+  for(var d=0;d<dup.length;d++)dup[d].remove();
+  return;
   if(root.querySelector("[data-bing-settings-btn]"))return;
   var btns=root.querySelectorAll("button");
   for(var i=0;i<btns.length;i++){
@@ -1306,20 +1340,26 @@ function showWelcome(){
   dlg.tabIndex=-1;
   var title=el("h2","font-size:28px;line-height:1.4;margin:0 0 14px","歡迎使用");
   title.id="bing-welcome-title";
-  var text=para("第一次使用，建議先看使用說明。使用說明在開始畫面最下面的「設定」裡面。");
+  var text=para("第一次使用，建議先看使用說明。使用說明在最下面主選單的「設定」裡面。");
   text.id="bing-welcome-text";
   var ok=el("button",P1+"text-align:center;margin-bottom:0","確定");
   ok.type="button";ok.setAttribute("data-bing-welcome-ok","1");
   dlg.appendChild(title);dlg.appendChild(text);dlg.appendChild(ok);
   bg.appendChild(dlg);
   document.body.appendChild(bg);
-  if(root)root.setAttribute("inert","");
-  ok.addEventListener("click",function(){
+  var bgKids=[];
+  setBg([bg],bgKids);
+  function closeWelcome(){
     lsSet(SEEN_KEY,"1");
     bg.remove();
-    if(root)root.removeAttribute("inert");
-    var h=document.querySelector("h1");
-    if(h){h.tabIndex=-1;h.focus()}
+    unsetBg(bgKids);
+    var t=document.querySelector("main h2")||document.querySelector("main h1")||document.querySelector("h1");
+    if(t){t.tabIndex=-1;t.focus()}
+  }
+  ok.addEventListener("click",closeWelcome);
+  bg.addEventListener("keydown",function(e){
+    if(e.key==="Escape"){e.preventDefault();closeWelcome();return}
+    if(e.key==="Tab"){e.preventDefault();ok.focus()}
   });
   dlg.focus();
 }
@@ -1426,6 +1466,86 @@ function check(){restoreHeld();ensureContinue();ensureHome();markFeedback()}
 function schedule(){if(pending)return;pending=true;setTimeout(function(){pending=false;check()},0)}
 new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true});
 setTimeout(check,300);setTimeout(check,900);setTimeout(check,1800);
+})();
+</script>
+
+<script>
+/* 底部主選單：題庫、設定（設定在最右邊），與主站、無障礙站一致（2026-12-24） */
+(function(){
+"use strict";
+function el(tag,text){var d=document.createElement(tag);if(text!=null)d.textContent=text;return d}
+var sc=document.createElement("style");
+sc.setAttribute("data-bing-nav-css","1");
+sc.textContent="#root main{padding-bottom:130px !important}"
++"[data-bing-bottomnav]{position:fixed;left:0;right:0;bottom:0;z-index:115;background:#111;border-top:2px solid #fff;display:flex}"
++"[data-bing-bottomnav] button{flex:1;background:#111;color:#fff;border:0;font-family:inherit;font-size:21px;line-height:1.5;padding:16px 6px;cursor:pointer}"
++"[data-bing-bottomnav] button[aria-current=\"page\"]{background:#fff;color:#000;font-weight:bold}"
++"[data-bing-bottomnav] button:focus{outline:3px solid #ffd60a;outline-offset:-3px}";
+document.head.appendChild(sc);
+var nav=el("nav");nav.setAttribute("data-bing-bottomnav","1");nav.setAttribute("aria-label","主選單");
+var quiz=el("button","題庫");quiz.type="button";quiz.setAttribute("data-bing-nav-quiz","1");
+var set=el("button","設定");set.type="button";set.setAttribute("data-bing-nav-setting","1");
+function settingsOpen(){return !!document.querySelector("[data-bing-settings-page]")}
+function sync(){
+  if(settingsOpen()){quiz.removeAttribute("aria-current");set.setAttribute("aria-current","page")}
+  else{set.removeAttribute("aria-current");quiz.setAttribute("aria-current","page")}
+}
+quiz.addEventListener("click",function(){
+  var home=document.querySelector("main [data-home]");
+  if(home)home.click();
+  window.scrollTo(0,0);
+  setTimeout(function(){
+    var a=document.activeElement;
+    if(!a||a===document.body||a===document.documentElement){
+      var t=document.querySelector("main h2")||document.querySelector("main h1");
+      if(t){t.tabIndex=-1;t.focus()}
+    }
+  },300);
+});
+set.addEventListener("click",function(){
+  if(settingsOpen())return;
+  if(typeof window.__bingOpenSettings==="function")window.__bingOpenSettings(set);
+  setTimeout(sync,50);
+});
+nav.appendChild(quiz);nav.appendChild(set);
+document.body.appendChild(nav);
+new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});
+sync();
+})();
+</script>
+
+<script>
+/* 焦點補強：開始畫面焦點落在標題；清除確認按取消後焦點回到清除按鈕（2026-12-24） */
+(function(){
+"use strict";
+function visible(el){return !!(el&&el.isConnected&&el.getClientRects().length)}
+function isBody(){var a=document.activeElement;return !a||a===document.body||a===document.documentElement}
+function overlayOpen(){return !!document.querySelector("[data-welcome-dialog],[data-bing-welcome-dialog],[data-a11y-welcome-dialog],[data-manual-page],[data-bing-manual-page],[data-a11y-manual-page],[data-bing-settings-page],[data-a11y-settings-page]")}
+function onStartScreen(){
+  var bs=document.querySelectorAll("main button");
+  for(var i=0;i<bs.length;i++)if(bs[i].textContent.trim()==="開始練習")return true;
+  return false;
+}
+function focusStart(){
+  if(!isBody()||overlayOpen()||!onStartScreen())return;
+  var t=document.querySelector("main [data-focus=intro]")||document.querySelector("main h2")||document.querySelector("main h1");
+  if(t){t.tabIndex=-1;try{t.focus({preventScroll:true})}catch(e){t.focus()}}
+}
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("button"):null;
+  if(!b)return;
+  if(b.hasAttribute("data-bank")||b.hasAttribute("data-home")||b.textContent.trim()==="首頁"){
+    [150,400,800,1400].forEach(function(ms){setTimeout(focusStart,ms)});
+  }
+  if(b.textContent.trim()==="取消"){
+    [0,80,250,500].forEach(function(ms){setTimeout(function(){
+      if(!isBody())return;
+      var bs=document.querySelectorAll("main button");
+      for(var i=0;i<bs.length;i++)if(bs[i].textContent.trim()==="清除紀錄，重新算起"&&visible(bs[i])){bs[i].focus();return}
+    },ms)});
+  }
+},true);
+[1200,2200].forEach(function(ms){setTimeout(focusStart,ms)});
 })();
 </script>
 </body></html>
