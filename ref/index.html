@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612241029",P="../version.txt",busy=false,last=0;function check(){var now=Date.now();if(busy||now-last<30000)return;busy=true;last=now;fetch(P+"?t="+now,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(!/^\d{12}$/.test(t)||t===V)return;try{if(sessionStorage.getItem("site-auto-update")===t)return;sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);if(u.searchParams.get("v")===t)return;u.searchParams.set("v",t);location.replace(u.toString())}).catch(function(){}).then(function(){busy=false})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()});document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})})();</script><script>/*字體大小：開啟時先套用*/try{var fp=parseInt(localStorage.getItem("site-font-pct-v1"),10);if(isNaN(fp))fp=localStorage.getItem("site-font-size-v1")==="large"?80:50;if(fp<0)fp=0;if(fp>100)fp=100;var fz=fp<=50?0.75+fp*0.005:1+(fp-50)*0.01;if(fz!==1)document.documentElement.style.zoom=String(Math.round(fz*1000)/1000)}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button{border:1px solid #555}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><script>/*自動更新檢查：主畫面模式不用刪掉重加*/(function(){var V="202612241821",P="../version.txt",busy=false,last=0;function check(){var now=Date.now();if(busy||now-last<30000)return;busy=true;last=now;fetch(P+"?t="+now,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){t=(t||"").trim();if(!/^\d{12}$/.test(t)||t===V)return;try{if(sessionStorage.getItem("site-auto-update")===t)return;sessionStorage.setItem("site-auto-update",t)}catch(e){}var u=new URL(location.href);if(u.searchParams.get("v")===t)return;u.searchParams.set("v",t);location.replace(u.toString())}).catch(function(){}).then(function(){busy=false})}check();window.addEventListener("pageshow",function(e){if(e.persisted)check()});document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})})();</script><script>/*字體大小：開啟時先套用*/try{var fp=parseInt(localStorage.getItem("site-font-pct-v1"),10);if(isNaN(fp))fp=localStorage.getItem("site-font-size-v1")==="large"?80:50;if(fp<0)fp=0;if(fp>100)fp=100;var fz=fp<=50?0.75+fp*0.005:1+(fp-50)*0.01;if(fz!==1)document.documentElement.style.zoom=String(Math.round(fz*1000)/1000)}catch(e){}</script><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><title>講義｜證照與傷科推拿學習網</title><style>html,body{margin:0;padding:0;background:#000;color:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}button,input{-webkit-appearance:none;appearance:none;border:none;border-radius:0}button{border:1px solid #555}button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:none;text-decoration:underline;text-underline-offset:6px}</style></head><body><script>
 (function(){
 var REF_DATA={};
 var root=null,lastFocus=null,curState=null,pendingFocus=null,restoreFocus=null,searchShown=10,userMoved=false;
@@ -110,6 +110,8 @@ function show(build,keepRestore){
    for(var i=0;i<all.length;i++){if(all[i].textContent===rf.label){if(!first)first=all[i];if(seen===rf.same)return all[i];seen++}}
    return first;
   };
+  if(!findTarget()&&rf.practiceBtn)findTarget=function(){return main.querySelector('[data-practice-btn="1"]')};
+  if(!findTarget()&&rf.bookResume)findTarget=function(){return main.querySelector('[data-book-resume="1"]')};
   if(findTarget()){focusLater(findTarget);return}
  }
  focusLater(function(){return main.querySelector("h1")});
@@ -202,6 +204,13 @@ window.addEventListener("popstate",function(e){
 });
 function refResumeInfo(setKey,bankId){try{var s=JSON.parse(localStorage.getItem(setKey)||"null");if(!s||!s.ids||!s.ids.length)return null;var idx=typeof s.index==="number"?s.index:0;if(idx<0||idx>=s.ids.length)return null;var cat="";try{var p=JSON.parse(localStorage.getItem("anmo-ref-progress")||"null");if(p&&p.bank===bankId&&p.first===s.ids[0]&&p.len===(typeof s.orig==="number"?s.orig:s.ids.length)&&p.cat)cat=String(p.cat).split("|")[0]}catch(e){}return{n:idx+1,cat:cat}}catch(e){return null}}
 function refResumeBtn(setKey,bankId,rs){var info=refResumeInfo(setKey,bankId);if(!info)return null;var label="繼續上次練習，上次練到"+(info.cat?info.cat+"，":"")+"第"+info.n+"題";return btn(label,function(){try{localStorage.setItem("ref-practice",JSON.stringify({bank:bankId,resume:1}));var rf={label:label,same:0};var r2=Object.assign({},rs);r2.returnFocus=rf;r2.depth=(curState&&typeof curState.depth==="number")?curState.depth:2;if(curState&&curState.from)r2.from=curState.from;sessionStorage.setItem("ref-return",JSON.stringify(r2));if(curState){var st=Object.assign({},curState);st.returnFocus=rf;history.replaceState(st,"")}}catch(e){}location.href="../"})}
+var UP_KEY="anmo-unit-progress-v1",UP_LAST="anmo-book-last-v1";
+function upGet(bank,cat){try{var m=JSON.parse(localStorage.getItem(UP_KEY)||"{}")||{};var u=m[bank+"|"+cat];if(!u||!u.ids||!u.ids.length)return null;var i=typeof u.index==="number"?u.index:0;if(i<0||i>=u.ids.length)return null;return u}catch(e){return null}}
+function upGo(bank,cat,label,resume,rs,focusLabel,flag){try{var p={bank:bank,cat:cat,label:label};if(resume)p.resumeUnit=1;localStorage.setItem("ref-practice",JSON.stringify(p));var rf={label:focusLabel,same:0};rf[flag]=1;var r2=Object.assign({},rs);r2.returnFocus=rf;r2.depth=(curState&&typeof curState.depth==="number")?curState.depth:2;if(curState&&curState.from)r2.from=curState.from;sessionStorage.setItem("ref-return",JSON.stringify(r2));if(curState){var st=Object.assign({},curState);st.returnFocus=rf;history.replaceState(st,"")}}catch(e){}location.href="../"}
+function unitPracticeBtn(bank,cat,label,rs){var u=upGet(bank,cat);var text=u?"繼續上次練習，第"+(u.index+1)+"題":"去練習";var b=btn(text,function(){upGo(bank,cat,label,!!u,rs,text,"practiceBtn")});b.setAttribute("data-practice-btn","1");return b}
+function bookResumeBtn(bank,rs){try{var L=(JSON.parse(localStorage.getItem(UP_LAST)||"{}")||{})[bank];if(!L||!L.cat)return null;var u=upGet(bank,L.cat);if(!u)return null;var label="繼續上次練習，上次練到"+(u.label||L.label||String(L.cat).split("|")[0])+"，第"+(u.index+1)+"題";var b=btn(label,function(){upGo(bank,L.cat,u.label||L.label||"",true,rs,label,"bookResume")});b.setAttribute("data-book-resume","1");return b}catch(e){return null}}
+function putTopBtn(main,b){var h=main.querySelector("h1");if(h&&h.nextSibling)main.insertBefore(b,h.nextSibling);else main.appendChild(b)}
+function skChapterCat(pi,c){var b38=null,bt=c.title.replace(/^第[0-9]+章 */,"");for(var bi=0;bi<SK_BASE38.length;bi++){if(SK_BASE38[bi][5]===bt){b38=SK_BASE38[bi];break}}if(b38)return b38[3];if(pi===0)return bt==="功能鍛煉"?"功能鍛煉|adv":"總論與手法安全|adv";if(pi>=1&&pi<=9&&!c.prep)return bt+"|adv";return null}
 function bookHome(bookId){
  show(function(main){
   if(bookId==="atlas"){
@@ -210,7 +219,7 @@ function bookHome(bookId){
    main.appendChild(btn("肌肉圖",function(){nav({view:"muscles"})}));
   }else if(bookId==="meridian"){
    main.appendChild(heading("h1","經絡學講義",true));
-   var rb4=refResumeBtn("anmo-site-acupoint-wrongbook-v1-current-set","c4",{view:"book",bookId:bookId});if(rb4)main.appendChild(rb4);
+   var rb4=bookResumeBtn("c4",{view:"book",bookId:bookId});if(rb4)main.appendChild(rb4);
    REF_DATA.meridian.pages.forEach(function(page,i){
      main.appendChild(btn(page.title,function(){nav({view:"content",bookId:"meridian",title:page.title})}));
      if(i===1)main.appendChild(btn("經絡查詢",function(){nav({view:"query"})}));
@@ -230,7 +239,7 @@ function bookHome(bookId){
    main.appendChild(btn("婦科按摩學",function(){nav({view:"fkChapters"})}));
   }else{
    main.appendChild(heading("h1","解剖生理學講義",true));
-     var rb7=refResumeBtn("anmo-site-anatomy-systems-wrongbook-v1-current-set","c7",{view:"book",bookId:bookId});if(rb7)main.appendChild(rb7);
+     var rb7=bookResumeBtn("c7",{view:"book",bookId:bookId});if(rb7)main.appendChild(rb7);
    REF_DATA.systems.pages.forEach(function(page){
      main.appendChild(btn(page.title,function(){nav({view:"content",bookId:"systems",title:page.title})}));
    });
@@ -369,6 +378,7 @@ function contentPage(bookId,title){
  if(bookId==="systems"&&page.chapters){
   show(function(main){
    main.appendChild(heading("h1",page.title,true));
+   if(page.practiceCat)putTopBtn(main,unitPracticeBtn("c7",page.practiceCat,page.title,{view:"content",bookId:"systems",title:page.title}));
    (page.intro||"").split("\n").forEach(function(t){if(t)main.appendChild(para(t))});
    main.appendChild(heading("h2","章節目錄"));
    page.chapters.forEach(function(ch,i){
@@ -381,8 +391,8 @@ function contentPage(bookId,title){
  }
  show(function(main){
   main.appendChild(heading("h1",page.title,true));
+  if(bookId==="meridian"&&page.practiceCat){var pcat=page.practiceCat;if(pcat==="特殊穴"){if(page.id==="wushu")pcat="特殊穴|wushu";else if(page.id==="yuanluo")pcat="特殊穴|yuanluo";else if(page.id==="special-other")pcat="特殊穴|other"}putTopBtn(main,unitPracticeBtn("c4",pcat,page.title,{view:"content",bookId:"meridian",title:title}))}
   renderSections(main,page);
-  if(bookId==="meridian"&&page.practiceCat){var pcat=page.practiceCat;if(pcat==="特殊穴"){if(page.id==="wushu")pcat="特殊穴|wushu";else if(page.id==="yuanluo")pcat="特殊穴|yuanluo";else if(page.id==="special-other")pcat="特殊穴|other"}main.appendChild(btn("去練習",function(){try{localStorage.setItem("ref-practice",JSON.stringify({bank:"c4",cat:pcat}));var rf={label:"去練習",same:0};var rs={view:"content",bookId:"meridian",title:title,depth:(curState&&typeof curState.depth==="number")?curState.depth:2,returnFocus:rf};if(curState&&curState.from)rs.from=curState.from;sessionStorage.setItem("ref-return",JSON.stringify(rs));if(curState){var st=Object.assign({},curState);st.returnFocus=rf;history.replaceState(st,"")}}catch(e){}location.href="../"}))}
   main.appendChild(backBtn("回到首頁",closeRef));
  });
 }
@@ -398,7 +408,6 @@ function chapterPage(title,idx){
   main.appendChild(heading("h1",ch.heading,true));
   ch.paras.forEach(function(t){main.appendChild(paraH(t))});
   if(idx+1<page.chapters.length)main.appendChild(btn("下一章，"+page.chapters[idx+1].heading,function(){nav({view:"chapter",title:title,idx:idx+1})},true));
-  if(idx+1>=page.chapters.length&&page.practiceCat)main.appendChild(btn("去練習",function(){try{localStorage.setItem("ref-practice",JSON.stringify({bank:"c7",cat:page.practiceCat}));var rf={label:"去練習",same:0};var rs={view:"chapter",title:title,idx:idx,depth:(curState&&typeof curState.depth==="number")?curState.depth:2,returnFocus:rf};if(curState&&curState.from)rs.from=curState.from;sessionStorage.setItem("ref-return",JSON.stringify(rs));if(curState){var st=Object.assign({},curState);st.returnFocus=rf;history.replaceState(st,"")}}catch(e){}location.href="../"}));
   
   main.appendChild(backBtn("回到首頁",closeRef));
  });
@@ -444,6 +453,7 @@ function meridianPoints(mer){
   var pts=REF_DATA.points.filter(function(p){return p.meridian===mer}).sort(function(a,b){return pointSeq(a)-pointSeq(b)});
   var meta=(REF_DATA.meridianMeta||{})[mer];
   main.appendChild(heading("h1",mer,true));
+  putTopBtn(main,unitPracticeBtn("c4",mer+"|mer",mer,{view:"points",mer:mer}));
   main.appendChild(para("本經共"+cnNum(pts.length)+"個穴位。"));
   if(meta){
    if(meta.path&&meta.path.length){main.appendChild(heading("h2","循行"));meta.path.forEach(function(t){main.appendChild(para(t))})}
@@ -593,7 +603,7 @@ function jtChapterPage(part,id,title){
 function skLoad(cb){if(window.__SK_BOOK)cb();else loadJs("shangke-book.js?v=202612241029",cb)}
 function skPartsPage(){skLoad(function(){show(function(main){
  main.appendChild(heading("h1","傷科按摩學",true));
- var rb3=refResumeBtn("anmo-site-b-level-40-wrongbook-v1-current-set","c3",{view:"skParts"});if(rb3)main.appendChild(rb3);
+ var rb3=bookResumeBtn("c3",{view:"skParts"});if(rb3)main.appendChild(rb3);
  window.__SK_BOOK.parts.forEach(function(p,i){main.appendChild(btn(p.name,function(){nav({view:"skChapters",part:i})}))});
  main.appendChild(btn("基礎38病症",function(){nav({view:"skBase38"})}));
  main.appendChild(backBtn("回到首頁",closeRef));
@@ -605,12 +615,10 @@ function skChaptersPage(pi){skLoad(function(){var p=window.__SK_BOOK.parts[pi];s
 })})}
 function skChapterPage(pi,ci){skLoad(function(){var c=window.__SK_BOOK.parts[pi].chapters[ci];show(function(main){
  main.appendChild(heading("h1",c.title,true));
+ var skCat=skChapterCat(pi,c);
+ if(skCat)putTopBtn(main,unitPracticeBtn("c3",skCat,c.title.replace(/^第[0-9]+章 */,""),{view:"skChapter",part:pi,idx:ci}));
  renderSections(main,c,true);
  var b38=null;var bt=c.title.replace(/^第[0-9]+章 */,"");for(var bi=0;bi<SK_BASE38.length;bi++){if(SK_BASE38[bi][5]===bt){b38=SK_BASE38[bi];break}}
- if(b38){main.appendChild(btn("去練習",function(){try{localStorage.setItem("ref-practice",JSON.stringify({bank:"c3",cat:b38[3]}));var rf={label:"去練習",same:0};var rs={view:"skChapter",part:pi,idx:ci,depth:(curState&&typeof curState.depth==="number")?curState.depth:2,returnFocus:rf};if(curState&&curState.from)rs.from=curState.from;sessionStorage.setItem("ref-return",JSON.stringify(rs));if(curState){var st=Object.assign({},curState);st.returnFocus=rf;history.replaceState(st,"")}}catch(e){}location.href="../"}))}
- if(pi===0&&bt==="功能鍛煉"){main.appendChild(btn("去練習",function(){try{localStorage.setItem("ref-practice",JSON.stringify({bank:"c3",cat:"功能鍛煉|adv"}));var rf={label:"去練習",same:0};var rs={view:"skChapter",part:pi,idx:ci,depth:(curState&&typeof curState.depth==="number")?curState.depth:2,returnFocus:rf};if(curState&&curState.from)rs.from=curState.from;sessionStorage.setItem("ref-return",JSON.stringify(rs));if(curState){var st=Object.assign({},curState);st.returnFocus=rf;history.replaceState(st,"")}}catch(e){}location.href="../"}))}
- if(pi===0&&bt!=="功能鍛煉"){main.appendChild(btn("去練習",function(){try{localStorage.setItem("ref-practice",JSON.stringify({bank:"c3",cat:"總論與手法安全|adv"}));var rf={label:"去練習",same:0};var rs={view:"skChapter",part:pi,idx:ci,depth:(curState&&typeof curState.depth==="number")?curState.depth:2,returnFocus:rf};if(curState&&curState.from)rs.from=curState.from;sessionStorage.setItem("ref-return",JSON.stringify(rs));if(curState){var st=Object.assign({},curState);st.returnFocus=rf;history.replaceState(st,"")}}catch(e){}location.href="../"}))}
- if((pi===1||pi===2||pi===3||pi===4||pi===5||pi===6||pi===7||pi===8||pi===9)&&!b38&&!c.prep){main.appendChild(btn("去練習",function(){try{localStorage.setItem("ref-practice",JSON.stringify({bank:"c3",cat:c.title.replace(/^第[0-9]+章 */,"")+"|adv"}));var rf={label:"去練習",same:0};var rs={view:"skChapter",part:pi,idx:ci,depth:(curState&&typeof curState.depth==="number")?curState.depth:2,returnFocus:rf};if(curState&&curState.from)rs.from=curState.from;sessionStorage.setItem("ref-return",JSON.stringify(rs));if(curState){var st=Object.assign({},curState);st.returnFocus=rf;history.replaceState(st,"")}}catch(e){}location.href="../"}))}
  if(c.prep)main.appendChild(para("題目準備中。"));
  if(pi!==0&&pi!==1&&pi!==2&&pi!==3&&pi!==4&&pi!==5&&pi!==6&&pi!==7&&pi!==8&&pi!==9&&!b38) main.appendChild(para("題目準備中。"));
  main.appendChild(backBtn("回到首頁",closeRef));
