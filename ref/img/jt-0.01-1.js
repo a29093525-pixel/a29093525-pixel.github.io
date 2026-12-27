@@ -1,1 +1,0 @@
-window.__JT_IMG=Object.assign(window.__JT_IMG||{},{"jt-0.01-1":"data:image/webp;base64,UklGRqIAAABXRUJQVlA4IJYAAAAQEACdASrgAXgAPmEwlkikIyIhICgAgAwJaW7hdrEbQAnsA99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkN4AD+/9zlAAAAAAAAAAA="});

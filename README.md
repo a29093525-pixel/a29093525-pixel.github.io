@@ -1,55 +1,12 @@
-# 證照與傷科推拿學習網 檔案說明
+# 白松青的無障礙工具作品集
 
-網址：https://a29093525-pixel.github.io/
-全部是純靜態檔案，不需要後端，也不靠任何訂閱。
+個人作品集網站，網址：https://a29093525-pixel.github.io/
 
-## 檔案位置
+根目錄會導向作品集頁面。作品集檔案放在 `portfolio/`：
 
-- index.html：首頁和刷題程式本體。只放目錄和程式，不放題目，所以首頁開得很快。
-- data/：每個題庫一個檔案，使用者點進那個題庫時才下載。
-  - data/yiji.js：乙級按摩技術士（也包含共同科目，傳統整復推拿會一起用到）
-  - data/zhengfu.js：傳統整復推拿技術士（打開時會先載入 data/yiji.js 的共同科目）
-  - data/foot.js：腳底按摩技術士
-  - data/jirou.js：肌肉、骨骼與神經題庫
-  - data/jiepou.js：解剖生理學題庫
-  - data/jingxue.js：經絡學題庫
-  - data/shangke.js：傷科推拿與病症題庫
-- ref/index.html：講義頁面程式和搜尋標題索引，不放講義全文，所以開得快。
-- ref/book-meridian.js：經絡學講義，點了才下載。
-- ref/book-atlas.js：骨骼與肌肉圖，點了才下載。
-- ref/book-systems.js：解剖生理學講義，點了才下載。
-- ref/book-shangke.js：傷科推拿與病症講義目錄，點了才下載。
-- ref/jitong/：激痛點手冊文字，照十部一個檔案，點章節才下載。
-- ref/shangke-book.js：傷科按摩學文字，點了才下載。
-- ref/jiepou-book.js：解剖列車文字，點了才下載。
-- ref/bingli-book.js：病理學文字，點了才下載。
-- ref/jidong-book.js：肌動學十六章文字，點了才下載。
-- ref/yigu-book.js：礒谷式力學十一章文字，點了才下載。
-- ref/jiekang-book.js：拮抗式按摩八章文字，點了才下載。
-- ref/shuke-book.js：傳統整復推拿技術士（術科）文字，口述分接待、調理中、結束、第一站、第二站、第三站，點了才下載。
-- ref/img/：骨骼與肌肉圖和激痛點的圖片，看到那一頁才下載。
-- bing/：丙級按摩學科刷題，獨立網站。
-- a11y/：無障礙檢測刷題，獨立網站。
+- `portfolio/index.html`：作品集首頁
+- `portfolio/support.html`：技術支援與常見問題
+- `portfolio/privacy.html`：隱私權政策
+- `portfolio/style.css`：作品集樣式
 
-## 怎麼改一個題庫
-
-1. 打開 data/ 裡那個題庫的檔案，只改這一個檔案就好。
-2. 檔案裡反引號包住的那一大段是題目，一行一題，欄位用直線或「¦」分隔。照旁邊既有題目的格式改，欄位數量不能變。
-3. 大括號那一段是說明，用題目編號對應。傳統整復推拿的說明是用第幾行對應（從零開始），所以插入或刪除題目時，後面說明的號碼要一起調整。
-4. 題目裡不能出現反引號，也不能出現錢字號接大括號。
-5. 每一行欄位怎麼解讀，可在 index.html 搜尋「window.__BD.檔名.變數名」，緊接著的程式就是讀取規則。
-6. 題目編號不要改，改了使用者的作答紀錄會對不上。
-7. 改完上傳到 GitHub，幾分鐘後網站就更新。
-
-## 進度紀錄
-
-使用者的進度存在瀏覽器的 localStorage，名稱都是 anmo-site- 開頭，不要改這些名稱。
-
-## 新增一個題庫
-
-新題庫需要改 index.html 的程式，請照現有題庫的做法：題目放 data/ 新檔案，程式裡用 window.__BD.新檔名 讀取，首頁按鈕加上 init、f、dep、k 四個欄位。
-
-
-## 自動更新（主畫面模式不用刪掉重加）
-- version.txt 放目前版本號，四個入口頁（index.html、ref/index.html、bing/index.html、a11y/index.html）開頭都寫了同一個版本號，開啟時會查 version.txt，有新版自動換新版。
-- 以後每次上傳更新，都要把 version.txt 和四個入口頁開頭的版本號一起改成新的日期時間（例如 202612151755），不然主畫面模式不會自動刷新。
+全部是純靜態檔案，放在 GitHub Pages 上。
