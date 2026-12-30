@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>簡-SoundCut</title>
+<meta name="description" content="聲音剪輯工具，為 iPhone 旁白（VoiceOver）操作設計。下方有音頻、剪輯、設定三個分頁，匯入音檔後直接進入剪輯，在音軌上一指上下撥微調位置，設起點和終點，試聽、剪掉或只保留選取的部分、復原，再取代舊檔、存成新檔或匯出 MP3。深綠色音軌配珊瑚紅選取範圍。Audio trimmer, sound cutter, accessible audio editor.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1b1b);--ink:light-dark(#102424,#f1f6f4);--sub:light-dark(#456060,#a9c1bd);--line:light-dark(#64807c,#7d9d99);--btn:light-dark(#e3eeeb,#1b3534);--deep:#0b3b3c;--hot:#ff6a4d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header,.track{background:var(--deep);color:#fff}
+.in{max-width:760px;margin:auto;padding:16px}
+header .in{display:flex;align-items:center;gap:14px}
+header svg{width:64px;height:64px;flex:none}
+h1{font-size:32px;line-height:1.1;margin:0;overflow-wrap:anywhere}
+header p{margin:4px 0 0}
+h2{font-size:20px;margin:26px 0 10px}
+button,select{font:inherit;font-weight:600;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--btn);color:var(--ink);padding:8px 14px;width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible,h1:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.track :focus-visible,header :focus-visible{outline-color:#fff}
+button[aria-disabled=true]{opacity:.6}
+html{scroll-padding:16px 0 150px}
+h1:focus{outline-offset:4px}
+.go{background:var(--deep);color:#fff;border-color:#5e8f8c}
+.cut{background:var(--hot);color:#2a0b04;border-color:var(--hot)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.two+.two,.gap{margin-top:10px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+li button:first-child{text-align:start;overflow-wrap:anywhere}
+.wave{position:relative;height:190px}
+canvas{display:block;width:100%;height:100%}
+.wave input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:transparent;touch-action:none;cursor:ew-resize}
+.wave input::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:190px;background:transparent}
+.wave input::-moz-range-thumb{width:2px;border:0;background:transparent}
+.time{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;margin:0}
+.track p{margin:0}
+label{display:block;font-weight:600}
+.chk{display:flex;align-items:center;gap:12px;min-height:52px}
+.chk input{width:26px;height:26px;accent-color:var(--hot)}
+.sub{color:var(--sub);margin:8px 0}
+#bar{position:sticky;bottom:0}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px}
+nav button[aria-current]{background:var(--deep);color:#fff}
+main{min-height:calc(100vh - 70px)}
+.stackb{display:grid;gap:10px}
+#msg{background:var(--hot);color:#2a0b04;font-weight:600}
+#msg div{max-width:760px;margin:auto;padding:12px 16px}
+</style>
+</head>
+<body>
+<main>
+<section id="home">
+<header><div class="in">
+<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M22 6 12 22M18 14h26M30 15l5 9M64 6 54 22M60 14h28M73 15l5 9"/>
+<path d="M14 94V32h28v22H14M14 43h28M86 32v56q0 6-9 5M86 32H58v22h28M58 43h28"/>
+<g stroke="#ff6a4d"><path d="M41 60 58 82M59 60 42 82"/><circle cx="39" cy="87" r="5"/><circle cx="61" cy="87" r="5"/></g></svg>
+<div><h1 id="homeT" tabindex="-1">簡-SoundCut</h1><p>聲音剪輯</p></div>
+</div></header>
+<div class="in">
+<button id="add" class="go">匯入檔案</button>
+<input id="file" type="file" multiple hidden accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.flac,.aif,.aiff,.caf,.ogg,.mp4,.mov">
+<h2>音頻列表</h2>
+<p id="none" class="sub">還沒有檔案。按「匯入檔案」選一個音檔，就會出現在這裡。</p>
+<ul id="list"></ul>
+<p class="sub">音檔只留在這支裝置的瀏覽器裡，不會上傳。清除瀏覽器資料時會一起消失，剪好請記得匯出。</p>
+</div>
+</section>
+
+<section id="edit" hidden>
+<div class="track"><div class="in">
+<h1 id="name" tabindex="-1" style="font-size:22px"></h1>
+<p id="len"></p>
+<div class="wave"><canvas id="cv" aria-hidden="true"></canvas>
+<input id="pos" type="range" aria-label="音軌"></div>
+<p class="time" id="now" aria-hidden="true"></p>
+</div></div>
+<div class="in">
+<button id="play" class="go">播放</button>
+<div class="two gap"><button id="rew"></button><button id="fwd"></button></div>
+<div class="gap"><label for="step">每撥一次移動</label>
+<select id="step"><option value="10000">10 秒</option><option value="1000">1 秒</option><option value="100">0.1 秒</option><option value="10">0.01 秒</option><option value="1">0.001 秒，1 毫秒</option></select></div>
+
+<h2>選取範圍</h2>
+<div class="two"><button id="setA">設為起點</button><button id="setB">設為終點</button></div>
+<p id="sel"></p>
+<div class="two"><button id="goA">移到起點</button><button id="goB">移到終點</button></div>
+<div class="two"><button id="delA">清除起點</button><button id="delB">清除終點</button></div>
+<button id="delAll" class="gap">全部清除</button>
+
+<h2>試聽</h2>
+<div class="two"><button id="playOn">從目前位置播放</button><button id="hearCut">試聽剪掉後的接點</button></div>
+
+<h2>剪輯</h2>
+<div class="two"><button id="cut" class="cut">剪掉選取的部分</button><button id="keep">只保留選取的部分</button></div>
+<button id="undo" class="gap">復原</button>
+
+<h2>儲存變更</h2>
+<p id="dirty" class="sub"></p>
+<div class="stackb"><button id="asNew" class="go">存成新檔案，放進音頻列表</button><button id="replace">取代音頻列表裡的舊檔案</button><button id="save">匯出 MP3</button><button id="share" class="go" hidden>分享 MP3</button><button id="down" class="go" hidden>下載 MP3 到裝置</button></div>
+
+<h2>操作說明</h2>
+<p>停在音軌上，一指往上撥前進，往下撥倒退。要移動很遠，就點兩下，第二下按住不放，再左右拖。放開後會自動改成細調。</p>
+<p>起點和終點都設好後，按播放只會播選取的那一段。想聽別的地方，按「從目前位置播放」。</p>
+</div>
+</section>
+
+<section id="empty" hidden><div class="in"><h1 id="emptyT" tabindex="-1">剪輯</h1><p>還沒選檔案。請到「音頻」匯入，或從列表點一個檔案。</p></div></section>
+
+<section id="set" hidden><div class="in"><h1 id="setT" tabindex="-1">設定</h1>
+<h2>移動</h2>
+<label for="fine">拖拉放開後，每撥一次移動</label>
+<select id="fine"><option value="1000">1 秒</option><option value="100">0.1 秒</option><option value="10">0.01 秒</option><option value="1">0.001 秒，1 毫秒</option></select>
+<h2>邊移邊聽</h2>
+<label class="chk"><input type="checkbox" id="snip" checked>移動後自動播一小段</label>
+<label for="snipLen">一小段的長度</label>
+<select id="snipLen"><option value="200">0.2 秒</option><option value="500">0.5 秒</option><option value="1000">1 秒</option></select>
+</div></section>
+</main>
+<div id="bar"><div id="msg" hidden aria-hidden="true"><div></div></div>
+<nav aria-label="分頁"><button id="tHome" aria-current="page">音頻</button><button id="tEdit">剪輯</button><button id="tSet">設定</button></nav></div>
+<div id="live" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+<!-- lame.min.js: lamejs 1.2.1, LGPL, https://github.com/zhuker/lamejs -->
+<script src="lame.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), SR=44100, ms=x=>Math.round(x*SR/1000);
+// Positions are whole milliseconds. An edit is a list of [from,to] sample ranges of the untouched original.
+let files=[], cur=null, buf=null, peaks=null, segs=[], pos=0, A=null, B=null, player=null, ctx=null, lastSet=0, drag=null, snipT=0, msgT=0, out=null, busy=false, opening=0;
+
+const say=t=>{clearTimeout(msgT);$('live').textContent='';setTimeout(()=>$('live').textContent=t,120);
+  $('msg').firstChild.textContent=t;$('msg').hidden=false;msgT=setTimeout(()=>$('msg').hidden=true,6000)};
+const fmt=t=>{t=Math.round(t);const m=Math.floor(t/60000),s=(t%60000)/1000;return (m?m+' 分 ':'')+s+' 秒'};
+const clock=t=>{t=Math.round(t);return Math.floor(t/60000)+':'+((t%60000)/1000).toFixed(3).padStart(6,'0')};
+const count=s=>s.reduce((n,[a,b])=>n+b-a,0);
+const dur=()=>Math.round(count(segs)*1000/SR);
+const slice=(s,a,b)=>{const r=[];let o=0;for(const [x,y] of s){const l=y-x,f=Math.max(a-o,0),t=Math.min(b-o,l);if(t>f)r.push([x+f,x+t]);o+=l}return r};
+const at=t=>t>=dur()?count(segs):ms(t);
+
+/* storage */
+const db=new Promise(r=>{try{const q=indexedDB.open('soundcut',1);q.onupgradeneeded=()=>{q.result.createObjectStore('meta',{keyPath:'id'});q.result.createObjectStore('data')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
+const tx=async(store,mode,f)=>{const d=await db;if(!d)return;return new Promise((ok,no)=>{const t=d.transaction(store,mode),q=f(t.objectStore(store));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+const saveMeta=f=>{const {id,name,segs,hist,saved,data}=f;return tx('meta','readwrite',s=>s.put({id,name,segs,hist,saved,data})).catch(()=>{})};
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+
+/* sound */
+const wake=()=>{if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ctx=new (self.AudioContext||self.webkitAudioContext)()}if(ctx.state!=='running')ctx.resume().catch(()=>{})};
+function start(list,kind,from,to=dur()){
+  stop();wake();const t0=ctx.currentTime+.06;let t=t0;const nodes=[];
+  for(const [a,b] of list){const d=(b-a)/SR,n=ctx.createBufferSource(),g=ctx.createGain(),f=Math.min(.003,d/2);n.buffer=buf;n.connect(g).connect(ctx.destination);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+f);g.gain.setValueAtTime(1,t+d-f);g.gain.linearRampToValueAtTime(0,t+d);
+    n.start(t,a/SR,d);nodes.push(n);t+=d}
+  if(!nodes.length)return;
+  const p=player={nodes,kind,from,to,t0};nodes.at(-1).onended=()=>{if(player===p){player=null;if(kind==='main'){pos=p.to;show();say(p.to<dur()?'播到終點了':'播完了')}else if(kind!=='snip')say('試聽結束');label()}};
+  label();if(kind==='main')requestAnimationFrame(tick);
+}
+const here=()=>player?.kind==='main'?Math.max(player.from,Math.min(player.to,Math.round(player.from+(ctx.currentTime-player.t0-(ctx.outputLatency||0))*1000))):pos;
+function stop(){clearTimeout(snipT);if(!player)return;pos=here();const p=player;player=null;for(const n of p.nodes)try{n.stop()}catch{}label()}
+const tick=()=>{if(player?.kind!=='main')return;draw();$('now').textContent=clock(here());requestAnimationFrame(tick)};
+const label=()=>$('play').textContent=player&&player.kind!=='snip'?(player.kind==='main'?'暫停':'停止試聽'):A!==null&&B!==null&&A!==B?'播放選取的部分':'播放';
+const snippet=()=>{clearTimeout(snipT);if(!$('snip').checked)return;snipT=setTimeout(()=>{if(!player||player.kind==='snip')start(slice(segs,at(pos),at(pos)+ms(+$('snipLen').value)),'snip')},650)};
+
+/* view */
+const step=()=>+$('step').value;
+function show(){
+  const r=$('pos'),s=step();
+  // The range snaps to min+n*step, so min is shifted to keep the exact position on the grid.
+  r.min=pos%s-s;r.max=dur()+s;r.step=s;r.value=pos;lastSet=+r.value;
+  r.setAttribute('aria-valuetext',fmt(pos));$('now').textContent=clock(pos);draw();
+}
+const made=()=>out&&out.id===cur.id&&out.segs===segs;
+function outs(){const m=made();$('down').hidden=!m;$('share').hidden=!m||!navigator.canShare?.({files:[out.file]})}
+// aria-disabled keeps VoiceOver focus where it is; a disabled button would drop it.
+const off=(i,v)=>$(i).setAttribute('aria-disabled',v);
+function info(){
+  $('len').textContent='全長 '+fmt(dur());
+  $('sel').textContent='起點：'+(A===null?'還沒設':fmt(A))+'。終點：'+(B===null?'還沒設':fmt(B))+'。'+(A!==null&&B!==null?'選取了 '+fmt(B-A)+'。':'');
+  off('delA',A===null);off('delB',B===null);off('delAll',A===null&&B===null);label();
+  off('undo',!cur.hist.length);outs();$('dirty').textContent=dirty(cur)?'有還沒儲存的變更。':'目前沒有新的變更。';
+}
+const steps=()=>{const n=$('step').selectedOptions[0].textContent.split('，')[0];$('rew').textContent='倒退 '+n;$('fwd').textContent='前進 '+n};
+function draw(){
+  const c=$('cv'),w=c.clientWidth,h=c.clientHeight,k=devicePixelRatio||1;if(!w||!peaks)return;
+  if(c.width!==Math.round(w*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
+  const g=c.getContext('2d'),N=count(segs),D=dur()||1;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);
+  const xa=A===null?-1:A/D*w,xb=B===null?-1:B/D*w;
+  if(xa>=0&&xb>=0){g.fillStyle='#ff6a4d40';g.fillRect(xa,0,Math.max(2,xb-xa),h)}
+  let i=0,o=0;
+  for(let x=0;x<w;x+=4){const s=x/w*N;while(i<segs.length-1&&s>=o+segs[i][1]-segs[i][0]){o+=segs[i][1]-segs[i][0];i++}
+    const p=Math.floor((segs[i][0]+s-o)/512),q=Math.max(p+1,Math.floor(p+4/w*N/512));let m=0;for(let j=p;j<q&&j<peaks.length;j++)if(peaks[j]>m)m=peaks[j];
+    const y=Math.max(2,m*(h-24));g.fillStyle=xa>=0&&xb>=0&&x>=xa&&x<=xb?'#ff6a4d':'#a8dcd4';g.fillRect(x,(h-y)/2,2.6,y)}
+  g.fillStyle='#ff6a4d';for(const x of [xa,xb])if(x>=0)g.fillRect(Math.min(x,w-3),0,3,h);
+  g.fillStyle='#fff';g.fillRect(Math.min(w-3,here()/D*w),0,3,h);
+}
+function move(t,quiet){pos=Math.max(0,Math.min(dur(),Math.round(t)));show();if(!quiet)snippet()}
+
+const dirty=f=>JSON.stringify(f.segs)!==JSON.stringify(f.saved);
+function go(t){ // home, edit or set
+  stop();if(cur)pos=Math.min(pos,dur());
+  const v={home:t==='home',edit:t==='edit'&&!!cur,empty:t==='edit'&&!cur,set:t==='set'};for(const k in v)$(k).hidden=!v[k];
+  for(const [b,k] of [['tHome','home'],['tEdit','edit'],['tSet','set']])if(k===t)$(b).setAttribute('aria-current','page');else $(b).removeAttribute('aria-current');
+  if(v.home)render();if(v.edit){info();show()}scrollTo(0,0);$(v.home?'homeT':v.edit?'name':v.empty?'emptyT':'setT').focus()}
+$('tHome').onclick=()=>go('home');$('tEdit').onclick=()=>go('edit');$('tSet').onclick=()=>go('set');
+
+/* list */
+function render(){
+  $('none').hidden=!!files.length;$('list').replaceChildren(...files.map(f=>{
+    const li=document.createElement('li'),o=document.createElement('button'),d=document.createElement('button');
+    o.textContent=f.name+(dirty(f)?'，有還沒儲存的變更':'');o.id='f'+f.id;o.onclick=()=>open(f);
+    d.textContent='移除';d.setAttribute('aria-label','移除 '+f.name);let sure=false;
+    d.onclick=async()=>{if(!sure){sure=true;d.textContent='確定移除';d.setAttribute('aria-label','確定移除 '+f.name);say('再按一次就會從清單移除 '+f.name);return}
+      if(busy){say('正在存檔，請等一下');return}files=files.filter(x=>x!==f);if(cur===f){cur=buf=peaks=out=null}render();$('homeT').focus();say('已移除');try{await tx('meta','readwrite',s=>s.delete(f.id));if(!files.some(x=>x.data===f.data))await tx('data','readwrite',s=>s.delete(f.data))}catch{}};
+    li.append(o,d);return li}));
+}
+const newId=()=>Date.now()+'-'+Math.random().toString(36).slice(2,8);
+$('add').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const got=[...e.target.files];if(!got.length)return;e.target.value='';let kept=true,first=null;
+  for(const x of got){try{const data=await x.arrayBuffer(),id=newId(),f={id,data:id,name:x.name,segs:null,saved:null,hist:[],blob:new Blob([data])};files.unshift(f);first??=f;
+    if(!await db)kept=false;else try{await tx('data','readwrite',s=>s.put(data,f.id));await saveMeta(f)}catch{kept=false}}catch{say('讀不到 '+x.name)}}
+  render();if(!first)return;const warn=kept?'':'這個瀏覽器沒辦法保留檔案，關掉頁面後要重新匯入。';
+  if(got.length===1)return open(first,'已匯入。'+warn);
+  $('f'+first.id).focus();say('已匯入 '+got.length+' 個檔案，請點一個來剪輯。'+warn)};
+
+async function open(f,lead=''){
+  if(busy){say('正在存檔，請等一下');return}
+  wake();const my=++opening;say('正在打開，請稍等');
+  let b;
+  try{const data=f.blob?await f.blob.arrayBuffer():await tx('data','readonly',s=>s.get(f.data));
+    const oc=new (self.OfflineAudioContext||self.webkitOfflineAudioContext)(2,1,SR);
+    b=await new Promise((ok,no)=>{const p=oc.decodeAudioData(data,ok,no);p?.catch?.(no)});
+  }catch{if(my===opening)say('這個檔案打不開。可能是格式不支援，或有版權保護。');return}
+  if(my!==opening)return;
+  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}pos=0;A=B=null;
+  peaks=new Float32Array(Math.ceil(b.length/512));let top=0;const ch=b.getChannelData(0),c2=b.numberOfChannels>1?b.getChannelData(1):ch;
+  for(let i=0;i<b.length;i+=2){const v=Math.max(Math.abs(ch[i]),Math.abs(c2[i])),j=i>>9;if(v>peaks[j])peaks[j]=v;if(v>top)top=v}
+  if(top)for(let i=0;i<peaks.length;i++)peaks[i]/=top;
+  $('name').textContent=f.name;go('edit');say(lead+'已打開，全長 '+fmt(dur()));
+}
+
+/* track */
+const r=$('pos');
+r.addEventListener('input',()=>{ // VoiceOver swipes and arrow keys: apply as a relative move
+  const d=+r.value-lastSet;stop();move(pos+d)});
+r.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+r.addEventListener('mousedown',e=>{e.preventDefault();r.focus()});
+r.addEventListener('pointerdown',e=>{stop();drag={x:e.clientX,p:pos,moved:false};try{r.setPointerCapture(e.pointerId)}catch{}});
+r.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(!drag.moved&&Math.abs(d)<6)return;drag.moved=true;
+  // Double speed: a VoiceOver drag begins mid-track, and half a width must reach either end.
+  pos=Math.max(0,Math.min(dur(),Math.round(drag.p+d/r.clientWidth*2*dur())));$('now').textContent=clock(pos);draw()});
+const drop=()=>{if(!drag)return;const m=drag.moved;drag=null;if(!m)return;
+  const fine=$('fine').value;const finer=step()>+fine;if(finer){$('step').value=fine;steps();pref('sc-step',fine)}move(pos);
+  if(finer)say('改成每撥一次 '+step()/1000+' 秒')};
+r.addEventListener('pointerup',drop);r.addEventListener('pointercancel',drop);
+$('step').onchange=()=>{pref('sc-step',step());steps();stop();show()};
+$('fine').onchange=()=>pref('sc-fine',$('fine').value);$('snipLen').onchange=()=>pref('sc-sniplen',$('snipLen').value);
+$('snip').onchange=()=>pref('sc-snip',$('snip').checked?1:0);
+$('rew').onclick=()=>{stop();move(pos-step());say(fmt(pos))};
+$('fwd').onclick=()=>{stop();move(pos+step());say(fmt(pos))};
+$('play').onclick=()=>{if(player&&player.kind!=='snip'){const m=player.kind==='main';stop();show();if(m)say('停在 '+fmt(pos));return}
+  stop();if(A!==null&&B!==null&&A!==B)start(slice(segs,at(A),at(B)),'main',A,B);else playOn()};
+function playOn(){stop();if(pos>=dur())pos=0;start(slice(segs,at(pos),count(segs)),'main',pos)}
+$('playOn').onclick=playOn;
+
+/* selection and edits */
+const mark=w=>{stop();show();if(w==='A')A=pos;else B=pos;let note='';if(A!==null&&B!==null&&A>B){[A,B]=[B,A];note='終點在起點前面，已經幫你對調。'}
+  info();draw();say((w==='A'?'起點':'終點')+'設在 '+fmt(pos)+'。'+note+(A!==null&&B!==null?'選取了 '+fmt(B-A):''))};
+$('setA').onclick=()=>mark('A');$('setB').onclick=()=>mark('B');
+const jump=(v,n)=>{if(v===null){say('還沒設'+n);return}stop();move(v);say('在'+n+'，'+fmt(v))};
+$('goA').onclick=()=>jump(A,'起點');$('goB').onclick=()=>jump(B,'終點');
+const unmark=w=>{if((w==='A'?A:B)===null){say('還沒設'+(w==='A'?'起點':'終點'));return}stop();if(w==='A')A=null;else B=null;info();show();say('已清除'+(w==='A'?'起點':'終點'))};
+$('delA').onclick=()=>unmark('A');$('delB').onclick=()=>unmark('B');
+$('delAll').onclick=()=>{if(A===null&&B===null){say('還沒設起點和終點');return}stop();A=B=null;info();show();say('起點和終點都清除了')};
+const ready=()=>{if(A===null||B===null){say(A===null&&B===null?'請先設起點和終點':A===null?'還沒設起點':'還沒設終點');return false}if(A===B){say('起點和終點在同一個位置，請調整其中一個');return false}return true};
+const without=()=>[...slice(segs,0,at(A)),...slice(segs,at(B),count(segs))];
+$('hearCut').onclick=()=>{if(!ready())return;stop();show();const w=without(),a=at(A);const l=slice(w,Math.max(0,a-ms(2000)),a+ms(2000));if(!l.length){say('全部都選到了，剪掉後不會剩下聲音');return}start(l,'preview')};
+function apply(next,p,t){cur.hist.push(segs);segs=cur.segs=next;saveMeta(cur);A=B=null;pos=Math.min(p,dur());info();show();say(t+'，現在全長 '+fmt(dur()))}
+const editable=()=>{if(busy){say('正在存檔，請等一下');return false}return ready()};
+$('cut').onclick=()=>{if(!editable())return;stop();const w=without();if(count(w)<ms(1)){say('全部都選到了，不能整個剪掉');return}apply(w,A,'已剪掉 '+fmt(B-A))};
+$('keep').onclick=()=>{if(!editable())return;stop();apply(slice(segs,at(A),at(B)),0,'已保留選取的部分')};
+$('undo').onclick=()=>{if(busy){say('正在存檔，請等一下');return}if(!cur.hist.length){say('沒有可以復原的');return}stop();segs=cur.segs=cur.hist.pop();saveMeta(cur);A=B=null;pos=Math.min(pos,dur());info();show();say('已復原，現在全長 '+fmt(dur()))};
+
+/* save */
+const changed=()=>{if(busy){say('正在存檔，請等一下');return false}if(!dirty(cur)){say('目前沒有變更，不用儲存');return false}return true};
+$('replace').onclick=()=>{if(!changed())return;stop();cur.saved=segs;saveMeta(cur);info();show();say('已取代音頻列表裡的 '+cur.name)};
+$('asNew').onclick=()=>{if(!changed())return;stop();
+  const base=cur.name.replace(/\.[^.]+$/,'').replace(/ 剪輯 \d+$/,'');let n=1;while(files.some(f=>f.name===base+' 剪輯 '+n))n++;
+  // The copy shares the original audio; only its list of kept ranges differs.
+  const f={id:newId(),data:cur.data,blob:cur.blob,name:base+' 剪輯 '+n,segs,saved:segs,hist:[]};
+  cur.segs=cur.saved;cur.hist=[];saveMeta(cur);files.unshift(f);cur=f;saveMeta(f);$('name').textContent=f.name;info();show();
+  say('已存成新檔案，'+f.name+'。舊檔案沒有改變')};
+async function encode(){
+  const n=Math.min(2,buf.numberOfChannels),enc=new lamejs.Mp3Encoder(n,SR,192),ch=[...Array(n)].map((_,i)=>buf.getChannelData(i)),total=count(segs),parts=[],B1=1152;
+  const blk=ch.map(()=>new Int16Array(B1));let fill=0,done=0,last=performance.now(),told=0;
+  const put=l=>{const m=enc.encodeBuffer(...blk.map(b=>b.subarray(0,l)));if(m.length)parts.push(new Uint8Array(m))};
+  for(const [a,b] of segs){const f=Math.min(132,(b-a)>>1);
+    for(let i=a;i<b;i++){const g=Math.min(1,(i-a)/f,(b-1-i)/f)||0;for(let c=0;c<n;c++)blk[c][fill]=Math.max(-1,Math.min(1,ch[c][i]*g))*32767;
+      if(++fill===B1){put(B1);fill=0;done+=B1;
+        if(performance.now()-last>40){const p=Math.floor(done/total*100);$('save').textContent='正在匯出 '+p+'%';if(p>=told+25){told=p-p%25;say('匯出進度 '+told+'%')}await new Promise(r=>setTimeout(r));last=performance.now()}}}}
+  if(fill)put(fill);const e=enc.flush();if(e.length)parts.push(new Uint8Array(e));return new Blob(parts,{type:'audio/mpeg'});
+}
+// Safari allows sharing only right after a press, and encoding can outlast that, so sharing gets its own button.
+$('save').onclick=async()=>{
+  if(busy)return;stop();show();
+  if(!made()){busy=true;const id=cur.id,now=segs;say('正在匯出，請稍等');
+    try{const b=await encode(),name=cur.name.replace(/\.(mp3|m4a|wav|aac|flac|aiff?|caf|ogg|mp4|mov)$/i,'')+(/ 剪輯 \d+$/.test(cur.name)?'':' 剪輯')+'.mp3';out={id,segs:now,file:new File([b],name,{type:'audio/mpeg'})}}
+    catch{say('匯出沒有成功，請再試一次');return}
+    finally{busy=false;$('save').textContent='匯出 MP3'}}
+  outs();say('MP3 做好了，'+($('share').hidden?'下一個按鈕可以下載':'下面的按鈕可以分享或下載'))
+};
+$('share').onclick=async()=>{try{await navigator.share({files:[out.file]})}catch(e){if(e?.name!=='AbortError')say('沒辦法分享，請改按下載')}};
+$('down').onclick=()=>{const u=URL.createObjectURL(out.file),a=document.createElement('a');a.href=u;a.download=out.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say('已開始下載')};
+
+const ro=new ResizeObserver(draw);ro.observe($('cv'));
+$('step').value=pref('sc-step')||100;if($('step').selectedIndex<0)$('step').value=100;$('snip').checked=pref('sc-snip')!=='0';steps();
+for(const [i,k,d] of [['fine','sc-fine',100],['snipLen','sc-sniplen',500]]){$(i).value=pref(k)||d;if($(i).selectedIndex<0)$(i).value=d}
+tx('meta','readonly',s=>s.getAll()).then(a=>{if(a?.length){files=[...files,...a.reverse().filter(x=>!files.some(f=>f.id===x.id))];render()}}).catch(()=>{});
+}
+</script>
+</body>
+</html>
