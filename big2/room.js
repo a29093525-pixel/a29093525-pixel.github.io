@@ -2,7 +2,7 @@
 // 房間連線：用 PeerJS 讓手機直接互連。房主是中心，收到每個人的狀態後轉給大家。
 // 每個人只維護一份「自己的狀態」，斷線重連時整份重送，所以漏掉訊息也接得回來。
 {
-const PRE='jian-big2-',BEAT=3000,DEAD=12000;
+const PRE='jian-big2-v2-',BEAT=3000,DEAD=12000;
 const small=o=>{try{return JSON.stringify(o).length<6000}catch(e){return false}};
 window.peerBase={join(code,host){return new Promise((ok,no)=>{
   const peer=new Peer(host?PRE+code:undefined,window.PEER_OPTS||{}),boss=PRE+code;
