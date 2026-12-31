@@ -29,6 +29,7 @@ h1:focus{outline-offset:4px}
 .cut{background:var(--hot);color:#2a0b04;border-color:var(--hot)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .two+.two,.gap{margin-top:10px}
+.big{min-height:64px;font-size:19px}
 ul{list-style:none;margin:0;padding:0}
 li{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 li button:first-child{text-align:start;overflow-wrap:anywhere}
@@ -92,6 +93,9 @@ main{min-height:calc(100vh - 70px)}
 <div class="ends" aria-hidden="true"><span id="tA"><i></i><b></b></span><span id="tB"><i></i><b></b></span></div>
 </div></div>
 <div class="in stackb">
+<label for="step">移動間隔</label>
+<select id="step"><option value="10000">10 秒</option><option value="1000">1 秒</option><option value="100">0.1 秒</option><option value="10">0.01 秒</option><option value="1">0.001 秒，1 毫秒</option></select>
+<div class="two"><button id="back" class="big">倒退 0.1 秒</button><button id="fwd" class="big">前進 0.1 秒</button></div>
 <button id="play" class="go">播放</button>
 <button id="cut" class="cut">刪除選取的部分</button>
 <button id="undo">復原上一次刪除</button>
@@ -104,12 +108,9 @@ main{min-height:calc(100vh - 70px)}
 <section id="empty" hidden><div class="in"><h1 id="emptyT" tabindex="-1">剪輯</h1><p>還沒選檔案。請到「音頻」匯入，或從列表點一個檔案。</p></div></section>
 
 <section id="set" hidden><div class="in"><h1 id="setT" tabindex="-1">設定</h1>
-<h2>移動</h2>
-<label for="step">一指上下撥，每次移動</label>
-<select id="step"><option value="10000">10 秒</option><option value="1000">1 秒</option><option value="100">0.1 秒</option><option value="10">0.01 秒</option><option value="1">0.001 秒，1 毫秒</option></select>
 <h2>播放</h2>
 <label class="chk"><input type="checkbox" id="snip" checked>移動後自動播放</label>
-<p class="sub">版本 5</p>
+<p class="sub">版本 6</p>
 </div></section>
 </main>
 <div id="bar"><div id="msg" hidden aria-hidden="true"><div></div></div>
@@ -293,11 +294,19 @@ for(const w of ['A','B']){const r=$('pos'+w);
   r.addEventListener('click',()=>{if(performance.now()-touched>600){touched=performance.now();toggle(w)}});
   r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)toggle(w)}});
 }
-$('step').onchange=()=>{pref('sc-step',step());if(cur){show();info()}};
+const steps=()=>{for(const [i,t] of [['back','倒退'],['fwd','前進']])$(i).textContent=t+' '+step()/1000+' 秒'};
+$('step').onchange=()=>{pref('sc-step',step());steps();if(cur){show();info()}};
 $('snip').onchange=()=>pref('sc-snip',$('snip').checked?1:0);
 
 // The handle that listening moves: none once both are locked.
 const active=()=>lockA&&lockB?null:lockA?'B':lockB?'A':last;
+// Back and forward buttons: put() keeps the start before the end and both inside the recording.
+function nudge(dir){
+  const w=active();if(!w){say('起點和終點都鎖定了');return}
+  stop();const was=val(w);last=w;put(w,was+dir*step());show();
+  if(val(w)===was){say(N[w]+'不能再'+(dir<0?'倒退':'前進')+'了，'+fmt(was));return}
+  say(N[w]+' '+fmt(val(w)));follow(w,1600)}
+$('back').onclick=()=>nudge(-1);$('fwd').onclick=()=>nudge(1);
 function press(){
   if(player){const main=player.kind==='main',t=here(),w=active();stop();if(!main)return;
     if(!w){say('已暫停');return}
@@ -355,7 +364,7 @@ $('share').onclick=async()=>{try{await navigator.share({files:[out.file]})}catch
 $('down').onclick=()=>{const u=URL.createObjectURL(out.file),a=document.createElement('a');a.href=u;a.download=out.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say('已開始下載')};
 
 const ro=new ResizeObserver(draw);ro.observe($('cv'));
-$('step').value=pref('sc-step')||100;if($('step').selectedIndex<0)$('step').value=100;$('snip').checked=pref('sc-snip')!=='0';
+$('step').value=pref('sc-step')||100;if($('step').selectedIndex<0)$('step').value=100;steps();$('snip').checked=pref('sc-snip')!=='0';
 tx('meta','readonly',s=>s.getAll()).then(a=>{if(a?.length){files=[...files,...a.reverse().filter(x=>!files.some(f=>f.id===x.id))];render();const f=files.find(f=>f.id===pref('sc-open'));if(f&&!cur)open(f,'回到剛才的檔案。')}}).catch(()=>{});
 }
 </script>
