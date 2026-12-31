@@ -48,6 +48,10 @@ h1,h2{margin:0;line-height:1.1;outline:0!important}
 #act button{grid-column:span 2}#act button:nth-child(-n+2){grid-column:span 3}
 #act #play,.panel .main{background:#fff;color:#7a1222;border-color:#fff}
 #act [aria-disabled=true]{opacity:.55}
+#act #mic{grid-column:span 6;background:#0f5b52;border-color:#7fe3d0}.hold{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#act #mic.rec,.panel .rec{background:#fff;color:#a80f22;border-color:#a80f22}
+.fly2{position:fixed;left:0;top:0;width:54px;height:54px;z-index:9;pointer-events:none}.fly2.big{width:110px;height:110px}
+.seat{position:relative}.seat .mess{position:absolute;left:50%;top:2px;width:66px;margin-left:-33px;height:66px;background:none;border:0;border-radius:0}
+@keyframes hit{20%,60%{transform:translateX(-7px) rotate(-5deg)}40%,80%{transform:translateX(7px) rotate(5deg)}}.hit{animation:hit .5s 1}
 .panel{position:fixed;inset:0;overflow:auto;background:#7d1323;border:8px solid #6d3219;padding:20px max(16px,calc(50vw - 340px))}
 .panel h1{font-size:44px;font-weight:900}.panel h2{font-size:28px;font-weight:900;margin-bottom:10px}
 .panel p{margin:10px 0}.panel ul{list-style:none;margin:12px 0;padding:0}.cards{display:flex;flex-wrap:wrap;gap:6px}.cards li{border:0!important;padding:4px 10px!important;border-radius:8px;background:#fff;color:#15110f;font-weight:700}.cards .r{color:#c4001d}.panel h3{font-size:20px;margin:18px 0 0}
@@ -65,13 +69,13 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 @keyframes mine{50%{border-color:#fff;background:#c22a3a}}
 #table.mine{animation:mine .7s 2}
 @media(orientation:landscape) and (max-height:620px){
- #game{height:100%;min-height:300px;gap:5px;padding:4px 6px;border-width:5px;grid-template:"p3 p2 p1 act" auto "p3 table p1 act" minmax(84px,1fr) "hand hand hand hand" auto/84px 1fr 84px 156px}
+ #game{height:100%;min-height:300px;gap:5px;padding:4px 6px;border-width:5px;grid-template:"p3 p2 p1 act" auto "p3 table p1 act" minmax(84px,1fr) "hand hand hand hand" auto/84px 1fr 84px 172px}
  .seat{justify-content:center}.seat svg{width:58px;height:58px}
- .p2{flex-direction:row;gap:8px;padding:1px 8px;justify-self:center}.p2 svg{width:38px;height:38px}
+ .p2{flex-direction:row;gap:8px;padding:1px 8px;justify-self:center}.p2 svg{width:38px;height:38px}.p2 .mess{left:2px;top:-4px;margin:0;width:50px;height:50px}
  #table{gap:4px;padding:4px}#table .card{--w:46px}#say{font-size:16px}
  #hand{--w:min(76px,22vh,calc((100vw - 34px - var(--g)*13px)/(var(--g) + var(--k)*.6)));--s:min(calc(var(--w)*.76),calc((100vw - 34px - var(--g)*(var(--w) + 13px))/var(--k)));flex-wrap:nowrap;gap:6px;min-height:76px;padding-top:16px}.loose{flex-wrap:nowrap}
  .grp{gap:18px;padding:3px}.grp>span{height:32px;line-height:32px;font-size:14px;padding:0 4px}.grp .adj{height:88px}
- #act{position:static;background:none;padding:0;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:5px}#act #play{grid-column:span 2}#act button,#act button:nth-child(2){grid-column:auto;min-height:44px;padding:0 4px}
+ #act{position:static;background:none;padding:0;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:5px}#act #play{grid-column:span 2}#act button,#act button:nth-child(2),#act #mic{grid-column:auto;min-height:44px;padding:0 2px;font-size:16px}#act.net #play{grid-column:auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -81,7 +85,7 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
  <div id="table"><span id="pile" aria-hidden="true"></span><span id="say" aria-hidden="true"></span><input type="range" class="adj" id="tadj" min="0" max="100" value="50"></div>
  <div id="hand" role="group" aria-label="你的手牌"></div>
  <div id="act" role="group" aria-label="動作">
-  <button id="play">出牌</button><button id="pass">Pass</button><button id="hint">提示</button><button id="sort">排牌</button><button id="menu">選單</button>
+  <button id="play">出牌</button><button id="pass">Pass</button><button id="hint">提示</button><button id="sort">整理手牌</button><button id="menu">選單</button><button id="mic" hidden>按住說話</button>
  </div>
 </main>
 <section id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="pt"></section>
@@ -195,13 +199,14 @@ function invite(){const old=NAMES.slice(1),a=Object.keys(POOL).filter(n=>!old.in
 function load(d){if(!d)return;Object.assign(cfg,d.cfg);G=d.G||null;if(d.names)NAMES=d.names;
   if(Number.isFinite(d.coin)){coin=Math.max(0,d.coin);Object.assign(stats,d.stats);level=LV[d.level]?d.level:0;
     if(d.v!==2){coin*=10;stats.max*=10;G=null}}else G=null} // 舊版：錢乘以 10；規則改了，沒打完的那局不留
-let cfg={speed:180,sound:true,only:true,none:'ask'},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
+let cfg={speed:180,sound:true,only:true,none:'ask',voice:true,prank:true,talk:'hold',mh:0},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
 try{load(JSON.parse(localStorage.getItem('big2')||'null'))}catch(e){}
 function save(){try{const o={v:2,cfg,coin,stats,level,names:NAMES,G};if(net){const old=JSON.parse(localStorage.getItem('big2')||'{}');o.names=old.names;o.G=old.G||null}localStorage.setItem('big2',JSON.stringify(o))}catch(e){}}
 // iPhone 靜音鍵會關掉網頁音效；把聲音標成「播放」類型，靜音時也聽得到。舊系統沒有這個設定，就放一段循環的無聲音檔代替
-let ac,hush;
+let ac,hush,rec=null;
 function unlock(){
-  if(!cfg.sound){try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}hush?.pause();return}
+  if(rec)return;
+  if(!cfg.sound&&!(net&&cfg.voice)){try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}hush?.pause();return}
   try{
     if(navigator.audioSession)navigator.audioSession.type='playback';
     else if(/iPhone|iPad|Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints){
@@ -233,7 +238,19 @@ function begin(){
   else{say(`${NAMES[G.turn]}有梅花 3，先出`);if(!net)wait(next)}
   if(net)wait(next);
 }
-function wait(f,ms=900+lastSay.length*cfg.speed){clearTimeout(timer);timer=setTimeout(()=>{timer=0;if(net&&net.notes.length){say(net.notes.shift());return wait(f)}f()},ms)}
+let notes=[]; // 字串＝要念的話；物件＝語音或丟東西 {go:開始播, ms:多久, after:播完念什麼, low:排後面}
+function wait(f,ms=900+lastSay.length*cfg.speed){
+  clearTimeout(timer);
+  const fire=()=>{
+    if(rec){timer=setTimeout(fire,250);return} // 正在錄音：牌局停著，不讓旁白出聲
+    timer=0;if(!notes.length)return f();
+    const k=notes.findIndex(n=>!n.low),n=notes.splice(Math.max(0,k),1)[0];
+    if(typeof n==='string'){say(n,$('panel').hidden);return wait(f)}
+    n.go();timer=setTimeout(()=>{timer=0;if(n.after){say(n.after,$('panel').hidden);wait(f)}else wait(f,0)},n.ms);
+  };
+  timer=setTimeout(fire,ms);
+}
+const poke=()=>{if(!timer)wait(()=>next(),0)};
 function halt(){clearTimeout(timer);timer=0}
 function apply(p,m){ // 只改狀態，不出聲
   let t;const lead=G.first;
@@ -270,7 +287,7 @@ function mine(t){
   const can=moves(G.h[0],G.top&&G.top.m,G.first).length;
   const none=G.top&&!can;
   say(`${t}。換你`+(none?(cfg.none==='auto'?'，沒有能出的牌，自動 pass':'，沒有能出的牌，請按 pass'):G.top||G.first?'':'，可以自由出牌'));
-  if(none){const g=G,n=G.n;clearTimeout(noneT);noneT=setTimeout(()=>{if(G!==g||G.n!==n||G.over||G.turn||!$('panel').hidden)return;cfg.none==='auto'?$('pass').click():$('pass').focus()},900+lastSay.length*cfg.speed)}
+  if(none){const g=G,n=G.n;clearTimeout(noneT);const go=()=>{if(rec){noneT=setTimeout(go,300);return}if(G!==g||G.n!==n||G.over||G.turn||!$('panel').hidden)return;cfg.none==='auto'?$('pass').click():$('pass').focus()};noneT=setTimeout(go,900+lastSay.length*cfg.speed)}
   tone([[660,.15,.15],[880,.32,.25]]);const T=$('table');T.classList.remove('mine');void T.offsetWidth;T.classList.add('mine');
 }
 function finish(w,t){
@@ -326,7 +343,7 @@ function draw(from=-1){faces();
   tpos=0;tableAdj();
   hand();acts();
 }
-function acts(){const me=G.turn===0&&!G.over;$('play').setAttribute('aria-disabled',!me);$('pass').setAttribute('aria-disabled',!me||!G.top)}
+function acts(){$('mic').hidden=!net;$('act').classList.toggle('net',!!net);micLabel();const me=G.turn===0&&!G.over;$('play').setAttribute('aria-disabled',!me);$('pass').setAttribute('aria-disabled',!me||!G.top)}
 function mark(){
   document.querySelectorAll('#hand .card').forEach(b=>{const c=+b.dataset.c,off=!!can&&!can.has(c);b.setAttribute('aria-pressed',sel.has(c));b.classList.toggle('off',off);b.classList.toggle('up',!!can&&!off);
     if(!b.closest('.grp')){hide(b,off);b.tabIndex=off?-1:0}});
@@ -392,7 +409,7 @@ function askSort(gs,c){
 }
 $('sort').onclick=()=>sorter(false);$('menu').onclick=menu;
 // ---------- 面板 ----------
-function open(html,on,late=60){halt();const P=$('panel');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
+function open(html,on,late=60){halt();if(rec)rec.cancel();const P=$('panel');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
 function close(){$('panel').hidden=true;$('game').hidden=false;$('game').inert=false}
 function back(id){close();draw();setTimeout(()=>$(id).focus(),60);if(net||G.turn)wait(next)}
 const btn=(k,v,t,c='',p)=>`<button data-${k}="${v}" class="${c}"${p===undefined?'':` aria-pressed="${p}"`}>${t}</button>`;
@@ -423,16 +440,117 @@ function record(){
 // ---------- 喊話 ----------
 const TALK=['你好','快一點啦','這手漂亮','好險','承讓了'],
   REPLY=[['你好你好，手下留情啊','來來來，坐下來打牌','你好，今天手氣好嗎'],['別急別急，我在想','好啦好啦，催什麼','慢慢來比較快'],['過獎過獎','哈哈，運氣好啦','你也不差啊'],['差一點就贏你了','下次沒這麼好運喔','我也嚇一跳'],['下一局換我贏','哼，等著瞧','厲害厲害']];
+const TOSS=[['炸彈','轟！'],['手榴彈','轟隆！'],['雞蛋','啪！'],['開槍','砰砰砰！']],OUCHY=['喂，很痛耶！','嚇死我了啦！','你給我記住！','哎喲，我的頭髮！','不要鬧啦，專心打牌！'];
+const tossText=(a,b,k)=>k===3?`${a}對${b}開槍，砰砰砰！`:`${a}對${b}丟${TOSS[k][0]}，${TOSS[k][1]}`;
+let tossed=0;
 function talk(p){
-  open(`<h2 id="pt" tabindex="-1">跟${NAMES[p]}說什麼？</h2><div class="col">${TALK.map((t,i)=>btn('k',i,t)).join('')}${btn('a','x','不說了，回到牌局','main')}</div>`,d=>{
+  open(`<h2 id="pt" tabindex="-1">要對${NAMES[p]}做什麼？</h2><h3>說一句話</h3><div class="col">${TALK.map((t,i)=>btn('k',i,t)).join('')}</div><h3>嚇嚇他</h3><div class="row">${TOSS.map((t,i)=>btn('t',i,i===3?'開槍射他':'丟'+t[0])).join('')}</div><div class="col">${btn('a','x','不要了，回到牌局','main')}</div>`,d=>{
+    if(d.t!==undefined&&Date.now()-tossed<10000)return say(`再等 ${Math.ceil((10000-Date.now()+tossed)/1000)} 秒才能再丟`,false);
     close();draw();setTimeout(()=>document.querySelector('.p'+p).focus(),60);
+    const bot=!net||!net.d.hum[(p+net.seat)%4],any=a=>a[Math.random()*a.length|0],to=net?(p+net.seat)%4:p,on=()=>G.turn||net?next():say('換你',false);
     if(d.k!==undefined){
-      const bot=!net||!net.d.hum[(p+net.seat)%4],a=REPLY[d.k];
-      say(`你對${NAMES[p]}說：${TALK[d.k]}`+(bot?`。${NAMES[p]}回：${a[Math.random()*a.length|0]}`:''));
-      if(net)net.room.presence({chat:{t:Date.now(),k:+d.k,to:(p+net.seat)%4}}).catch(()=>{});
+      say(`你對${NAMES[p]}說：${TALK[d.k]}`+(bot?`。${NAMES[p]}回：${any(REPLY[d.k])}`:''));
+      if(net)net.room.presence({chat:{t:Date.now(),k:+d.k,to}}).catch(()=>{});
+    }else if(d.t!==undefined){
+      const k=+d.t;tossed=Date.now();notes.unshift(prank(0,p,k,tossText('你',NAMES[p],k)+(bot?`${NAMES[p]}說：${any(OUCHY)}`:'')));
+      if(bot&&Math.random()<.35){const z=Math.random()*4|0;notes.push(prank(p,0,z,tossText(NAMES[p],'你',z)))}
+      if(net)net.room.presence({toss:{t:Date.now(),k,to}}).catch(()=>{});
+      return wait(on,0);
     }
-    if(net||G.turn||d.k!==undefined)wait(()=>G.turn||net?next():say('換你',false));
+    if(net||G.turn||d.k!==undefined)wait(on);
   });
+}
+// ---------- 丟東西：音效從丟的人移到被丟的人 ----------
+const PAN=[0,.9,0,-.9],prank=(a,b,k,after)=>({low:true,ms:[1900,2200,900,900][k],after,go(){fx(k,PAN[a],PAN[b]);throwIt(a,b,k)}});
+function fx(k,p0,p1){
+  if(!cfg.sound)return;try{
+    unlock();const T=ac.currentTime+.03,pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();pan.connect(ac.destination);
+    const move=(a,b)=>{if(pan.pan){pan.pan.setValueAtTime(p0,T+a);pan.pan.linearRampToValueAtTime(p1,T+b)}};
+    const noise=(at,len,type,f0,f1,vol)=>{const n=Math.ceil(ac.sampleRate*len),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+      const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;q.type=type;q.frequency.setValueAtTime(f0,T+at);q.frequency.exponentialRampToValueAtTime(f1,T+at+len);g.gain.setValueAtTime(vol,T+at);g.gain.exponentialRampToValueAtTime(.001,T+at+len);s.connect(q).connect(g).connect(pan);s.start(T+at)};
+    const beep=(at,len,f0,f1,vol)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,T+at);o.frequency.exponentialRampToValueAtTime(f1,T+at+len);g.gain.setValueAtTime(vol,T+at);g.gain.exponentialRampToValueAtTime(.001,T+at+len);o.connect(g).connect(pan);o.start(T+at);o.stop(T+at+len)};
+    const boom=at=>{noise(at,1,'lowpass',1400,60,.7);beep(at,.7,130,35,.6)};
+    if(k===0){move(0,.7);noise(0,.8,'highpass',4500,7000,.22);boom(.8)}
+    else if(k===1){move(.15,.7);beep(0,.06,2600,1900,.25);noise(.15,.4,'bandpass',500,1600,.2);[.6,.78,.9].forEach(t=>beep(t,.05,420,300,.4));boom(1.15)}
+    else if(k===2){move(0,.35);noise(0,.35,'bandpass',500,2200,.3);noise(.36,.2,'lowpass',2600,300,.7);beep(.36,.12,300,90,.35)}
+    else{move(0,.05);[0,.2,.4].forEach(t=>{noise(t,.16,'lowpass',5000,300,.6);beep(t,.1,220,60,.4)})}
+  }catch(e){}
+}
+const ART=['<circle cx="46" cy="60" r="34" fill="#17130f"/><path d="M28 46q6-12 18-14" stroke="#fff8" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M68 34q8-16 22-14" stroke="#c99a5b" stroke-width="6" fill="none"/><circle cx="90" cy="19" r="8" fill="#ffb02e"/>','<rect x="38" y="8" width="22" height="18" rx="4" fill="#8f8a80"/><path d="M60 12h20l6 34" stroke="#8f8a80" stroke-width="7" fill="none"/><ellipse cx="49" cy="60" rx="29" ry="36" fill="#43602f"/><path d="M22 50h54M22 70h54M40 26v68M58 26v68" stroke="#2b401d" stroke-width="4"/>','<path d="M50 6c22 0 36 32 36 54a36 34 0 0 1-72 0C14 38 28 6 50 6z" fill="#fdf3e2"/><path d="M30 34q6-14 16-18" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>','<path d="M20 40h40q24 0 24 10t-24 10H20z" fill="#d6a23a"/><path d="M20 40h12v20H20z" fill="#8f6a1e"/>'],
+  BOOM='<path d="M50 2l11 24 25-13-9 27 22 12-25 9 8 27-24-12-13 23-9-25-27 9 13-25L1 47l25-8-9-27 24 14z" fill="#ff9d1f"/><path d="M50 24l7 15 16-7-6 17 14 7-16 6 5 16-15-7-7 14-6-15-16 5 8-15-14-7 15-5-5-16 15 8z" fill="#ffe98a"/>',SPLAT='<path d="M50 8c14 2 12 14 24 14s18 14 10 24 10 20-2 28-16 0-22 12-20 6-24-4-20 2-26-10 4-16 0-28S24 26 30 16 40 6 50 8z" fill="#fffdf6"/><circle cx="50" cy="48" r="16" fill="#ffc021"/>';
+const art=(x,c)=>{const e=document.createElement('div');e.className='fly2 '+(c||'');e.setAttribute('aria-hidden','true');e.innerHTML=`<svg viewBox="0 0 100 100">${x}</svg>`;document.body.append(e);return e};
+function throwIt(a,b,k){
+  if($('game').hidden||!$('panel').hidden)return;
+  const at=p=>{const q=(p?document.querySelector(`.p${p} svg`):$('hand')).getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2]},A=at(a),B=at(b),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,fly=[750,650,350,120][k],hitAt=[800,1150,360,120][k];
+  const pos=(p,o,rot)=>`translate(${p[0]-o}px,${p[1]-o}px) rotate(${rot}deg)`,mid=[(A[0]+B[0])/2,Math.min(A[1],B[1])-50];
+  if(!calm){const e=art(ART[k]),q=k===3?Math.atan2(B[1]-A[1],B[0]-A[0])*57.3:0;e.animate(k===3?[{transform:pos(A,27,q)},{transform:pos(B,27,q)}]:[{transform:pos(A,27,0)},{transform:pos(mid,27,200)},{transform:pos(B,27,400)}],{duration:fly,iterations:k===3?3:1,fill:'forwards'});setTimeout(()=>e.remove(),k===3?500:hitAt)}
+  setTimeout(()=>{
+    const el=b?document.querySelector('.p'+b):$('table');el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),600);
+    if(k<2){const e=art(BOOM,'big');e.style.transform=pos(B,55,0);if(!calm)e.animate([{opacity:1,transform:pos(B,55,0)+' scale(.3)'},{opacity:1,transform:pos(B,55,20)+' scale(1.2)',offset:.4},{opacity:0,transform:pos(B,55,30)+' scale(1.5)'}],{duration:700});setTimeout(()=>e.remove(),690)}
+    if(k===2&&b){el.querySelector('.mess')?.remove();el.insertAdjacentHTML('beforeend',`<svg class="mess" viewBox="0 0 100 100" aria-hidden="true">${SPLAT}</svg>`);const m=el.querySelector('.mess');setTimeout(()=>m.remove(),4000)}
+  },hitAt);
+}
+// ---------- 語音喊話 ----------
+const RATE=12000,MAXSEC=10;let micOK=false;
+const micHow=()=>cfg.talk==='tap'?'點一下，聽到嘟聲開始講，再點一下送出':'點兩下，第二下按住不放，聽到嘟聲再講，放開就送出';
+function micLabel(){if(rec)return;const e=$('mic'),t=cfg.talk==='tap'?'說話':'按住說話';e.textContent=t;e.setAttribute('aria-label',t+(cfg.mh<3?`，${micHow()}`:''))}
+const pack=x=>{x=Math.max(-1,Math.min(1,x));return Math.round((Math.sign(x)*Math.log(1+255*Math.abs(x))/Math.log(256)+1)*127.5)},unpack=b=>{const y=b/127.5-1;return Math.sign(y)*(Math.pow(256,Math.abs(y))-1)/255};
+const kind=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
+const askMic=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+// 開始錄音；回傳的 stop() 結束並送出，cancel() 放棄
+function record10(el,done){
+  let stream=null,cx=null,node=null,over=false,parts=[],n=0,peak=0,t0=0,cap=0,warn=0;
+  const clean2=()=>{over=true;clearTimeout(cap);clearTimeout(warn);try{node&&(node.onaudioprocess=null,node.disconnect())}catch(e){}stream?.getTracks().forEach(t=>t.stop());cx?.close().catch(()=>{});rec=null;el.classList.remove('rec');kind(cfg.sound||cfg.voice?'playback':'auto')};
+  rec={cancel:clean2,stop(){
+    if(over)return;const sec=t0?(Date.now()-t0)/1000:0,rate=cx?.sampleRate||48000;clean2();
+    if(sec<.6)return done(null,cfg.talk==='tap'?'太短了，聽到嘟聲再講':'太短了，請按住，聽到嘟聲再講');
+    if(peak<.004)return done(null,'沒有錄到聲音，請再試一次');
+    const all=new Float32Array(n);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
+    const q=rate/RATE,m=Math.min(RATE*MAXSEC,Math.floor(n/q)),out=new Uint8Array(m),g=Math.min(6,.9/peak);
+    for(let i=0;i<m;i++){let a=0,k=0;for(let j=Math.floor(i*q);j<(i+1)*q&&j<n;j++){a+=all[j];k++}out[i]=pack(a/(k||1)*g)}
+    tone([[660,0,.12]]);done(out)}};
+  $('live').textContent='';clearTimeout(lt);el.classList.add('rec');kind('play-and-record');
+  askMic().then(st=>{
+    stream=st;if(over)return st.getTracks().forEach(t=>t.stop());micOK=true;
+    cx=new(window.AudioContext||window.webkitAudioContext)();cx.resume().catch(()=>{});const src=cx.createMediaStreamSource(st);node=cx.createScriptProcessor(4096,1,1);
+    const o=cx.createOscillator(),g=cx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,cx.currentTime);g.gain.exponentialRampToValueAtTime(.001,cx.currentTime+.14);o.connect(g).connect(cx.destination);o.start();o.stop(cx.currentTime+.15); // 嘟
+    t0=Date.now();node.onaudioprocess=e=>{if(Date.now()-t0<200)return;const d=e.inputBuffer.getChannelData(0);for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>peak)peak=v}parts.push(new Float32Array(d));n+=d.length};
+    src.connect(node);node.connect(cx.destination);const self=rec;cap=setTimeout(()=>self.stop(),MAXSEC*1000+200);
+    warn=setTimeout(()=>{if(!over){const w=cx.createOscillator(),h=cx.createGain();h.gain.value=.06;w.frequency.value=1300;w.connect(h).connect(cx.destination);w.start();w.stop(cx.currentTime+.08)}},8500);
+  }).catch(()=>{if(over)return;clean2();micOK=false;done(null,'沒有辦法用麥克風，請允許網頁使用麥克風',true)});
+}
+// 按住說話：放開就送出；設定成點按時，點一下開始、再點一下送出
+function bindMic(el,ready,done){
+  let down=0,ended=0;el.classList.add('hold');el.addEventListener('contextmenu',e=>e.preventDefault());
+  const begin=()=>{if(rec)return;if(ready&&!ready())return;record10(el,done)};
+  el.addEventListener('pointerdown',e=>{if(cfg.talk==='tap')return;e.preventDefault();down=Date.now();try{el.setPointerCapture(e.pointerId)}catch(x){}begin()});
+  const up=()=>{if(cfg.talk==='tap'||!down)return;down=0;ended=Date.now();rec?.stop()};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('click',e=>{e.stopPropagation();unlock();
+    if(cfg.talk==='tap')return rec?rec.stop():begin();
+    if(Date.now()-ended>700&&(!ready||ready()))say('請按住再講：'+micHow(),false)});
+}
+function play(bytes){
+  try{unlock();if(!ac)return 0;const b=ac.createBuffer(1,bytes.length,RATE),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=unpack(bytes[i]);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();return b.duration}catch(e){return 0}
+}
+bindMic($('mic'),()=>{if(micOK)return true;micSetup(()=>back('mic'));return false},(bytes,err,denied)=>{
+  if(denied)return micSetup(()=>back('mic'),err);if(err)return say(err,false);
+  if(net){net.room.sound({d:bytes});cfg.mh=(cfg.mh||0)+1;save();micLabel()}
+});
+function hearVoice(from,bytes){ // 朋友傳來的語音
+  if(!net||!cfg.voice||!bytes.length||bytes.length>RATE*MAXSEC)return;
+  const p=others().find(x=>x.peer===from);if(!p)return;const n=clean(p.presence.name,'朋友'),sec=bytes.length/RATE,tip=!cfg.vh;
+  if(tip){cfg.vh=1;save()}
+  notes.push({ms:900+sec*1000+300,after:tip&&!net.spect?'你也可以用「按住說話」回他':'',go(){say(n+'說',$('panel').hidden);setTimeout(()=>play(bytes),900)}});poke();
+}
+function micSetup(ret,note=''){
+  const how=()=>{open(`<h2 id="pt" tabindex="-1">麥克風開好了</h2><p>打牌時找到「${cfg.talk==='tap'?'說話':'按住說話'}」按鈕，${micHow()}。最多 ${MAXSEC} 秒，房間裡的人都聽得到。戴耳機比較不會錄到旁白。</p><div class="col"><button id="try">試錄，只有自己聽得到</button>${btn('a','x','完成','main')}</div>`,d=>{if(d.a){rec?.cancel();ret()}});
+    $('try').setAttribute('aria-label','試錄，只有自己聽得到，'+micHow());bindMic($('try'),null,(b,err)=>{if(err)return say(err,false);setTimeout(()=>play(b),500)})};
+  if(micOK)return how();
+  open(`<h2 id="pt" tabindex="-1">${note||'開啟麥克風，就能跟朋友說話'}</h2><p>手機會問要不要讓網頁使用麥克風，請選「允許」。聲音只傳給同房間的人，不會存起來。</p><div class="col">${btn('a','ok','開啟麥克風','main')}${btn('a','x','先不要')}</div>`,d=>{
+    if(d.a==='x')return ret();const h=$('pt'),end=()=>kind(cfg.sound||cfg.voice?'playback':'auto');
+    if(!navigator.mediaDevices?.getUserMedia)return say('這個瀏覽器不能錄音',false);
+    kind('play-and-record');askMic().then(st=>{st.getTracks().forEach(t=>t.stop());end();micOK=true;if($('pt')===h)how()}).catch(()=>{end();if($('pt')===h)say('麥克風沒有允許。可以到手機設定的 Safari 裡，把麥克風改成允許',false)})});
 }
 function resume(){close();draw();if(G.turn)next();else mine(tableText())}
 // 放棄也算輸：照剩下的牌賠錢，先問一次再扣
@@ -446,14 +564,14 @@ function giveUp(label,go,ret){
     open(`<h2 id="pt" tabindex="-1">你放棄了，賠了 ${yuan(pay)}</h2><p class="cash"><s aria-hidden="true">${yuan(from)}</s>你現在有 ${yuan(coin)}</p><div class="col">${btn('a','go',coin?label:'補資金','main')}${btn('a','home','回到首頁')}</div>`,e=>e.a==='home'?home():coin?go():refill(),900)});
 }
 function menu(){
-  open(`<h2 id="pt" tabindex="-1">選單</h2><p>你有 ${yuan(coin)}。這裡是${net?net.rule.n:LV[level].n}，一張 ${yuan(G.bet)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','say','再念一次剛剛的話')}${btn('a','ask','邀請朋友')}${btn('a','set','設定')}${btn('a','rule','玩法說明')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','swap','放棄這局，換三位對手')+btn('a','home','先回首頁，這局留著')}</div>`,
-  d=>({x:()=>back('menu'),ask:inviteNow,say:()=>say(lastSay,false),set:()=>settings(menu),rule:()=>rules(menu),quit:()=>giveUp('再開房間或加入',()=>netHome(),()=>back('menu')),new:()=>giveUp('重新發牌',deal,()=>back('menu')),swap:()=>giveUp('換三位對手，重新發牌',fresh,()=>back('menu')),home})[d.a]());
+  open(`<h2 id="pt" tabindex="-1">選單</h2><p>你有 ${yuan(coin)}。這裡是${net?net.rule.n:LV[level].n}，一張 ${yuan(G.bet)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','say','再念一次剛剛的話')}${btn('a','ask','邀請朋友')}${net?btn('a','mic','麥克風和試錄'):''}${btn('a','set','設定')}${btn('a','rule','玩法說明')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','swap','放棄這局，換三位對手')+btn('a','home','先回首頁，這局留著')}</div>`,
+  d=>({x:()=>back('menu'),ask:inviteNow,mic:()=>micSetup(()=>back('menu')),say:()=>say(lastSay,false),set:()=>settings(menu),rule:()=>rules(menu),quit:()=>giveUp('再開房間或加入',()=>netHome(),()=>back('menu')),new:()=>giveUp('重新發牌',deal,()=>back('menu')),swap:()=>giveUp('換三位對手，重新發牌',fresh,()=>back('menu')),home})[d.a]());
 }
 function settings(ret){
   const g=(k,t,o)=>`<div class="set"><span aria-hidden="true">${t}</span><select id="s-${k}" data-k="${k}" aria-label="${t}">${o.map(([v,l])=>`<option value="${v}"${String(cfg[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`;
-  open(`<h2 id="pt" tabindex="-1">設定</h2>${g('none','沒有牌能出的時候',[['ask','跳到 pass，我自己按'],['auto','自動幫我 pass']])}${g('only','輪到你時',[['true','只念能出的牌'],['false','念全部的牌']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${btn('a','x','完成','main')}`,
+  open(`<h2 id="pt" tabindex="-1">設定</h2>${g('none','沒有牌能出的時候',[['ask','跳到 pass，我自己按'],['auto','自動幫我 pass']])}${g('only','輪到你時',[['true','只念能出的牌'],['false','念全部的牌']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${g('voice','朋友的語音',[['true','播放'],['false','不播放']])}${g('talk','說話的方式',[['hold','按住說話，放開送出'],['tap','點一下開始，再點一下送出']])}${g('prank','朋友丟東西的音效',[['true','開'],['false','關，只念文字']])}${btn('a','x','完成','main')}`,
   ()=>ret());
-  $('panel').querySelectorAll('select').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;cfg[k]=k==='sound'||k==='only'?v==='true':k==='none'?v:+v;save();if(k==='sound'){unlock();tone([[660,0,.15],[880,.17,.25]])}});
+  $('panel').querySelectorAll('select').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;cfg[k]=['sound','only','voice','prank'].includes(k)?v==='true':k==='none'||k==='talk'?v:+v;save();if(k==='sound'){unlock();tone([[660,0,.15],[880,.17,.25]])}});
 }
 function rules(ret){
   open(`<h2 id="pt" tabindex="-1">玩法說明</h2><ul>
@@ -467,9 +585,10 @@ function rules(ret){
   <li>算錢：輸的人照剩下的張數付給贏家。每有一張老二乘以 2，剩 10 張以上再乘以 2。最多輸到 0 元，不會欠錢。打到一半放棄也算輸，照手上剩下的牌賠錢。</li>
   <li>資金：一開始有 5,000 元，剩不到 1,000 元可以補回 5,000 元。這是遊戲裡的錢，不能儲值，也不能換成真的錢。錢存在這支手機的瀏覽器裡。</li>
   <li>房間：${LV.map(v=>`${v.n}${ruleText(v)}`).join('；')}。</li>
-  <li>喊話：點對手，可以選一句話跟他說。</li>
+  <li>喊話：點對手，可以選一句話跟他說，也可以丟炸彈、手榴彈、雞蛋或開槍嚇他，10 秒一次，不扣錢。</li>
+  <li>語音：跟朋友連線時，牌桌上有「按住說話」。${micHow()}。最多 ${MAXSEC} 秒，同房間的人都聽得到。第一次要先開啟麥克風。</li>
   <li>旁白操作：左右滑，一組牌算一格，例如「順子 2 到 6」。停在那一組上下滑，會一張一張念。念到整組時點兩下選整組，念到某一張時點兩下只選那一張。檯面的牌也可以上下滑。</li>
-  <li>輪到你時，只會念到現在能出的牌。想聽全部，可以按排牌，或到設定改。</li>
+  <li>輪到你時，只會念到現在能出的牌。想聽全部，可以按整理手牌，或到設定改。</li>
   <li>提示：按提示會列出能出的牌，不用拆的在前面，要拆的會說拆掉哪一組。選了以後再按出牌。</li>
   <li>忘記檯面是什麼，就摸畫面中間的檯面，會念出每張牌的花色。點兩下會念這一輪誰出了什麼。</li></ul>${btn('a','x','知道了','main')}`,()=>ret());
 }
@@ -527,7 +646,7 @@ function netHome(pre=''){
     d.a==='host'?openRoom():enter(false,code)});
 }
 function invitePanel(){
-  open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>朋友加入後會先聽你們打牌，下一局換掉一個電腦。</p><div class="col">${btn('a','link','分享邀請網址','main')}${btn('a','x','回到牌局')}</div>`,d=>d.a==='x'?back('menu'):invitation());
+  open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>朋友加入後會先聽你們打牌，下一局換掉一個電腦。</p><div class="col">${btn('a','link','分享邀請網址','main')}${btn('a','mic',micOK?'麥克風和試錄':'開啟麥克風')}${btn('a','x','回到牌局')}</div>`,d=>({x:()=>back('menu'),link:invitation,mic:()=>micSetup(invitePanel)})[d.a]());
 }
 function inviteNow(){ // 打到一半邀請：已經在房間就念號碼，不然把這一局直接變成房間
   if(net)return invitePanel();
@@ -569,13 +688,13 @@ async function enter(host,code,rule,keep){
   }
   if(my!==trying){room?.leave?.().catch(()=>{});return}
   if(!room)return why==='missing'?oops(`找不到房間 ${code}，請確認號碼，還有房主的網頁是不是開著。`):why==='timeout'?oops('連線太久沒有回應。可以換成同一個 Wi-Fi 再試。'):REASON();
-  net={room,host,code,rule:rule||null,bal:[],chat:{},notes:[],log:[],id:0,seen:{},away:new Set(),people:'',ready:true,known:new Map()};if(!keep)G=null;
+  net={room,host,code,rule:rule||null,bal:[],chat:{},toss:{},log:[],id:0,seen:{},away:new Set(),people:'',ready:true,known:new Map()};if(!keep)G=null;
   if(host){room.presence({name:cfg.name,host:true,coin,rule}).catch(()=>{});if(keep){adopt();invitePanel()}else lobby()}
   else open(`<h2 id="pt" tabindex="-1">找到房間了，正在聽房間規則</h2><div class="col">${btn('a','x','離開')}</div>`,leave);
   const bad=()=>net&&net.room===room&&oops('連線中斷了。');
-  net.off=room.onPeers(heard,bad);net.tick=setInterval(watch,2000);
+  net.off=room.onPeers(heard,bad);room.onSound(hearVoice);net.tick=setInterval(watch,2000);
 }
-function drop(){const n=net;net=null;trying++;halt();clearInterval(n.tick);n.off?.();n.room.leave().catch(()=>{});G=null;NAMES=['你','阿土伯','孫小美','張無忌'];
+function drop(){const n=net;net=null;notes=[];if(rec)rec.cancel();trying++;halt();clearInterval(n.tick);n.off?.();n.room.leave().catch(()=>{});G=null;NAMES=['你','阿土伯','孫小美','張無忌'];
   try{load(JSON.parse(localStorage.getItem('big2')||'null'))}catch(e){}}
 function leave(){drop();home()}
 const others=()=>net.room.peers().filter(p=>!p.sameTab&&p.kind!=='agent'&&p.presence.name);
@@ -588,7 +707,7 @@ function askRule(v){ // 朋友先聽規則，同意而且錢夠才進去
     net.room.presence({name:cfg.name,coin}).catch(()=>{});net.joined=true;lobby()});
 }
 function lobby(){
-  open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>${net.rule.n}，${ruleText(net.rule)}</p><p id="who"></p><div class="col">${net.host?btn('a','go','開始發牌','main'):''}${btn('a','link','分享邀請網址')}${btn('a','x','離開房間')}</div>`,d=>({go:netDeal,link:invitation,x:leave})[d.a]());
+  open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>${net.rule.n}，${ruleText(net.rule)}</p><p id="who"></p><div class="col">${net.host?btn('a','go','開始發牌','main'):''}${btn('a','link','分享邀請網址')}${btn('a','mic',micOK?'麥克風和試錄':'開啟麥克風')}${btn('a','x','離開房間')}</div>`,d=>({go:netDeal,mic:()=>micSetup(lobby),link:invitation,x:leave})[d.a]());
   net.people='';heard();
 }
 async function invitation(){
@@ -607,12 +726,18 @@ function heard(){
   net.spect=!net.host&&!!net.d&&Array.isArray(net.d.hum)&&net.d.hum.indexOf(mePeer())<0;
   const early=!net.met;net.met=true;
   for(const p of o)if(!net.known.has(p.peer)){const n=clean(p.presence.name,'朋友');net.known.set(p.peer,{n});
-    if(!early&&net.d&&!net.d.hum.includes(p.peer)){net.notes.push(`${n}進來了，下一局加入`);tone([[784,0,.15],[1175,.16,.3]])}}
+    if(!early&&net.d&&!net.d.hum.includes(p.peer)){notes.push(`${n}進來了，下一局加入`);tone([[784,0,.15],[1175,.16,.3]])}}
   for(const p of o){ // 朋友喊話：等現在這句念完再念
     const c=p.presence.chat,t=Number(c?.t)||0,first=net.chat[p.peer]===undefined;if(first||t>net.chat[p.peer]){net.chat[p.peer]=t;
-      if(!first&&TALK[c.k]&&net.d){const to=c.to===net.seat&&!net.spect?'你':clean(net.d.names[c.to],'大家');net.notes.push(`${clean(p.presence.name,'朋友')}對${to}說：${TALK[c.k]}`)}}
+      if(!first&&TALK[c.k]&&net.d){const to=c.to===net.seat&&!net.spect?'你':clean(net.d.names[c.to],'大家');notes.push(`${clean(p.presence.name,'朋友')}對${to}說：${TALK[c.k]}`)}}
   }
-  if(net.notes.length&&!timer)wait(()=>next(),0);
+  for(const p of o){ // 朋友丟東西
+    const c=p.presence.toss,t=Number(c?.t)||0,first=net.toss[p.peer]===undefined;if(first||t>net.toss[p.peer]){net.toss[p.peer]=t;
+      if(!first&&TOSS[c.k]&&net.d&&net.d.hum.includes(p.peer)&&c.to>=0&&c.to<4&&notes.length<8){
+        const a=(net.d.hum.indexOf(p.peer)-net.seat+4)%4,b=(c.to-net.seat+4)%4,text=tossText(clean(p.presence.name,'朋友'),b===0&&!net.spect?'你':clean(net.d.names[c.to],'大家'),c.k);
+        notes.push(cfg.prank?prank(a,b,c.k,text):{low:true,ms:0,after:text,go(){}})}}
+  }
+  if(notes.length&&!timer)wait(()=>next(),0);
   const w=$('who');
   if(w){
     const boss=net.host||net.boss,names=o.map(p=>clean(p.presence.name,'朋友')+(p.peer===net.boss?'（房主）':''));
@@ -694,9 +819,9 @@ function watch(){ // 斷線超過 15 秒：朋友由電腦代打；房主不見�
   const gone=p=>{if(here.has(p)){net.seen[p]=now;return false}net.seen[p]=net.seen[p]||now;return now-net.seen[p]>(net.host?15000:30000)};
   if(!net.host&&net.boss&&gone(net.boss))return oops('房主離開了，這個房間結束了。');
   net.known.forEach((k,p)=>{if(p===net.boss)return;const g=gone(p),seat=net.d?.hum?.includes(p);
-    if(g&&!k.off){k.off=true;if(net.host&&seat)net.away.add(p);if(net.d)net.notes.push(seat?`${k.n}斷線了，電腦先代打`:`${k.n}離開了`)}
-    if(!g&&here.has(p)&&k.off){k.off=false;net.away.delete(p);if(net.d)net.notes.push(`${k.n}回來了`)}});
-  if(net.notes.length&&!timer)return wait(()=>next(),0);
+    if(g&&!k.off){k.off=true;if(net.host&&seat)net.away.add(p);if(net.d)notes.push(seat?`${k.n}斷線了，電腦先代打`:`${k.n}離開了`)}
+    if(!g&&here.has(p)&&k.off){k.off=false;net.away.delete(p);if(net.d)notes.push(`${k.n}回來了`)}});
+  if(notes.length&&!timer)return wait(()=>next(),0);
   if(!timer)next();
 }
 function start(){const c=new URLSearchParams(location.search).get('room');/^\d{4}$/.test(c||'')?netHome(c):home()}
