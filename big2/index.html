@@ -27,12 +27,18 @@ h1,h2{margin:0;line-height:1.1}
 .card{display:flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:70px;border-radius:8px;background:#fff;color:#15110f;font-weight:900;line-height:1;box-shadow:0 2px 0 #0006;flex:none}
 .card.red{color:#c4001d}
 .card i{font-style:normal;font-size:28px;letter-spacing:-1px}.card u{text-decoration:none;font-size:28px;font-family:"Arial Unicode MS","Segoe UI Symbol","DejaVu Sans",sans-serif}
-#hand{grid-area:hand;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:10px 4px;min-height:82px;padding-top:12px}
-.grp{display:flex;flex-direction:column;gap:14px;background:#0003;border-radius:10px;padding:4px}
+#hand{grid-area:hand;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:10px 4px;min-height:88px;padding-top:18px}
+.grp{display:flex;flex-direction:column;gap:18px;background:#0003;border-radius:10px;padding:4px}
 .grp>div{display:flex;gap:4px;justify-content:center}
-.grp>button{min-height:44px;font-size:15px;font-weight:700;border-radius:8px;background:#0f5b52;padding:0 8px}
+.grp{position:relative}.grp>span{height:44px;line-height:44px;text-align:center;font-size:15px;font-weight:700;border-radius:8px;background:#0f5b52;padding:0 8px;white-space:nowrap;overflow:hidden}
+/* 透明的可調整元件：正中央落在標籤和牌之間，旁白點兩下才不會誤選中間那張 */
+.adj{position:absolute;left:0;top:0;width:100%;height:114px;margin:0;opacity:.01;-webkit-appearance:none;appearance:none;background:none;cursor:pointer}
+#table .adj{height:100%}
+.grp:focus-within,#table:focus-within{outline:4px solid #7fe3d0;outline-offset:2px}
+#hand .up{transform:translateY(-8px)}
+#hand .off{opacity:.42}
 #hand .card{transition:transform .15s}
-#hand .card[aria-pressed=true]{transform:translateY(-10px);background:#bff3e8;box-shadow:0 0 0 4px #0f8a7b,0 8px 0 #0005}
+#hand .card[aria-pressed=true]{transform:translateY(-15px);background:#bff3e8;box-shadow:0 0 0 4px #0f8a7b,0 8px 0 #0005}
 #act{grid-area:act;display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 #act button,.panel button{min-height:50px;border-radius:12px;background:#4a1a10;border:2px solid #d08a5a;font-weight:700;padding:4px 10px}
 #act button{grid-column:span 2}#act button:nth-child(-n+2){grid-column:span 3}
@@ -40,7 +46,8 @@ h1,h2{margin:0;line-height:1.1}
 #act [aria-disabled=true]{opacity:.55}
 .panel{position:fixed;inset:0;overflow:auto;background:#7d1323;border:8px solid #6d3219;padding:20px max(16px,calc(50vw - 340px))}
 .panel h1{font-size:44px;font-weight:900}.panel h2{font-size:28px;font-weight:900;margin-bottom:10px}
-.panel p{margin:10px 0}.panel ul{list-style:none;margin:12px 0;padding:0}.panel li{padding:10px 0;border-top:1px solid #ffffff55}
+.panel p{margin:10px 0}.panel ul{list-style:none;margin:12px 0;padding:0}.cards{display:flex;flex-wrap:wrap;gap:6px}.cards li{border:0!important;padding:4px 10px!important;border-radius:8px;background:#fff;color:#15110f;font-weight:700}.cards .r{color:#c4001d}.panel h3{font-size:20px;margin:18px 0 0}
+.panel li{padding:10px 0;border-top:1px solid #ffffff55}
 .col{display:grid;gap:10px;margin-top:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px}.row button{flex:1 1 130px}
 fieldset{border:0;padding:0;margin:16px 0}legend{font-weight:700;padding:0;margin-bottom:8px}
@@ -53,20 +60,20 @@ input{font:inherit;font-size:20px;width:100%;min-height:50px;border-radius:12px;
 @keyframes mine{50%{border-color:#fff;background:#c22a3a}}
 #table.mine{animation:mine .7s 2}
 @media(orientation:landscape) and (max-height:620px){
- #game{min-height:300px;gap:5px;padding:4px 6px;border-width:5px;grid-template:"p3 p2 p1 act" auto "p3 table p1 act" minmax(84px,1fr) "hand hand hand act" auto/88px 1fr 88px 112px}
+ #game{min-height:300px;gap:5px;padding:4px 6px;border-width:5px;grid-template:"p3 p2 p1 act" auto "p3 table p1 act" minmax(84px,1fr) "hand hand hand hand" auto/84px 1fr 84px 156px}
  .seat{justify-content:center}.seat svg{width:58px;height:58px}
  .p2{flex-direction:row;gap:8px;padding:1px 8px;justify-self:center}.p2 svg{width:38px;height:38px}
  #table{gap:4px;padding:4px}#table .card{height:54px;width:42px}#table .card i,#table .card u{font-size:22px}#say{font-size:16px}
- #hand{flex-wrap:nowrap;gap:3px;min-height:76px;padding-top:10px}
- #hand .card{width:min(5.2vw,58px);height:66px}.grp{gap:11px;padding:3px}.grp>div{gap:3px}.grp>button{min-height:32px;font-size:14px;padding:0 4px;white-space:nowrap;overflow:hidden}
- #act{grid-template-columns:1fr;grid-auto-rows:1fr;gap:5px}#act button,#act button:nth-child(-n+2){grid-column:auto;min-height:44px;padding:0 4px}
+ #hand{--w:min(calc((100vw - 84px)/var(--n,13)),88px);flex-wrap:nowrap;gap:3px;min-height:76px;padding-top:16px}
+ #hand .card{width:var(--w);height:min(calc(var(--w)*1.4),31vh)}#hand .card i,#hand .card u{font-size:calc(var(--w)*.62)}.grp{gap:18px;padding:3px}.grp>div{gap:3px}.grp>span{height:32px;line-height:32px;font-size:14px;padding:0 4px}.grp .adj{height:88px}
+ #act{grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:5px}#act #play{grid-column:span 2}#act button,#act button:nth-child(2){grid-column:auto;min-height:44px;padding:0 4px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <main id="game" hidden>
  <h1 class="sr">簡-大老二</h1>
  <div id="seats"></div>
- <button id="table"><span id="pile" aria-hidden="true"></span><span id="say" aria-hidden="true"></span></button>
+ <div id="table"><span id="pile" aria-hidden="true"></span><span id="say" aria-hidden="true"></span><input type="range" class="adj" id="tadj" min="0" max="100" value="50"></div>
  <div id="hand" role="group" aria-label="你的手牌"></div>
  <div id="act" role="group" aria-label="動作">
   <button id="play">出牌</button><button id="pass">Pass</button><button id="hint">提示</button><button id="sort">排牌</button><button id="menu">選單</button>
@@ -86,7 +93,9 @@ const POW={straight:0,flush:1,full:2,four:3,sf:4},TN={sf:'同花順',four:'鐵�
 function read(cs){const m=parse(cs);if(m)m.s=brief(m);return m}
 // 簡短念法：平常只念牌型和數字，花色摸檯面才念
 function brief(m){const c=m.c,q=x=>R[rk(x)],span=()=>m.name.split('，')[1];
-  return m.t==='one'?m.name:m.t==='pair'?`一對 ${q(c[0])}`:m.t==='full'?`葫蘆 ${R[m.k]}`:m.t==='four'?`鐵支 ${R[m.k]}`:m.t==='flush'?`同花，最大 ${q(c[4])}`:`${TN[m.t]} ${span()}`}
+  return m.t==='one'?m.name:m.t==='pair'?`一對 ${q(c[0])}`:m.t==='full'?`葫蘆 ${R[m.k]}`:m.t==='four'?`鐵支 ${R[m.k]}`:m.t==='flush'?`${SN[su(c[0])]}同花，最大 ${q(c[4])}`:`${m.t==='sf'?SN[su(c[0])]:''}${TN[m.t]} ${span()}`}
+// 順子照順序排：2 到 6 就是 2、3、4、5、6
+function order(g){const i=RUNKEY.get(g.map(rk).sort(asc).join());return i===undefined?[...g].sort(asc):RUNS[i].map(x=>g.find(c=>rk(c)===x))}
 function parse(cs){
   const c=[...cs].sort(asc),n=c.length;
   if(n===1)return{t:'one',k:c[0],c,name:nm(c[0])};
@@ -146,7 +155,7 @@ const ledger=()=>NAMES.map((n,i)=>`${n} ${net?net.money[i]:bank[n]||0} 元`).joi
 let net=null; // 連線中的房間
 function invite(){const old=NAMES.slice(1),a=Object.keys(POOL).filter(n=>!old.includes(n));for(let i=a.length-1;i;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}NAMES=['你',...a.slice(0,3)]}
 function load(d){if(!d)return;Object.assign(cfg,d.cfg);bank=d.bank||(d.money?{你:d.money[0]}:{});G=d.G||null;if(d.names)NAMES=d.names;else if(G){G.log=[];if(G.over)G=null}}
-let cfg={bet:2,five:'same',speed:180,sound:true},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
+let cfg={bet:2,five:'same',speed:180,sound:true,only:true,none:'ask'},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
 try{load(JSON.parse(localStorage.getItem('big2')||'null'))}catch(e){}
 function save(){if(net)return;try{localStorage.setItem('big2',JSON.stringify({cfg,bank,names:NAMES,G}))}catch(e){}}
 let ac;function tone(list){if(!cfg.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();list.forEach(([f,at,len])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)})}catch(e){}}
@@ -194,9 +203,12 @@ function next(){
   if(net)return netNext();
   if(G.turn)act(G.turn,choose(G.turn));
 }
+let noneT=0;
 function mine(t){
   const can=moves(G.h[0],G.top&&G.top.m,G.first).length;
-  say(`${t}。換你`+(G.top?(can?'':'，你沒有能出的牌，請按 pass'):G.first?'':'，可以自由出牌'));
+  const none=G.top&&!can;
+  say(`${t}。換你`+(none?(cfg.none==='auto'?'，沒有能出的牌，自動 pass':'，沒有能出的牌，請按 pass'):G.top||G.first?'':'，可以自由出牌'));
+  if(none){const g=G,n=G.n;clearTimeout(noneT);noneT=setTimeout(()=>{if(G!==g||G.n!==n||G.over||G.turn||!$('panel').hidden)return;cfg.none==='auto'?$('pass').click():$('pass').focus()},900+lastSay.length*cfg.speed)}
   tone([[660,.15,.15],[880,.32,.25]]);const T=$('table');T.classList.remove('mine');void T.offsetWidth;T.classList.add('mine');
 }
 function finish(w,t){
@@ -214,7 +226,25 @@ function face(i,seat){const[sk,hr,sh]=[,['#e9b48a','#1d1512','#1c7a6d'],['#f2c7a
   const shirt=[,'#1c7a6d','#f0a63a','#2f4f8f'][seat];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 104q4-30 40-30t40 30z" fill="${shirt}"/><path d="M42 64h16v14q-8 8-16 0z" fill="${sk}"/><ellipse cx="50" cy="48" rx="21" ry="25" fill="${sk}"/><path d="M58 26q13 8 13 22t-13 23q8-20 0-45z" fill="#0002"/>${hair}<g fill="#1a1210"><circle cx="42" cy="48" r="2.6"/><circle cx="58" cy="48" r="2.6"/></g><path d="M43 ${i===3?65:60}q7 6 14 0" fill="none" stroke="#7a2b22" stroke-width="2.6" stroke-linecap="round"/></svg>`}
 $('seats').innerHTML=[1,2,3].map(i=>`<button class="seat p${i}" data-p="${i}"><em></em><b></b><span></span></button>`).join('');
 const cardIn=c=>`<i>${R[rk(c)]}</i><u>${S[su(c)]}</u>`,cls=c=>'card'+(su(c)===1||su(c)===2?' red':'');
-const cardBtn=c=>`<button class="${cls(c)}" data-c="${c}" aria-label="${nm(c)}" aria-pressed="${sel.has(c)}"><span aria-hidden="true" style="display:contents">${cardIn(c)}</span></button>`;
+const cardBtn=(c,inGroup)=>`<button class="${cls(c)}" data-c="${c}" ${inGroup?'tabindex="-1"':`aria-label="${nm(c)}"`}><span aria-hidden="true" style="display:contents">${cardIn(c)}</span></button>`;
+// 旁白上下滑：range 永遠停在 50，只看往哪個方向動
+let tpos=0,pos=[],can=null,handKey='';
+const step=(e,p,n)=>{const v=+e.value;e.value=50;return v===50?p:(p+(v<50?1:n-1))%n};
+function tableAdj(){const e=$('tadj'),c=G.top?order(G.top.m.c):[];e.setAttribute('aria-label',tableText());e.setAttribute('aria-valuetext',tpos?nm(c[tpos-1]):c.length?`${c.length} 張`:'沒有牌')}
+$('tadj').oninput=e=>{tpos=step(e.target,tpos,(G.top?G.top.m.c.length:0)+1);tableAdj()};
+function items(i){const g=order(G.groups[i]),m=read(g),whole=!can||(beats(m,G.top&&G.top.m)&&(!G.first||g.includes(0)));return[...(whole?['all']:[]),...g.filter(c=>!can||can.has(c))]}
+function hand(){
+  const my=G.turn===0&&!G.over&&(G.top||G.first);
+  can=my&&cfg.only?new Set(moves(G.h[0],G.top&&G.top.m,G.first).flatMap(m=>m.c)):null;
+  const rest=minus(G.h[0],G.groups.flat()),key=JSON.stringify([G.groups,rest]);
+  if(key!==handKey){handKey=key; // 牌沒變就不重畫，旁白的位置才不會跑掉
+    $('hand').innerHTML=G.groups.map((g,i)=>`<div class="grp" data-g="${i}"><span aria-hidden="true">${TN[read(g).t]}</span><div aria-hidden="true">${order(g).map(c=>cardBtn(c,true)).join('')}</div><input type="range" class="adj" min="0" max="100" value="50"></div>`).join('')+rest.map(c=>cardBtn(c)).join('')}
+  $('hand').style.setProperty('--n',G.h[0].length);
+  pos=G.groups.map(()=>0);
+  $('hand').setAttribute('aria-label',`你的手牌，${G.h[0].length} 張${can?`，能出的有 ${can.size} 張`:''}`);
+  mark();
+}
+const hide=(e,x)=>{x?e.setAttribute('aria-hidden','true'):e.removeAttribute('aria-hidden')};
 function tableText(){return G.top?`檯面：${NAMES[G.top.p]}出的${G.top.m.name}`:'檯面是空的'}
 let shown='';
 function faces(){const key=NAMES.join();if(key===shown)return;shown=key;const f=NAMES.map(n=>POOL[n]||0),free=[1,2,3].filter(x=>!f.includes(x));document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p;b.querySelector('em').innerHTML=face(f[p]||free.shift()||p,p)})}
@@ -222,22 +252,34 @@ function draw(from=-1){faces();
   document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p,n=G.h[p].length;b.querySelector('b').textContent=NAMES[p];b.querySelector('span').textContent=`剩 ${n} 張`;b.classList.toggle('on',G.turn===p&&!G.over);b.setAttribute('aria-label',`${NAMES[p]}，剩 ${n} 張${G.last[p]?'，剛剛'+G.last[p]:''}`)});
   const xy=[['0','160px','0deg'],['240px','0','40deg'],['0','-140px','180deg'],['-240px','0','-40deg']][Math.max(from,0)];
   $('pile').style.cssText=`--x:${xy[0]};--y:${xy[1]};--r:${xy[2]};transform:rotate(${[0,3,0,-3][G.top?G.top.p:0]}deg)`;
-  $('pile').innerHTML=G.top?G.top.m.c.map(c=>`<span class="${cls(c)}${from>=0?' fly':''}">${cardIn(c)}</span>`).join(''):'';
-  $('table').setAttribute('aria-label',tableText());
-  const used=G.groups.flat(),rest=minus(G.h[0],used);
-  $('hand').setAttribute('aria-label',`你的手牌，${G.h[0].length} 張`);
-  $('hand').innerHTML=G.groups.map((g,i)=>{const m=read(g);return `<div class="grp"><button data-g="${i}" aria-label="選整組：${m.s}">${TN[m.t]}</button><div>${g.map(cardBtn).join('')}</div></div>`}).join('')+rest.map(cardBtn).join('');
-  acts();
+  $('pile').innerHTML=G.top?order(G.top.m.c).map(c=>`<span class="${cls(c)}${from>=0?' fly':''}">${cardIn(c)}</span>`).join(''):'';
+  tpos=0;tableAdj();
+  hand();acts();
 }
 function acts(){const me=G.turn===0&&!G.over;$('play').setAttribute('aria-disabled',!me);$('pass').setAttribute('aria-disabled',!me||!G.top)}
-function mark(){document.querySelectorAll('#hand .card').forEach(b=>b.setAttribute('aria-pressed',sel.has(+b.dataset.c)))}
+function mark(){
+  document.querySelectorAll('#hand .card').forEach(b=>{const c=+b.dataset.c,off=!!can&&!can.has(c);b.setAttribute('aria-pressed',sel.has(c));b.classList.toggle('off',off);b.classList.toggle('up',!!can&&!off);
+    if(!b.closest('.grp')){hide(b,off);b.tabIndex=off?-1:0}});
+  document.querySelectorAll('#hand .grp').forEach((d,i)=>{const g=G.groups[i],e=d.querySelector('input'),it=items(i),x=it[pos[i]],n=g.filter(c=>sel.has(c)).length;
+    hide(e,!it.length);e.tabIndex=it.length?0:-1;e.setAttribute('aria-label',read(g).s);
+    e.setAttribute('aria-valuetext',!it.length?'不能出':x==='all'?`${g.length} 張`+(n===g.length?'，已選':n?`，選了 ${n} 張`:''):nm(x)+(sel.has(x)?'，已選':''))});
+}
 function selText(){if(!sel.size)return'沒有選牌';const m=read([...sel]);return m?`選了${m.s}`:`選了 ${sel.size} 張`}
-$('hand').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.g){const g=G.groups[b.dataset.g],all=g.every(c=>sel.has(c));sel.clear();if(!all)g.forEach(c=>sel.add(c))}
-  else{const c=+b.dataset.c;sel.has(c)?sel.delete(c):sel.add(c)}
-  mark();if(b.dataset.g||sel.size>1)say(selText(),false)};
+$('hand').oninput=e=>{const i=+e.target.closest('.grp').dataset.g;pos[i]=step(e.target,pos[i],items(i).length||1);mark()};
+$('hand').onclick=e=>{
+  const d=e.target.closest('.grp'),b=e.target.closest('.card');let x;
+  if(b)x=+b.dataset.c;
+  else if(d){ // 點在牌上選那一張；其他地方（包括旁白點兩下）選目前念到的項目
+    const i=+d.dataset.g,hit=[...d.querySelectorAll('.card')].find(k=>{const q=k.getBoundingClientRect(),up=-new DOMMatrix(getComputedStyle(k).transform).m42;return e.clientX>=q.left&&e.clientX<=q.right&&e.clientY>=q.top+up&&e.clientY<=q.bottom+up});
+    x=e.detail&&hit?+hit.dataset.c:items(i)[pos[i]];
+    if(x===undefined)return say('這組現在不能出',false);
+    if(x==='all'){const g=G.groups[i],all=g.every(c=>sel.has(c));sel.clear();if(!all)g.forEach(c=>sel.add(c));mark();return say(selText(),false)}
+  }else return;
+  if(can&&!can.has(x))return say(nm(x)+'現在不能出',false);
+  sel.has(x)?sel.delete(x):sel.add(x);mark();
+  if(d||sel.size>1)say(sel.has(x)||!sel.size?selText():`取消${nm(x)}，${selText()}`,false)};
 $('seats').onclick=e=>{const b=e.target.closest('button');if(b)say(b.getAttribute('aria-label'),false)};
-$('table').onclick=()=>say(tableText()+(G.log.length?`。這一輪：${G.log.join('，')}`:'')+(G.turn?`。現在輪到${NAMES[G.turn]}`:'。現在換你'),false);
+$('tadj').onclick=()=>say(tableText()+(G.log.length?`。這一輪：${G.log.join('，')}`:'')+(G.turn?`。現在輪到${NAMES[G.turn]}`:'。現在換你'),false);
 const notMe=()=>G.turn!==0||G.over?(say(`還沒輪到你，現在是${NAMES[G.turn]}`,false),true):false;
 $('play').onclick=()=>{if(notMe())return;
   if(!sel.size)return say('還沒選牌',false);
@@ -271,8 +313,8 @@ function menu(){
 }
 function settings(ret){
   const g=(k,t,o)=>`<fieldset><legend>${t}</legend><div class="row">${o.map(([v,l])=>btn(k,v,l,'',String(cfg[k])===String(v))).join('')}</div></fieldset>`;
-  open(`<h2 id="pt" tabindex="-1">設定</h2>${net?'':g('bet','一張多少錢',[[1,'1 元'],[2,'2 元'],[5,'5 元'],[10,'10 元']])+g('five','五張牌怎麼比',[['same','同牌型才能壓'],['any','大牌型壓小牌型']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${btn('a','x','完成','main')}`,
-  (d,b)=>{if(d.a)return ret();const k=Object.keys(d)[0],v=d[k];cfg[k]=k==='sound'?v==='true':k==='five'?v:+v;save();b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  open(`<h2 id="pt" tabindex="-1">設定</h2>${net?'':g('bet','一張多少錢',[[1,'1 元'],[2,'2 元'],[5,'5 元'],[10,'10 元']])+g('five','五張牌怎麼比',[['same','同牌型才能壓'],['any','大牌型壓小牌型']])}${g('none','沒有牌能出的時候',[['ask','跳到 pass，我自己按'],['auto','自動幫我 pass']])}${g('only','輪到你時',[['true','只念能出的牌'],['false','念全部的牌']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${btn('a','x','完成','main')}`,
+  (d,b)=>{if(d.a)return ret();const k=Object.keys(d)[0],v=d[k];cfg[k]=k==='sound'||k==='only'?v==='true':k==='five'||k==='none'?v:+v;save();b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 }
 function rules(ret){
   open(`<h2 id="pt" tabindex="-1">玩法說明</h2><ul>
@@ -283,6 +325,8 @@ function rules(ret){
   <li>順子裡，2 到 6 最大，A 到 5 最小。</li>
   <li>Pass 之後，同一輪再輪到你還是可以出。連續三個人 pass，最後出牌的人重新出。</li>
   <li>算錢：輸的人照剩下的張數付給贏家。每有一張老二乘以 2，剩 10 張以上再乘以 2。只記帳，不會真的付錢。</li>
+  <li>旁白操作：左右滑，一組牌算一格，例如「順子 2 到 6」。停在那一組上下滑，會一張一張念。念到整組時點兩下選整組，念到某一張時點兩下只選那一張。檯面的牌也可以上下滑。</li>
+  <li>輪到你時，只會念到現在能出的牌。想聽全部，可以按排牌，或到設定改。</li>
   <li>忘記檯面是什麼，就摸畫面中間的檯面，會念出每張牌的花色。點兩下會念這一輪誰出了什麼。</li></ul>${btn('a','x','知道了','main')}`,()=>ret());
 }
 function result(){
@@ -301,8 +345,9 @@ function sorter(fresh,type,note=''){
   const rest=minus(G.h[0],G.groups.flat()),o=options(rest),has=Object.keys(o).filter(t=>o[t].length),done=fresh?'排好了，開始打':'排好了，回到牌局';
   const html=type?`<h2 id="pt" tabindex="-1">${TN[type]}，要排哪一組？</h2><div class="col">${o[type].map((m,i)=>btn('m',i,m.name)).join('')}${btn('a','up','回上一步')}</div>`
   :`<h2 id="pt" tabindex="-1">${note||(fresh&&!G.groups.length?`發好牌了，對手是${NAMES.slice(1).join('、')}。`:'')}${has.length?(G.groups.length?'剩下的牌還要怎麼排？':'要怎麼排？'):'沒有可以再排的了'}</h2>
-  ${G.groups.length?`<p>已排好：${G.groups.map(g=>read(g).s).join('；')}</p>`:''}<p>${G.groups.length?'剩下':'你的牌'}：${rest.length?rest.map(nm).join('、'):'沒有了'}</p>
-  <div class="col">${has.map(t=>btn('t',t,`${t==='pair'?'一對':TN[t]}，有 ${o[t].length} 種`)).join('')}${G.groups.length?'':btn('a','auto','幫我全部排好')}${btn('a','ok',G.groups.length?done:fresh?'不用排，直接打':'回到牌局','main')}${G.groups.length?btn('a','reset','全部拆掉重排'):''}</div>`;
+  ${G.groups.length?`<h3>已排好 ${G.groups.length} 組</h3><ul class="cards" role="list">${G.groups.map(g=>`<li>${read(g).s}</li>`).join('')}</ul>`:''}
+  <h3>${rest.length?`${G.groups.length?'剩下':'你有'} ${rest.length} 張`:'牌都排完了'}</h3>${rest.length?`<ul class="cards" role="list">${rest.map(c=>`<li${su(c)===1||su(c)===2?' class="r"':''}>${nm(c)}</li>`).join('')}</ul>`:''}
+  ${has.length?'<h3>選一種排法</h3>':''}<div class="col">${has.map(t=>btn('t',t,`${t==='pair'?'一對':TN[t]}，有 ${o[t].length} 種`)).join('')}${G.groups.length?'':btn('a','auto','幫我全部排好')}${btn('a','ok',G.groups.length?done:fresh?'不用排，直接打':'回到牌局','main')}${G.groups.length?btn('a','reset','全部拆掉重排'):''}</div>`;
   open(html,d=>{
     const put=m=>{G.groups.push(m.c);sel.clear();save();sorter(fresh,null,`排好${m.s}。`)};
     if(d.t)return o[d.t].length===1?put(o[d.t][0]):sorter(fresh,d.t);
