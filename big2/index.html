@@ -361,7 +361,7 @@ function home(){
   open(`<div class="fan" aria-hidden="true">${[51,46,41,0].map((c,i)=>`<span class="${cls(c)}" style="transform:rotate(${i*9-13}deg) translateY(${Math.abs(i-1.5)*6}px)">${cardIn(c)}</span>`).join('')}</div>
   <h1 id="pt" tabindex="-1">簡-大老二</h1><p class="cash">你有 ${yuan(coin)}</p>
   <div class="col">${going?btn('a','go','繼續上一局','main'):''}${btn('a','new','跟電腦玩',going?'':'main')}${btn('a','net','跟朋友連線玩')}${coin<LOW?btn('a','fill','補資金'):''}${btn('a','stat','我的戰績')}${btn('a','set','設定')}${btn('a','rule','玩法說明')}</div>`,
-  d=>({go:resume,new:rooms,net:()=>netHome(),fill:()=>refill(),stat:record,set:()=>settings(home),rule:()=>rules(home)})[d.a]());
+  d=>({go:resume,new:()=>giveUp('選房間',rooms,home),net:()=>netHome(),fill:()=>refill(),stat:record,set:()=>settings(home),rule:()=>rules(home)})[d.a]());
 }
 function refill(){
   if(coin>=LOW)return home();coin=START;save();chips(true,0);
@@ -394,9 +394,19 @@ function talk(p){
   });
 }
 function resume(){close();draw();if(G.turn)next();else mine(tableText())}
+// 放棄也算輸：照剩下的牌賠錢，先問一次再扣
+function giveUp(label,go,ret){
+  if(!G||G.over)return go();
+  const h=G.h[0],two=h.filter(c=>rk(c)===12).length,owe=h.length*2**two*(h.length>=10?2:1)*G.bet,pay=Math.min(coin,owe);
+  const why=[two?`有 ${two} 張老二`:'',h.length>=10?'10 張以上':'',pay<owe?'錢只剩這些':''].filter(Boolean).join('、');
+  open(`<h2 id="pt" tabindex="-1">放棄這局要賠 ${yuan(pay)}，確定嗎？</h2><p>你還剩 ${h.length} 張${why?`，${why}`:''}。</p><div class="col">${btn('a','x','不放棄，繼續打','main')}${btn('a','ok',`確定放棄，賠 ${yuan(pay)}`)}</div>`,d=>{
+    if(d.a==='x')return ret();
+    const from=coin;coin-=pay;stats.n++;stats.run=0;G.over=true;save();if(net)drop();chips(false,1);
+    open(`<h2 id="pt" tabindex="-1">你放棄了，賠了 ${yuan(pay)}</h2><p class="cash"><s aria-hidden="true">${yuan(from)}</s>你現在有 ${yuan(coin)}</p><div class="col">${btn('a','go',coin?label:'補資金','main')}${btn('a','home','回到首頁')}</div>`,e=>e.a==='home'?home():coin?go():refill(),900)});
+}
 function menu(){
-  open(`<h2 id="pt" tabindex="-1">選單</h2><p>你有 ${yuan(coin)}。這裡是${net?net.rule.n:LV[level].n}，一張 ${yuan(G.bet)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','say','再念一次剛剛的話')}${btn('a','set','設定')}${btn('a','rule','玩法說明')}${net?btn('a','quit','離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','swap','放棄這局，換三位對手')+btn('a','home','回到首頁')}</div>`,
-  d=>({x:()=>back('menu'),say:()=>say(lastSay,false),set:()=>settings(menu),rule:()=>rules(menu),quit:leave,new:deal,swap:fresh,home})[d.a]());
+  open(`<h2 id="pt" tabindex="-1">選單</h2><p>你有 ${yuan(coin)}。這裡是${net?net.rule.n:LV[level].n}，一張 ${yuan(G.bet)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','say','再念一次剛剛的話')}${btn('a','set','設定')}${btn('a','rule','玩法說明')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','swap','放棄這局，換三位對手')+btn('a','home','先回首頁，這局留著')}</div>`,
+  d=>({x:()=>back('menu'),say:()=>say(lastSay,false),set:()=>settings(menu),rule:()=>rules(menu),quit:()=>giveUp('再開房間或加入',()=>netHome(),()=>back('menu')),new:()=>giveUp('重新發牌',deal,()=>back('menu')),swap:()=>giveUp('換三位對手，重新發牌',fresh,()=>back('menu')),home})[d.a]());
 }
 function settings(ret){
   const g=(k,t,o)=>`<div class="set"><span aria-hidden="true">${t}</span><select id="s-${k}" data-k="${k}" aria-label="${t}">${o.map(([v,l])=>`<option value="${v}"${String(cfg[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`;
@@ -412,7 +422,7 @@ function rules(ret){
   <li>設定選「同牌型才能壓」時，順子只能壓順子，同花只能壓同花。鐵支和同花順可以壓任何牌。</li>
   <li>順子裡，2 到 6 最大，A 到 5 最小。</li>
   <li>Pass 之後，同一輪再輪到你還是可以出。連續三個人 pass，最後出牌的人重新出。</li>
-  <li>算錢：輸的人照剩下的張數付給贏家。每有一張老二乘以 2，剩 10 張以上再乘以 2。最多輸到 0 元，不會欠錢。</li>
+  <li>算錢：輸的人照剩下的張數付給贏家。每有一張老二乘以 2，剩 10 張以上再乘以 2。最多輸到 0 元，不會欠錢。打到一半放棄也算輸，照手上剩下的牌賠錢。</li>
   <li>資金：一開始有 500 元，剩不到 100 元可以補回 500 元。這是遊戲裡的錢，不能儲值，也不能換成真的錢。錢存在這支手機的瀏覽器裡。</li>
   <li>房間：${LV.map(v=>`${v.n}${ruleText(v)}`).join('；')}。</li>
   <li>喊話：點對手，可以選一句話跟他說。</li>
