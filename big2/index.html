@@ -199,32 +199,94 @@ function invite(){const old=NAMES.slice(1),a=Object.keys(POOL).filter(n=>!old.in
 function load(d){if(!d)return;Object.assign(cfg,d.cfg);G=d.G||null;if(d.names)NAMES=d.names;
   if(Number.isFinite(d.coin)){coin=Math.max(0,d.coin);Object.assign(stats,d.stats);level=LV[d.level]?d.level:0;
     if(d.v!==2){coin*=10;stats.max*=10;G=null}}else G=null} // 舊版：錢乘以 10；規則改了，沒打完的那局不留
-let cfg={speed:180,sound:true,only:true,none:'ask',voice:true,prank:true,talk:'hold',mh:0},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
+let cfg={speed:180,sound:true,only:true,none:'ask',voice:true,prank:true,music:'low',out:'',talk:'hold',mh:0},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
 try{load(JSON.parse(localStorage.getItem('big2')||'null'))}catch(e){}
 function save(){try{const o={v:2,cfg,coin,stats,level,names:NAMES,G};if(net){const old=JSON.parse(localStorage.getItem('big2')||'{}');o.names=old.names;o.G=old.G||null}localStorage.setItem('big2',JSON.stringify(o))}catch(e){}}
-// iPhone 靜音鍵會關掉網頁音效；把聲音標成「播放」類型，靜音時也聽得到。舊系統沒有這個設定，就放一段循環的無聲音檔代替
-let ac,hush,rec=null;
+// ---------- 聲音 ----------
+// 兩種放法：web＝Web Audio 直接放；file＝先算成音檔，再用播放器放（iPhone 的靜音鍵不擋播放器）。
+// iPhone 預設用 file。另外一直循環一段無聲音檔，讓 Web Audio（背景音樂）也走播放器那條路。
+let ac,hush,rec=null,pool=[],poolAt=0,sndErr='';
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const outWay=()=>cfg.out||(IOS?'file':'web'),wantSound=()=>cfg.sound||cfg.music!=='off'||!!(net&&cfg.voice);
+function wav(chs,rate){ // 16 位元音檔
+  const n=chs[0].length,c=chs.length,b=new ArrayBuffer(44+n*c*2),v=new DataView(b),w=(o,t)=>[...t].forEach((x,k)=>v.setUint8(o+k,x.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*c*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,c,true);v.setUint32(24,rate,true);v.setUint32(28,rate*c*2,true);v.setUint16(32,c*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*c*2,true);
+  const o=new Int16Array(b,44);for(let i=0;i<n;i++)for(let k=0;k<c;k++)o[i*c+k]=Math.max(-1,Math.min(1,chs[k][i]))*32767;
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+}
+const oops2=e=>{if(e&&e.name!=='AbortError')sndErr=e.name||'未知錯誤'};
 function unlock(){
   if(rec)return;
-  if(!cfg.sound&&!(net&&cfg.voice)){try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}hush?.pause();return}
+  if(!wantSound()){try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}hush?.pause();return}
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   try{
-    if(navigator.audioSession)navigator.audioSession.type='playback';
-    else if(/iPhone|iPad|Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints){
-      if(!hush){const n=4000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,k)=>b[o+k]=c.charCodeAt(0));
-        w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
-        hush=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));hush.loop=true}
-      if(hush.paused)hush.play().catch(()=>{});
+    if(IOS||cfg.out==='file'){
+      if(!hush){const q=wav([new Float32Array(44100)],44100);hush=new Audio(q);hush.loop=true;hush.setAttribute('playsinline','');
+        pool=[0,1,2,3,4].map(()=>{const a=new Audio(q);a.setAttribute('playsinline','');a.play().catch(oops2);return a})} // 第一次點擊時先開通每個播放器
+      if(hush.paused)hush.play().catch(oops2);
     }
-    ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});
-  }catch(e){}
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(oops2);
+  }catch(e){oops2(e)}
 }
 document.addEventListener('click',unlock,true); // 每次點擊都確認聲音是開的，來電或切換 App 後也能恢復
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hush?.pause()});
-function tone(list){if(!cfg.sound)return;try{unlock();list.forEach(([f,at,len])=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush?.pause();else if(hush&&wantSound()&&!rec)hush.play().catch(()=>{});music()});
+function playUrl(u){const a=pool[poolAt++%pool.length];if(a.src.startsWith('blob:')&&a.own)URL.revokeObjectURL(a.src);a.own=true;a.src=u;a.play().catch(oops2)}
+// build(ctx, 輸出, 開始時間) 把聲音接好；sec 是長度
+function emit(build,sec,way=outWay()){
+  try{
+    unlock();
+    if(way==='file'){
+      if(!pool.length){const o=cfg.out;cfg.out='file';unlock();cfg.out=o}
+      const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new O(2,Math.ceil(44100*(sec+.1)),44100);build(c,c.destination,.01);
+      const done=b=>playUrl(wav([b.getChannelData(0),b.getChannelData(1)],44100));c.oncomplete=e=>done(e.renderedBuffer);const p=c.startRendering();p?.catch?.(oops2);
+    }else build(ac,ac.destination,ac.currentTime+.03);
+  }catch(e){oops2(e)}
+}
+function tone(list,force,way){
+  if(!cfg.sound&&!force)return;
+  emit((c,out,T)=>list.forEach(([f,at,len])=>{const o=c.createOscillator(),g=c.createGain(),t=T+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len)}),Math.max(...list.map(x=>x[1]+x[2])),way);
+}
+// ---------- 背景音樂：自己編的八小節循環，每種房間一首 ----------
+// 音是離中央 C 的半音數；bass 每小節一個根音，chord 是和弦，tune 每小節八格，. 是休息
+const SONG=[
+  {bpm:88,bass:[0,-3,-7,-5,0,-3,-7,-5],chord:[[4,7,12],[0,4,9],[0,5,9],[2,7,11]],tune:['7.9.12.9.','4...7.9.','9.12..9.7','2.4.7...','12..9.7.4','.4.7.9.7','5.7.9..7','2...4.2.'],soft:1},
+  {bpm:102,bass:[2,-5,0,-3,2,-5,0,0],chord:[[5,9,12],[5,7,11],[4,7,11],[4,7,12]],tune:['9.5.9.12.','11..7.5.','7.4.7.11.','9...7.4.','5.9.12.14.','12.11..7.','4.7.9.7.','0...4.7.'],soft:1},
+  {bpm:112,bass:[-3,-3,-7,-5,-3,-3,-8,-8],chord:[[0,4,9],[0,4,9],[0,5,9],[-1,2,7]],tune:['9.9.12.9.','4..9.11.','9.5.9.12.','11.7..2.','9.12.16.12.','9..4.9.','8.11.8.4.','8...4...'],soft:0},
+  {bpm:126,bass:[-3,-3,-4,-4,-5,-5,-8,-8],chord:[[0,4,9],[0,4,9],[0,3,8],[-1,2,7]],tune:['9..9.9..','12.9..4..','8..8.8..','12.8..3..','7..7.7..','11.7..2..','8.4.8.11.','8.11.14.8.'],soft:0}];
+const cells=t=>{const o=[];for(const m of t.matchAll(/\d+|\./g))o.push(m[0]);return o};
+const tunes=[];function song(k){ // 先在背後算好整首，再循環播放
+  return tunes[k]=tunes[k]||new Promise((ok,no)=>{
+    const G2=SONG[k],beat=60/G2.bpm,bar=beat*4,len=bar*8,rate=44100,O=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new O(1,Math.ceil((len+1.5)*rate),rate);
+    const hz=n=>261.63*Math.pow(2,n/12),note=(n,at,d,v,type)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=hz(n);g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(v,at+.012);g.gain.exponentialRampToValueAtTime(.0008,at+d);o.connect(g).connect(c.destination);o.start(at);o.stop(at+d+.02)};
+    const nb=c.createBuffer(1,rate*.06|0,rate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=(Math.random()*2-1)*(1-i/nd.length);
+    const tick=(at,v)=>{const s=c.createBufferSource(),g=c.createGain(),q=c.createBiquadFilter();q.type='highpass';q.frequency.value=5000;s.buffer=nb;g.gain.value=v;s.connect(q).connect(g).connect(c.destination);s.start(at)};
+    for(let b=0;b<8;b++){const t=b*bar;
+      for(let q=0;q<4;q++){if(G2.soft?q%2===0:true)note(G2.bass[b]-12+(q===2?7:0),t+q*beat,beat*.9,.3,'triangle');tick(t+(q+.5)*beat,G2.soft?.05:.09)}
+      (G2.soft?[1,3]:[.5,1.5,2.5,3.5]).forEach(q=>G2.chord[b%4].forEach(n=>note(n,t+q*beat,beat*.7,.06,'triangle')));
+      cells(G2.tune[b]).slice(0,8).forEach((x,i)=>x!=='.'&&note(+x+12,t+i*beat/2,beat*1.1,.13,'sine'));
+    }
+    const done=x=>{const d=x.getChannelData(0),n=Math.floor(len*rate),o=new Float32Array(n);let p=.01;for(let i=0;i<n;i++){o[i]=d[i]+(d[n+i]||0);p=Math.max(p,Math.abs(o[i]))}for(let i=0;i<n;i++)o[i]*=.9/p;ok(o)}; // 尾音接回開頭，循環才不會斷
+    c.oncomplete=e=>done(e.renderedBuffer);const p=c.startRendering();p?.catch?.(no);
+  });
+}
+let scene=0,mus=null,duckT=0,duckTo=1;
+const musVol=()=>({low:.07,mid:.16})[cfg.music]||0;
+function music(){ // 該放就放，該停就停
+  const k=scene&&G&&!document.hidden&&!rec&&musVol()?skill(G.bet):-1,file=cfg.out==='file',id=k<0?'':[k,file,file?cfg.music:''].join();
+  if((mus?.id||'')===id){if(mus?.g)mus.g.gain.setTargetAtTime(musVol()*duckTo,ac.currentTime,.12);return}
+  if(mus){try{mus.stop()}catch(e){}mus=null}
+  if(k<0)return;const me=mus={id,stop(){}};
+  song(k).then(d=>{
+    if(mus!==me||!ac)return;
+    if(file){const v=musVol(),a=pool[4]&&pool.length>4?pool.pop():new Audio();a.loop=true;a.src=wav([d.map(x=>x*v)],44100);a.play().catch(oops2);me.stop=()=>{a.pause();a.loop=false;pool.push(a)};return}
+    const b=ac.createBuffer(1,d.length,44100);b.getChannelData(0).set(d);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(ac.destination);s.start();me.g=g;me.stop=()=>{g.gain.setTargetAtTime(0,ac.currentTime,.1);s.stop(ac.currentTime+.5)};g.gain.setTargetAtTime(musVol()*duckTo,ac.currentTime,.4);
+  }).catch(e=>{oops2(e);if(mus===me)mus=null});
+}
+function duck(to,ms){duckTo=to;music();clearTimeout(duckT);duckT=setTimeout(()=>{duckTo=1;music()},ms)} // 念牌和播語音時，音樂變小
 // 籌碼聲：贏是一把一把往上，輸是一枚一枚掉下去
 function chips(win,big){const n=Math.min(16,6+big*3),l=[];for(let i=0;i<n;i++){const t=i*(win?.07:.1)+Math.random()*.03,f=win?1500+i*90:2100-i*95;l.push([f,t,.16],[f*1.51,t+.012,.12])}
   if(win)[523,659,784,1047].forEach((f,i)=>l.push([f,n*.07+i*.11,.35]));else l.push([220,n*.1,.25],[165,n*.1+.2,.45]);tone(l)}
-let lt;function say(t,show=true){lastSay=t;if(show)$('say').textContent=t;$('live').textContent='';clearTimeout(lt);lt=setTimeout(()=>$('live').textContent=t,80)}
+let lt;function say(t,show=true){lastSay=t;duck(.35,700+t.length*cfg.speed);if(show)$('say').textContent=t;$('live').textContent='';clearTimeout(lt);lt=setTimeout(()=>$('live').textContent=t,80)}
 // ---------- 牌局 ----------
 function deal(){if(net)return net.host?netDeal():askNext();
   if(!coin)return refill();if(coin<LV[level].need)return rooms();
@@ -410,11 +472,12 @@ function askSort(gs,c){
 $('sort').onclick=()=>sorter(false);$('menu').onclick=menu;
 // ---------- 面板 ----------
 function open(html,on,late=60){halt();if(rec)rec.cancel();const P=$('panel');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
-function close(){$('panel').hidden=true;$('game').hidden=false;$('game').inert=false}
+function close(){scene=1;$('panel').hidden=true;$('game').hidden=false;$('game').inert=false}
 function back(id){close();draw();setTimeout(()=>$(id).focus(),60);if(net||G.turn)wait(next)}
 const btn=(k,v,t,c='',p)=>`<button data-${k}="${v}" class="${c}"${p===undefined?'':` aria-pressed="${p}"`}>${t}</button>`;
 function fresh(){if(net)return net.host?netDeal(true):askNext();invite();deal()}
 function home(){
+  scene=0;music();
   const going=G&&!G.over;
   open(`<div class="fan" aria-hidden="true">${[51,46,41,0].map((c,i)=>`<span class="${cls(c)}" style="transform:rotate(${i*9-13}deg) translateY(${Math.abs(i-1.5)*6}px)">${cardIn(c)}</span>`).join('')}</div>
   <h1 id="pt" tabindex="-1">簡-大老二</h1><p class="cash">你有 ${yuan(coin)}</p>
@@ -461,20 +524,22 @@ function talk(p){
   });
 }
 // ---------- 丟東西：音效從丟的人移到被丟的人 ----------
-const PAN=[0,.9,0,-.9],prank=(a,b,k,after)=>({low:true,ms:[1900,2200,900,900][k],after,go(){fx(k,PAN[a],PAN[b]);throwIt(a,b,k)}});
-function fx(k,p0,p1){
-  if(!cfg.sound)return;try{
-    unlock();const T=ac.currentTime+.03,pan=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();pan.connect(ac.destination);
+const PAN=[0,.9,0,-.9],prank=(a,b,k,after)=>({low:true,ms:[2300,2650,1050,1050][k],after,go(){fx(k,PAN[a],PAN[b]);throwIt(a,b,k)}});
+function fx(k,p0,p1,force,way){
+  if(!cfg.sound&&!force)return;
+  duck(.2,[2300,2600,1100,1100][k]);
+  emit((c,out,T)=>{
+    const pan=c.createStereoPanner?c.createStereoPanner():c.createGain(),lim=c.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=8;pan.connect(lim).connect(out);
     const move=(a,b)=>{if(pan.pan){pan.pan.setValueAtTime(p0,T+a);pan.pan.linearRampToValueAtTime(p1,T+b)}};
-    const noise=(at,len,type,f0,f1,vol)=>{const n=Math.ceil(ac.sampleRate*len),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
-      const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;q.type=type;q.frequency.setValueAtTime(f0,T+at);q.frequency.exponentialRampToValueAtTime(f1,T+at+len);g.gain.setValueAtTime(vol,T+at);g.gain.exponentialRampToValueAtTime(.001,T+at+len);s.connect(q).connect(g).connect(pan);s.start(T+at)};
-    const beep=(at,len,f0,f1,vol)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f0,T+at);o.frequency.exponentialRampToValueAtTime(f1,T+at+len);g.gain.setValueAtTime(vol,T+at);g.gain.exponentialRampToValueAtTime(.001,T+at+len);o.connect(g).connect(pan);o.start(T+at);o.stop(T+at+len)};
-    const boom=at=>{noise(at,1,'lowpass',1400,60,.7);beep(at,.7,130,35,.6)};
-    if(k===0){move(0,.7);noise(0,.8,'highpass',4500,7000,.22);boom(.8)}
-    else if(k===1){move(.15,.7);beep(0,.06,2600,1900,.25);noise(.15,.4,'bandpass',500,1600,.2);[.6,.78,.9].forEach(t=>beep(t,.05,420,300,.4));boom(1.15)}
-    else if(k===2){move(0,.35);noise(0,.35,'bandpass',500,2200,.3);noise(.36,.2,'lowpass',2600,300,.7);beep(.36,.12,300,90,.35)}
-    else{move(0,.05);[0,.2,.4].forEach(t=>{noise(t,.16,'lowpass',5000,300,.6);beep(t,.1,220,60,.4)})}
-  }catch(e){}
+    const noise=(at,len,type,f0,f1,vol)=>{const n=Math.ceil(c.sampleRate*len),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+      const s=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();s.buffer=b;q.type=type;q.frequency.setValueAtTime(f0,T+at);q.frequency.exponentialRampToValueAtTime(f1,T+at+len);g.gain.setValueAtTime(vol,T+at);g.gain.exponentialRampToValueAtTime(.001,T+at+len);s.connect(q).connect(g).connect(pan);s.start(T+at)};
+    const beep=(at,len,f0,f1,vol)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f0,T+at);o.frequency.exponentialRampToValueAtTime(f1,T+at+len);g.gain.setValueAtTime(vol,T+at);g.gain.exponentialRampToValueAtTime(.001,T+at+len);o.connect(g).connect(pan);o.start(T+at);o.stop(T+at+len)};
+    const boom=at=>{noise(at,.25,'lowpass',7000,700,1.4);noise(at,1.2,'lowpass',1800,120,1.6);noise(at+.05,.8,'bandpass',500,180,1.2);beep(at,.8,170,38,1)}; // 中頻要夠，手機喇叭才聽得到
+    if(k===0){move(0,.7);noise(0,.8,'highpass',4500,7000,.35);boom(.8)}
+    else if(k===1){move(.15,.7);beep(0,.06,2600,1900,.4);noise(.15,.4,'bandpass',500,1600,.4);[.6,.78,.9].forEach(t=>beep(t,.05,520,380,.6));boom(1.15)}
+    else if(k===2){move(0,.35);noise(0,.35,'bandpass',500,2200,.6);noise(.36,.22,'lowpass',3200,350,1.3);beep(.36,.12,380,110,.6)}
+    else{move(0,.05);[0,.2,.4].forEach(t=>{noise(t,.17,'lowpass',6000,400,1.3);beep(t,.1,260,70,.8)})}
+  },[2.1,2.4,.7,.7][k],way);
 }
 const ART=['<circle cx="46" cy="60" r="34" fill="#17130f"/><path d="M28 46q6-12 18-14" stroke="#fff8" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M68 34q8-16 22-14" stroke="#c99a5b" stroke-width="6" fill="none"/><circle cx="90" cy="19" r="8" fill="#ffb02e"/>','<rect x="38" y="8" width="22" height="18" rx="4" fill="#8f8a80"/><path d="M60 12h20l6 34" stroke="#8f8a80" stroke-width="7" fill="none"/><ellipse cx="49" cy="60" rx="29" ry="36" fill="#43602f"/><path d="M22 50h54M22 70h54M40 26v68M58 26v68" stroke="#2b401d" stroke-width="4"/>','<path d="M50 6c22 0 36 32 36 54a36 34 0 0 1-72 0C14 38 28 6 50 6z" fill="#fdf3e2"/><path d="M30 34q6-14 16-18" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>','<path d="M20 40h40q24 0 24 10t-24 10H20z" fill="#d6a23a"/><path d="M20 40h12v20H20z" fill="#8f6a1e"/>'],
   BOOM='<path d="M50 2l11 24 25-13-9 27 22 12-25 9 8 27-24-12-13 23-9-25-27 9 13-25L1 47l25-8-9-27 24 14z" fill="#ff9d1f"/><path d="M50 24l7 15 16-7-6 17 14 7-16 6 5 16-15-7-7 14-6-15-16 5 8-15-14-7 15-5-5-16 15 8z" fill="#ffe98a"/>',SPLAT='<path d="M50 8c14 2 12 14 24 14s18 14 10 24 10 20-2 28-16 0-22 12-20 6-24-4-20 2-26-10 4-16 0-28S24 26 30 16 40 6 50 8z" fill="#fffdf6"/><circle cx="50" cy="48" r="16" fill="#ffc021"/>';
@@ -500,7 +565,7 @@ const askMic=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:tr
 // 開始錄音；回傳的 stop() 結束並送出，cancel() 放棄
 function record10(el,done){
   let stream=null,cx=null,node=null,over=false,parts=[],n=0,peak=0,t0=0,cap=0,warn=0;
-  const clean2=()=>{over=true;clearTimeout(cap);clearTimeout(warn);try{node&&(node.onaudioprocess=null,node.disconnect())}catch(e){}stream?.getTracks().forEach(t=>t.stop());cx?.close().catch(()=>{});rec=null;el.classList.remove('rec');kind(cfg.sound||cfg.voice?'playback':'auto')};
+  const clean2=()=>{over=true;clearTimeout(cap);clearTimeout(warn);try{node&&(node.onaudioprocess=null,node.disconnect())}catch(e){}stream?.getTracks().forEach(t=>t.stop());cx?.close().catch(()=>{});rec=null;el.classList.remove('rec');kind(wantSound()?'playback':'auto');unlock();music()};
   rec={cancel:clean2,stop(){
     if(over)return;const sec=t0?(Date.now()-t0)/1000:0,rate=cx?.sampleRate||48000;clean2();
     if(sec<.6)return done(null,cfg.talk==='tap'?'太短了，聽到嘟聲再講':'太短了，請按住，聽到嘟聲再講');
@@ -509,7 +574,7 @@ function record10(el,done){
     const q=rate/RATE,m=Math.min(RATE*MAXSEC,Math.floor(n/q)),out=new Uint8Array(m),g=Math.min(6,.9/peak);
     for(let i=0;i<m;i++){let a=0,k=0;for(let j=Math.floor(i*q);j<(i+1)*q&&j<n;j++){a+=all[j];k++}out[i]=pack(a/(k||1)*g)}
     tone([[660,0,.12]]);done(out)}};
-  $('live').textContent='';clearTimeout(lt);el.classList.add('rec');kind('play-and-record');
+  $('live').textContent='';clearTimeout(lt);el.classList.add('rec');music();kind('play-and-record');
   askMic().then(st=>{
     stream=st;if(over)return st.getTracks().forEach(t=>t.stop());micOK=true;
     cx=new(window.AudioContext||window.webkitAudioContext)();cx.resume().catch(()=>{});const src=cx.createMediaStreamSource(st);node=cx.createScriptProcessor(4096,1,1);
@@ -531,7 +596,10 @@ function bindMic(el,ready,done){
     if(Date.now()-ended>700&&(!ready||ready()))say('請按住再講：'+micHow(),false)});
 }
 function play(bytes){
-  try{unlock();if(!ac)return 0;const b=ac.createBuffer(1,bytes.length,RATE),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=unpack(bytes[i]);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();return b.duration}catch(e){return 0}
+  const d=new Float32Array(bytes.length);for(let i=0;i<d.length;i++)d[i]=unpack(bytes[i]);const sec=d.length/RATE;
+  try{unlock();duck(.1,sec*1000+300);
+    if(outWay()==='file'&&pool.length){const x=new Float32Array(d.length*2);for(let i=0;i<d.length;i++){x[i*2]=d[i];x[i*2+1]=(d[i]+(d[i+1]??d[i]))/2}playUrl(wav([x],RATE*2));return sec}
+    const b=ac.createBuffer(1,d.length,RATE);b.getChannelData(0).set(d);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();return sec}catch(e){oops2(e);return 0}
 }
 bindMic($('mic'),()=>{if(micOK)return true;micSetup(()=>back('mic'));return false},(bytes,err,denied)=>{
   if(denied)return micSetup(()=>back('mic'),err);if(err)return say(err,false);
@@ -567,11 +635,23 @@ function menu(){
   open(`<h2 id="pt" tabindex="-1">選單</h2><p>你有 ${yuan(coin)}。這裡是${net?net.rule.n:LV[level].n}，一張 ${yuan(G.bet)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','say','再念一次剛剛的話')}${btn('a','ask','邀請朋友')}${net?btn('a','mic','麥克風和試錄'):''}${btn('a','set','設定')}${btn('a','rule','玩法說明')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','swap','放棄這局，換三位對手')+btn('a','home','先回首頁，這局留著')}</div>`,
   d=>({x:()=>back('menu'),ask:inviteNow,mic:()=>micSetup(()=>back('menu')),say:()=>say(lastSay,false),set:()=>settings(menu),rule:()=>rules(menu),quit:()=>giveUp('再開房間或加入',()=>netHome(),()=>back('menu')),new:()=>giveUp('重新發牌',deal,()=>back('menu')),swap:()=>giveUp('換三位對手，重新發牌',fresh,()=>back('menu')),home})[d.a]());
 }
+function soundTest(ret){ // 兩種放法各放一段，聽得到哪一種就用哪一種
+  const run=()=>{setTimeout(()=>tone([[1047,0,.5],[1319,.5,.5],[1568,1,.6]],true,'file'),2600);setTimeout(()=>fx(0,0,0,true,'web'),5200)};
+  const end=t=>{save();music();open(`<h2 id="pt" tabindex="-1">${t}</h2><div class="col">${btn('a','x','回到設定','main')}${btn('a','again','再測一次')}</div>`,d=>d.a==='x'?settings(ret):soundTest(ret))};
+  open(`<h2 id="pt" tabindex="-1">先放三聲叮，再放一聲爆炸</h2><p>聽完選你聽到的。</p><div class="col">${btn('r','both','兩種都有聽到','main')}${btn('r','file','只聽到叮')}${btn('r','web','只聽到爆炸')}${btn('r','none','都沒聽到')}${btn('a','again','再放一次')}</div>`,d=>{
+    if(d.a)return run();
+    if(d.r==='both'){cfg.out='';return end('很好，聲音都正常')}
+    if(d.r==='file'){cfg.out='file';unlock();return end('知道了，以後都用叮的那種方式放聲音')}
+    if(d.r==='web'){cfg.out='web';return end('知道了，以後都用爆炸的那種方式放聲音')}
+    const st={running:'運作中',suspended:'被暫停',interrupted:'被打斷',closed:'已關閉'};
+    end(`請把這段告訴我：${IOS?'iPhone':'其他裝置'}，播放器${hush?(hush.paused?'停住':'運作中'):'沒有啟動'}，網頁音效${st[ac?.state]||'沒有啟動'}，聲音類型 ${navigator.audioSession?.type||'不支援'}，錯誤 ${sndErr||'沒有'}。也請確認手機音量有開大`)});
+  sndErr='';cfg.sound=true;save();unlock();run();
+}
 function settings(ret){
   const g=(k,t,o)=>`<div class="set"><span aria-hidden="true">${t}</span><select id="s-${k}" data-k="${k}" aria-label="${t}">${o.map(([v,l])=>`<option value="${v}"${String(cfg[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`;
-  open(`<h2 id="pt" tabindex="-1">設定</h2>${g('none','沒有牌能出的時候',[['ask','跳到 pass，我自己按'],['auto','自動幫我 pass']])}${g('only','輪到你時',[['true','只念能出的牌'],['false','念全部的牌']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${g('voice','朋友的語音',[['true','播放'],['false','不播放']])}${g('talk','說話的方式',[['hold','按住說話，放開送出'],['tap','點一下開始，再點一下送出']])}${g('prank','朋友丟東西的音效',[['true','開'],['false','關，只念文字']])}${btn('a','x','完成','main')}`,
-  ()=>ret());
-  $('panel').querySelectorAll('select').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;cfg[k]=['sound','only','voice','prank'].includes(k)?v==='true':k==='none'||k==='talk'?v:+v;save();if(k==='sound'){unlock();tone([[660,0,.15],[880,.17,.25]])}});
+  open(`<h2 id="pt" tabindex="-1">設定</h2>${g('none','沒有牌能出的時候',[['ask','跳到 pass，我自己按'],['auto','自動幫我 pass']])}${g('only','輪到你時',[['true','只念能出的牌'],['false','念全部的牌']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${g('music','背景音樂',[['off','關'],['low','小聲'],['mid','中等']])}${g('voice','朋友的語音',[['true','播放'],['false','不播放']])}${g('talk','說話的方式',[['hold','按住說話，放開送出'],['tap','點一下開始，再點一下送出']])}${g('prank','朋友丟東西的音效',[['true','開'],['false','關，只念文字']])}<div class="col">${btn('a','test','測試音效')}</div>${btn('a','x','完成','main')}`,
+  d=>d.a==='test'?soundTest(ret):ret());
+  $('panel').querySelectorAll('select').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;cfg[k]=['sound','only','voice','prank'].includes(k)?v==='true':['none','talk','music'].includes(k)?v:+v;save();if(k==='music'){unlock();music()}if(k==='sound'){unlock();tone([[660,0,.15],[880,.17,.25]])}});
 }
 function rules(ret){
   open(`<h2 id="pt" tabindex="-1">玩法說明</h2><ul>
@@ -587,6 +667,7 @@ function rules(ret){
   <li>房間：${LV.map(v=>`${v.n}${ruleText(v)}`).join('；')}。</li>
   <li>喊話：點對手，可以選一句話跟他說，也可以丟炸彈、手榴彈、雞蛋或開槍嚇他，10 秒一次，不扣錢。</li>
   <li>語音：跟朋友連線時，牌桌上有「按住說話」。${micHow()}。最多 ${MAXSEC} 秒，同房間的人都聽得到。第一次要先開啟麥克風。</li>
+  <li>聲音：背景音樂可以在設定裡調大小或關掉。沒有聲音時，到設定按「測試音效」。</li>
   <li>旁白操作：左右滑，一組牌算一格，例如「順子 2 到 6」。停在那一組上下滑，會一張一張念。念到整組時點兩下選整組，念到某一張時點兩下只選那一張。檯面的牌也可以上下滑。</li>
   <li>輪到你時，只會念到現在能出的牌。想聽全部，可以按整理手牌，或到設定改。</li>
   <li>提示：按提示會列出能出的牌，不用拆的在前面，要拆的會說拆掉哪一組。選了以後再按出牌。</li>
