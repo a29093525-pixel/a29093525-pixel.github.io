@@ -108,7 +108,7 @@ main{min-height:calc(100vh - 70px)}
 <section id="set" hidden><div class="in"><h1 id="setT" tabindex="-1">設定</h1>
 <h2>播放</h2>
 <label class="chk"><input type="checkbox" id="snip" checked>移動後自動播放</label>
-<p class="sub">版本 7</p>
+<p class="sub">版本 8</p>
 </div></section>
 </main>
 <div id="bar"><div id="msg" hidden aria-hidden="true"><div></div></div>
@@ -178,11 +178,14 @@ const label=()=>$('play').textContent=player?(player.kind==='main'?'暫停':'停
 // Wait for the spoken time to finish, then play on from the handle.
 const follow=(w,wait)=>{clearTimeout(snipT);if($('snip').checked)snipT=setTimeout(()=>listen(w,true,true),wait)};
 // From the start handle up to the end handle, or from the end handle on. Playing that began at a handle never moves one.
-const listen=(w,auto,fixed)=>{const from=w==='B'&&B<dur()?B:A,to=from===A?B:dur();return start(slice(segs,at(from),at(to)),'main',from,to,auto,!fixed)};
+const listen=(w,auto,fixed)=>{const from=w==='B'&&B<dur()?B:A,to=together()||from!==A?dur():B;if(from>=dur()){stop();if(!auto)say('後面沒有聲音了');return}return start(slice(segs,at(from),at(to)),'main',from,to,auto,!fixed)};
 
 /* view */
 const N={A:'起點',B:'終點'}, val=w=>w==='A'?A:B;
-const put=(w,t)=>{if(w==='A')A=Math.max(0,Math.min(B-1,Math.round(t)));else B=Math.max(A+1,Math.min(dur(),Math.round(t)))};
+// After a delete both handles rest on the join. While they are together, pushing one past the other carries it along.
+const together=()=>B-A<10;
+const put=(w,t,carry=together())=>{t=Math.max(0,Math.min(dur(),Math.round(t)));
+  if(w==='A'){A=carry?t:Math.min(B,t);if(B<A)B=A}else{B=carry?t:Math.max(A,t);if(A>B)A=B}};
 const reset=()=>{A=0;B=dur();last='A'};
 let keepT=0;
 const keep=()=>{const m=[A,B],f=cur;if(!f||JSON.stringify(m)===JSON.stringify(f.mark))return;f.mark=m;clearTimeout(keepT);keepT=setTimeout(()=>saveMeta(f),250)};
@@ -254,7 +257,7 @@ async function open(f,lead=''){
     b=await new Promise((ok,no)=>{const p=oc.decodeAudioData(data,ok,no);p?.catch?.(no)});
   }catch{if(my===opening)say('這個檔案打不開。可能是格式不支援，或有版權保護。');return}
   if(my!==opening)return;
-  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}reset();f.marks??=[];if(f.mark){const [a,b2]=f.mark;B=Math.max(1,Math.min(dur(),b2));A=Math.max(0,Math.min(B-1,a));}
+  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}reset();f.marks??=[];if(f.mark){const [a,b2]=f.mark;B=Math.max(0,Math.min(dur(),b2));A=Math.max(0,Math.min(B,a));}
   peaks=new Float32Array(Math.ceil(b.length/512));let top=0;const ch=b.getChannelData(0),c2=b.numberOfChannels>1?b.getChannelData(1):ch;
   for(let i=0;i<b.length;i+=2){const v=Math.max(Math.abs(ch[i]),Math.abs(c2[i])),j=i>>9;if(v>peaks[j])peaks[j]=v;if(v>top)top=v}
   const mute=top<.0005;if(top)for(let i=0;i<peaks.length;i++)peaks[i]/=top;
@@ -279,12 +282,12 @@ for(const w of ['A','B']){const r=$('pos'+w);
   r.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   r.addEventListener('mousedown',e=>{e.preventDefault();r.focus()});
   r.addEventListener('pointerdown',e=>{const was=!!player;stop();
-    drag={w,x:e.clientX,p:val(w),moved:false,was,t:performance.now()};try{r.setPointerCapture(e.pointerId)}catch{}});
+    drag={w,x:e.clientX,p:val(w),moved:false,was,carry:together(),t:performance.now()};try{r.setPointerCapture(e.pointerId)}catch{}});
   r.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(!drag.moved&&Math.abs(d)<8)return;
-    drag.moved=true;drag.t=performance.now();last=w;const f=d/$('cv').clientWidth;put(w,snap(drag.p+f*dur()));draw();tell()});
-  const drop=e=>{if(!drag)return;const {moved:m,was}=drag;drag=null;hush();touched=performance.now();if(e.type==='pointerup')wake();
+    drag.moved=true;drag.t=performance.now();last=w;const f=d/$('cv').clientWidth;put(w,snap(drag.p+f*dur()),drag.carry);draw();tell()});
+  const drop=e=>{if(!drag)return;const {moved:m,was,carry}=drag;drag=null;hush();touched=performance.now();if(e.type==='pointerup')wake();
     if(!m){if(e.type==='pointerup')tap(w,was);return}
-    show();say(fmt(val(w)));follow(w,1300)};
+    show();say(fmt(val(w))+(!carry&&A===B?'，碰到'+N[w==='A'?'B':'A']+'了':''));follow(w,1300)};
   r.addEventListener('pointerup',drop);r.addEventListener('pointercancel',drop);r.addEventListener('lostpointercapture',drop);
   // VoiceOver may activate with a bare click; ignore the one that follows a handled touch.
   r.addEventListener('click',()=>{if(performance.now()-touched>600){touched=performance.now();tap(w)}});
@@ -295,7 +298,7 @@ $('step').onchange=()=>{pref('sc-step',step());steps();if(cur){show();info()}};
 $('snip').onchange=()=>pref('sc-snip',$('snip').checked?1:0);
 
 // The handle that pausing moves: the first one still at its end, or none once both have been placed.
-const active=()=>A===0?'A':B===dur()?'B':null;
+const active=()=>together()?'B':A===0?'A':B===dur()?'B':null;
 // Back and forward buttons move the handle used last; put() keeps the start before the end and both inside the recording.
 function nudge(dir){
   const w=last;stop();const was=val(w);put(w,was+dir*step());show();
@@ -321,8 +324,10 @@ $('cut').onclick=()=>{if(!editable())return;
   if(B-A<10){say('起點和終點靠在一起，沒有選到東西');return}
   stop();const next=[...slice(segs,0,at(A)),...slice(segs,at(B),count(segs))];
   if(count(next)<ms(1)){say('全部都選到了，不能整個刪除');return}
-  const join=at(A);cur.marks.push([A,B]);cur.hist.push(segs);segs=cur.segs=next;saveMeta(cur);reset();info();show();say('已刪除');
-  snipT=setTimeout(()=>{if(!player)start(slice(segs,Math.max(0,join-ms(2000)),join+ms(2000)),'preview')},1200)};
+  const join=at(A),t=A;cur.marks.push([A,B]);cur.hist.push(segs);segs=cur.segs=next;saveMeta(cur);A=B=Math.min(t,dur());last='B';info();show();
+  // Moving focus makes VoiceOver read the handle and its time, so the message leaves those out.
+  $('posA').focus();say('已刪除');
+  snipT=setTimeout(()=>{if(!player)start(slice(segs,Math.max(0,join-ms(2000)),join+ms(2000)),'preview')},2200)};
 $('undo').onclick=()=>{if(!editable())return;if(!cur.hist.length){say('沒有可以復原的');return}
   stop();segs=cur.segs=cur.hist.pop();saveMeta(cur);reset();const m=cur.marks.pop();if(m)[A,B]=m;info();show();say('已復原')};
 const panel=on=>{$('opts').hidden=!on;$('keepIt').setAttribute('aria-expanded',on)};
