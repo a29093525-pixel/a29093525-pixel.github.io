@@ -8,6 +8,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1b1b);--ink:light-dark(#102424,#f1f6f4);--sub:light-dark(#456060,#a9c1bd);--line:light-dark(#64807c,#7d9d99);--btn:light-dark(#e3eeeb,#1b3534);--deep:#0b3b3c;--hot:#ff6a4d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html.editing{overscroll-behavior-y:none}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
@@ -106,10 +107,9 @@ main{min-height:calc(100vh - 70px)}
 <h2>移動</h2>
 <label for="step">一指上下撥，每次移動</label>
 <select id="step"><option value="10000">10 秒</option><option value="1000">1 秒</option><option value="100">0.1 秒</option><option value="10">0.01 秒</option><option value="1">0.001 秒，1 毫秒</option></select>
-<h2>邊移邊聽</h2>
-<label class="chk"><input type="checkbox" id="snip" checked>移動後自動播一小段</label>
-<label for="snipLen">一小段的長度</label>
-<select id="snipLen"><option value="200">0.2 秒</option><option value="500">0.5 秒</option><option value="1000">1 秒</option></select>
+<h2>播放</h2>
+<label class="chk"><input type="checkbox" id="snip" checked>移動後自動播放</label>
+<p class="sub">版本 5</p>
 </div></section>
 </main>
 <div id="bar"><div id="msg" hidden aria-hidden="true"><div></div></div>
@@ -122,7 +122,7 @@ main{min-height:calc(100vh - 70px)}
 {
 const $=i=>document.getElementById(i), SR=44100, ms=x=>Math.round(x*SR/1000);
 // Positions are whole milliseconds. An edit is a list of [from,to] sample ranges of the untouched original.
-let files=[], cur=null, buf=null, peaks=null, segs=[], A=0, B=0, lockA=false, lockB=false, last='A', near=null, player=null, ctx=null, drag=null, touched=0, snipT=0, msgT=0, out=null, busy=false, opening=0;
+let files=[], cur=null, buf=null, peaks=null, segs=[], A=0, B=0, lockA=false, lockB=false, last='A', near=null, player=null, drag=null, touched=0, snipT=0, msgT=0, out=null, busy=false, opening=0;
 
 const say=t=>{clearTimeout(msgT);$('live').textContent='';setTimeout(()=>$('live').textContent=t,120);
   $('msg').firstChild.textContent=t;$('msg').hidden=false;msgT=setTimeout(()=>$('msg').hidden=true,6000)};
@@ -137,49 +137,57 @@ const at=t=>t>=dur()?count(segs):ms(t);
 /* storage */
 const db=new Promise(r=>{try{const q=indexedDB.open('soundcut',1);q.onupgradeneeded=()=>{q.result.createObjectStore('meta',{keyPath:'id'});q.result.createObjectStore('data')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
 const tx=async(store,mode,f)=>{const d=await db;if(!d)return;return new Promise((ok,no)=>{const t=d.transaction(store,mode),q=f(t.objectStore(store));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
-const saveMeta=f=>{const {id,name,segs,hist,saved,data}=f;return tx('meta','readwrite',s=>s.put({id,name,segs,hist,saved,data})).catch(()=>{})};
+const saveMeta=f=>{const {id,name,segs,hist,saved,data,marks,mark}=f;return tx('meta','readwrite',s=>s.put({id,name,segs,hist,saved,data,marks,mark})).catch(()=>{})};
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 
 /* sound */
-// iOS mutes Web Audio in silent mode unless the page counts as media playback. The audio session type asks for that,
-// and a silent looping <audio> element forces it where that type is missing or ignored.
-const hum=new Audio();hum.loop=true;let humT=0;
-{const n=16000,v=new DataView(new ArrayBuffer(44+n));[...'RIFF'].forEach((c,i)=>v.setUint8(i,c.charCodeAt()));[...'WAVEfmt '].forEach((c,i)=>v.setUint8(8+i,c.charCodeAt()));[...'data'].forEach((c,i)=>v.setUint8(36+i,c.charCodeAt()));
-  v.setUint32(4,36+n,true);v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);v.setUint32(40,n,true);
-  hum.src=URL.createObjectURL(new Blob([v],{type:'audio/wav'}))}
-const quiet=()=>{clearTimeout(humT);humT=setTimeout(()=>{if(!player)hum.pause()},1500)};
-// Call from a press: iOS lets sound begin only then.
-const wake=()=>{clearTimeout(humT);try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-  hum.play().catch(()=>{});if(!ctx)ctx=new (self.AudioContext||self.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{})};
-const runs=async limit=>{const c=ctx,t=c.currentTime,end=performance.now()+limit;while(performance.now()<end){if(c.state==='running'&&c.currentTime>t)return true;await new Promise(r=>setTimeout(r,20))}return false};
-let turn=0;
-async function start(list,kind,from,to=dur()){
-  stop();if(!list.length)return;const my=++turn;
-  if(kind==='snip'&&!ctx)return; // nothing pressed yet, so sound is not allowed
-  wake();let ok=await runs(700);if(my!==turn)return;
-  if(!ok){try{ctx.close().catch(()=>{})}catch{}ctx=null;wake();ok=await runs(1200);if(my!==turn)return}
-  if(!ok){quiet();if(kind!=='snip')say('聲音沒有打開，請再按一次播放');return}
-  play(list,kind,from,to);
+// Playback goes through one <audio> element fed with WAV pieces. Unlike Web Audio on iPhone, it is heard in silent mode.
+const el=new Audio(), PIECE=120*SR;
+let turn=0, url='', unlocked=false;
+function wav(list,from,len){ // 16-bit WAV of len samples starting at from, counted within list
+  const n=Math.min(2,buf.numberOfChannels),ch=[...Array(n)].map((_,i)=>buf.getChannelData(i)),d=new Int16Array(22+len*n),h=new DataView(d.buffer),str=(p,t)=>{for(let i=0;i<t.length;i++)h.setUint8(p+i,t.charCodeAt(i))},u4=(p,v)=>h.setUint32(p,v,true),u2=(p,v)=>h.setUint16(p,v,true);
+  str(0,'RIFF');u4(4,36+len*n*2);str(8,'WAVEfmt ');u4(16,16);u2(20,1);u2(22,n);u4(24,SR);u4(28,SR*n*2);u2(32,n*2);u2(34,16);str(36,'data');u4(40,len*n*2);
+  let o=22;for(const [a,b] of slice(list,from,from+len)){const f=Math.min(132,(b-a)>>1);
+    for(let i=a;i<b;i++){const e=Math.min(i-a,b-1-i),g=e<f?e/f*32767:32767;for(let c=0;c<n;c++){const v=ch[c][i]*g;d[o++]=v>32767?32767:v<-32767?-32767:v}}}
+  return new Blob([d.buffer],{type:'audio/wav'});
 }
-function play(list,kind,from,to){
-  const t0=ctx.currentTime+.06;let t=t0;const nodes=[];
-  for(const [a,b] of list){const d=(b-a)/SR,n=ctx.createBufferSource(),g=ctx.createGain(),f=Math.min(.003,d/2);n.buffer=buf;n.connect(g).connect(ctx.destination);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+f);g.gain.setValueAtTime(1,t+d-f);g.gain.linearRampToValueAtTime(0,t+d);
-    n.start(t,a/SR,d);nodes.push(n);t+=d}
-  const p=player={nodes,kind,from,to,t0};nodes.at(-1).onended=()=>{if(player===p){player=null;if(kind==='main')say(p.to<dur()?'播到終點了':'播完了');label();draw();quiet()}};
-  label();if(kind==='main')requestAnimationFrame(tick);
+const load=b=>{const old=url;url=URL.createObjectURL(b);el.src=url;if(old)URL.revokeObjectURL(old)};
+// iPhone lets this element play later, from a timer, once it has played during a press.
+const wake=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  if(unlocked)return;const n=new Int16Array(22+4410),h=new DataView(n.buffer);[[0,0x46464952],[4,36+8820],[8,0x45564157],[12,0x20746d66],[16,16],[20,0x10001],[24,SR],[28,SR*2],[32,0x100002],[36,0x61746164],[40,8820]].forEach(([p,v])=>h.setUint32(p,v,true));
+  load(new Blob([n.buffer],{type:'audio/wav'}));el.play().then(()=>unlocked=true).catch(()=>{})};
+addEventListener('click',e=>{if(e.target.id!=='play')wake()},true);
+async function start(list,kind,from,to=dur(),auto=false){
+  stop();const total=count(list);if(!total)return;const my=++turn;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  const p={kind,from,to,base:0};
+  const piece=async base=>{p.base=base;load(wav(list,base,Math.min(PIECE,total-base)));await el.play()};
+  p.next=()=>{const b=p.base+PIECE;if(b>=total)return false;piece(b).catch(fail);return true};
+  const fail=e=>{if(my!==turn)return;player=null;turn++;label();draw();if(!auto)say('聲音沒有打開，請再按一次播放。原因：'+(e?.name||'不明'))};
+  try{await piece(0)}catch(e){return fail(e)}
+  if(my!==turn)return;
+  unlocked=true;player=p;label();if(kind==='main')requestAnimationFrame(tick);
+  setTimeout(()=>{if(my===turn&&player===p&&!p.base&&el.currentTime===0)fail({name:'播放沒有前進'})},2500);
 }
-const here=()=>player?.kind==='main'?Math.max(player.from,Math.min(player.to,Math.round(player.from+(ctx.currentTime-player.t0-(ctx.outputLatency||0))*1000))):null;
-function stop(){clearTimeout(snipT);turn++;quiet();if(!player)return;const p=player;player=null;for(const n of p.nodes)try{n.stop()}catch{}label();draw()}
+el.onended=()=>{const p=player;if(!p||p.next())return;player=null;turn++;if(p.kind==='main')say(p.to<dur()?'播到終點了':'播完了');label();draw()};
+// Paused from outside the page, such as a call or the lock screen: treat it as the pause button.
+el.onpause=()=>{if(player&&el.paused&&!el.ended)press()};
+const here=()=>player?.kind==='main'?Math.max(player.from,Math.min(player.to,Math.round(player.from+player.base*1000/SR+el.currentTime*1000))):null;
+function stop(){clearTimeout(snipT);turn++;const was=player;player=null;if(unlocked||was)el.pause();if(was){label();draw()}}
 const tick=()=>{if(player?.kind!=='main')return;draw();requestAnimationFrame(tick)};
-const label=()=>$('play').textContent=player&&player.kind!=='snip'?(player.kind==='main'?'暫停':'停止試聽'):'播放';
-const snippet=t=>{clearTimeout(snipT);if(!$('snip').checked)return;snipT=setTimeout(()=>{if(!player||player.kind==='snip')start(slice(segs,at(t),at(t)+ms(+$('snipLen').value)),'snip')},650)};
+const label=()=>$('play').textContent=player?(player.kind==='main'?'暫停':'停止試聽'):'播放';
+// Wait for the spoken time to finish, then play on from the handle.
+const follow=(w,wait)=>{clearTimeout(snipT);if($('snip').checked)snipT=setTimeout(()=>listen(w,true),wait)};
+const listen=(w,auto)=>{const from=w==='B'&&B<dur()?B:A,to=w==='B'?dur():B;return start(slice(segs,at(from),at(to)),'main',from,to,auto)};
 
 /* view */
 const N={A:'起點',B:'終點'}, val=w=>w==='A'?A:B, locked=w=>w==='A'?lockA:lockB;
 const put=(w,t)=>{if(w==='A')A=Math.max(0,Math.min(B-1,Math.round(t)));else B=Math.max(A+1,Math.min(dur(),Math.round(t)))};
 const reset=()=>{A=0;B=dur();lockA=lockB=false;last='A';near=null};
+let keepT=0;
+const keep=()=>{const m=[A,B,lockA,lockB],f=cur;if(!f||JSON.stringify(m)===JSON.stringify(f.mark))return;f.mark=m;clearTimeout(keepT);keepT=setTimeout(()=>saveMeta(f),250)};
 function show(){
+  keep();
   for(const w of ['A','B']){const r=$('pos'+w),s=step(),v=val(w),row=$('row'+w);
     // The range snaps to min+n*step, so min is shifted to keep the exact position on the grid.
     r.min=v%s-s;r.max=dur()+s;r.step=s;r.value=v;r.last=+r.value;
@@ -211,7 +219,7 @@ function draw(){
 
 const dirty=f=>JSON.stringify(f.segs)!==JSON.stringify(f.saved);
 function go(t){ // home, edit or set
-  stop();panel(false);
+  stop();panel(false);document.documentElement.classList.toggle('editing',t==='edit');pref('sc-open',t==='edit'&&cur?cur.id:'');
   const v={home:t==='home',edit:t==='edit'&&!!cur,empty:t==='edit'&&!cur,set:t==='set'};for(const k in v)$(k).hidden=!v[k];
   for(const [b,k] of [['tHome','home'],['tEdit','edit'],['tSet','set']])if(k===t)$(b).setAttribute('aria-current','page');else $(b).removeAttribute('aria-current');
   if(v.home)render();if(v.edit){info();show()}scrollTo(0,0);$(v.home?'homeT':v.edit?'name':v.empty?'emptyT':'setT').focus()}
@@ -224,13 +232,13 @@ function render(){
     o.textContent=f.name+(dirty(f)?'，有還沒儲存的變更':'');o.id='f'+f.id;o.onclick=()=>open(f);
     d.textContent='移除';d.setAttribute('aria-label','移除 '+f.name);let sure=false;
     d.onclick=async()=>{if(!sure){sure=true;d.textContent='確定移除';d.setAttribute('aria-label','確定移除 '+f.name);say('再按一次就會從清單移除 '+f.name);return}
-      if(busy){say('正在存檔，請等一下');return}files=files.filter(x=>x!==f);if(cur===f){cur=buf=peaks=out=null}render();$('homeT').focus();say('已移除');try{await tx('meta','readwrite',s=>s.delete(f.id));if(!files.some(x=>x.data===f.data))await tx('data','readwrite',s=>s.delete(f.data))}catch{}};
+      if(busy){say('正在存檔，請等一下');return}files=files.filter(x=>x!==f);if(cur===f){stop();cur=buf=peaks=out=null}render();$('homeT').focus();say('已移除');try{await tx('meta','readwrite',s=>s.delete(f.id));if(!files.some(x=>x.data===f.data))await tx('data','readwrite',s=>s.delete(f.data))}catch{}};
     li.append(o,d);return li}));
 }
 const newId=()=>Date.now()+'-'+Math.random().toString(36).slice(2,8);
 $('add').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
-  const got=[...e.target.files];if(!got.length)return;e.target.value='';let kept=true,first=null;
+  const got=[...e.target.files];if(!got.length)return;navigator.storage?.persist?.().catch(()=>{});e.target.value='';let kept=true,first=null;
   for(const x of got){try{const data=await x.arrayBuffer(),id=newId(),f={id,data:id,name:x.name,segs:null,saved:null,hist:[],blob:new Blob([data])};files.unshift(f);first??=f;
     if(!await db)kept=false;else try{await tx('data','readwrite',s=>s.put(data,f.id));await saveMeta(f)}catch{kept=false}}catch{say('讀不到 '+x.name)}}
   render();if(!first)return;const warn=kept?'':'這個瀏覽器沒辦法保留檔案，關掉頁面後要重新匯入。';
@@ -246,11 +254,11 @@ async function open(f,lead=''){
     b=await new Promise((ok,no)=>{const p=oc.decodeAudioData(data,ok,no);p?.catch?.(no)});
   }catch{if(my===opening)say('這個檔案打不開。可能是格式不支援，或有版權保護。');return}
   if(my!==opening)return;
-  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}reset();f.marks=[];
+  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}reset();f.marks??=[];if(f.mark){const [a,b2,la,lb]=f.mark;B=Math.max(1,Math.min(dur(),b2));A=Math.max(0,Math.min(B-1,a));lockA=la;lockB=lb;last=la?'B':'A'}
   peaks=new Float32Array(Math.ceil(b.length/512));let top=0;const ch=b.getChannelData(0),c2=b.numberOfChannels>1?b.getChannelData(1):ch;
   for(let i=0;i<b.length;i+=2){const v=Math.max(Math.abs(ch[i]),Math.abs(c2[i])),j=i>>9;if(v>peaks[j])peaks[j]=v;if(v>top)top=v}
-  if(top)for(let i=0;i<peaks.length;i++)peaks[i]/=top;
-  $('name').textContent=f.name;go('edit');say(lead+'已打開，全長 '+fmt(dur()));
+  const mute=top<.0005;if(top)for(let i=0;i<peaks.length;i++)peaks[i]/=top;
+  $('name').textContent=f.name;go('edit');say(lead+'已打開，全長 '+fmt(dur())+(mute?'。這個檔案讀起來沒有聲音':''));
 }
 
 /* handles */
@@ -260,14 +268,15 @@ const tell=()=>{const t=Math.floor(val(drag.w)/1000),m=Math.floor(t/60);let x=dr
   clearTimeout(spokeT);const wait=700-(performance.now()-spoke);if(wait>0){spokeT=setTimeout(()=>drag&&tell(),wait);return}word=x;spoke=performance.now();$('now').textContent=x};
 const hush=()=>{clearTimeout(spokeT);word='';$('now').textContent=''};
 function toggle(w){
-  stop();wake();quiet();const on=!locked(w);if(w==='A')lockA=on;else lockB=on;
+  stop();wake();const on=!locked(w);if(w==='A')lockA=on;else lockB=on;
   last=on?(w==='A'?'B':'A'):w;near=null;show();say(N[w]+(on?'已鎖定，'+fmt(val(w)):'已解鎖'));
+  if(on&&lockA&&lockB)follow('A',2200);
 }
 for(const w of ['A','B']){const r=$('pos'+w);
   r.addEventListener('input',()=>{ // VoiceOver swipes and arrow keys: apply as a relative move
     const d=+r.value-r.last;if(drag||performance.now()-touched<300){show();return}
     stop();if(locked(w)){show();say(N[w]+'已鎖定，點兩下解鎖');return}
-    last=w;put(w,val(w)+d);show();snippet(val(w))});
+    last=w;put(w,val(w)+d);show();follow(w,900)});
   r.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   r.addEventListener('mousedown',e=>{e.preventDefault();r.focus()});
   r.addEventListener('pointerdown',e=>{stop();
@@ -276,25 +285,30 @@ for(const w of ['A','B']){const r=$('pos'+w);
   r.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(!drag.moved&&Math.abs(d)<8)return;
     if(!drag.moved){drag.moved=true;if(locked(w))say(N[w]+'已鎖定，點兩下解鎖')}
     if(locked(w))return;last=w;const f=d/$('cv').clientWidth;put(w,snap(drag.p+(drag.win?Math.max(-1,Math.min(1,f/.4))*drag.win:f*dur())));draw();tell()});
-  const drop=e=>{if(!drag)return;const {moved:m,win,p}=drag;drag=null;hush();touched=performance.now();if(e.type==='pointerup'){wake();quiet()}
+  const drop=e=>{if(!drag)return;const {moved:m,win,p}=drag;drag=null;hush();touched=performance.now();if(e.type==='pointerup')wake();
     if(!m){if(e.type==='pointerup')toggle(w);return}
-    if(!locked(w)){near=win&&Math.abs(val(w)-p)>=win?null:w;show();say(fmt(val(w)))}};
+    if(!locked(w)){near=win&&Math.abs(val(w)-p)>=win?null:w;show();say(fmt(val(w)));follow(w,1300)}};
   r.addEventListener('pointerup',drop);r.addEventListener('pointercancel',drop);
   // VoiceOver may activate with a bare click; ignore the one that follows a handled touch.
   r.addEventListener('click',()=>{if(performance.now()-touched>600){touched=performance.now();toggle(w)}});
   r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)toggle(w)}});
 }
 $('step').onchange=()=>{pref('sc-step',step());if(cur){show();info()}};
-$('snipLen').onchange=()=>pref('sc-sniplen',$('snipLen').value);
 $('snip').onchange=()=>pref('sc-snip',$('snip').checked?1:0);
 
 // The handle that listening moves: none once both are locked.
 const active=()=>lockA&&lockB?null:lockA?'B':lockB?'A':last;
-$('play').onclick=()=>{
-  if(player&&player.kind!=='snip'){const main=player.kind==='main',t=here(),w=active();stop();if(!main)return;
+function press(){
+  if(player){const main=player.kind==='main',t=here(),w=active();stop();if(!main)return;
     if(!w){say('已暫停');return}
     put(w,snap(t));last=near=w;show();say(N[w]+'移到 '+fmt(val(w)));return}
-  const w=active(),from=w==='B'&&B<dur()?B:A,to=w==='B'?dur():B;start(slice(segs,at(from),at(to)),'main',from,to)};
+  listen(active())}
+$('play').onclick=press;
+// Lets the system's play/pause (headphones, lock screen, VoiceOver's two-finger double tap where supported) reach the page.
+try{for(const a of ['play','pause'])navigator.mediaSession.setActionHandler(a,()=>{if(cur&&!$('edit').hidden)press()})}catch{}
+// On the edit page, a downward pull at the top must not reload the page.
+let y0=0;addEventListener('touchstart',e=>y0=e.touches[0].clientY,{passive:true});
+addEventListener('touchmove',e=>{if(!$('edit').hidden&&e.touches.length===1&&scrollY<=0&&e.touches[0].clientY>y0&&e.cancelable)e.preventDefault()},{passive:false});
 
 /* edits */
 const editable=()=>{if(busy){say('正在匯出，請等一下');return false}return true};
@@ -316,7 +330,7 @@ $('asNew').onclick=()=>{if(!changed())return;stop();
   const base=cur.name.replace(/\.[^.]+$/,'').replace(/ 剪輯 \d+$/,'');let n=1;while(files.some(f=>f.name===base+' 剪輯 '+n))n++;
   // The copy shares the original audio; only its list of kept ranges differs.
   const f={id:newId(),data:cur.data,blob:cur.blob,name:base+' 剪輯 '+n,segs,saved:segs,hist:[],marks:[]};
-  cur.segs=cur.saved;cur.hist=[];saveMeta(cur);files.unshift(f);cur=f;saveMeta(f);$('name').textContent=f.name;reset();info();show();panel(false);$('keepIt').focus();
+  cur.segs=cur.saved;cur.hist=[];cur.marks=[];delete cur.mark;saveMeta(cur);files.unshift(f);cur=f;saveMeta(f);$('name').textContent=f.name;reset();info();show();panel(false);$('keepIt').focus();
   say('已存成新檔案，'+f.name)};
 async function encode(){
   const n=Math.min(2,buf.numberOfChannels),enc=new lamejs.Mp3Encoder(n,SR,192),ch=[...Array(n)].map((_,i)=>buf.getChannelData(i)),total=count(segs),parts=[],B1=1152;
@@ -342,8 +356,7 @@ $('down').onclick=()=>{const u=URL.createObjectURL(out.file),a=document.createEl
 
 const ro=new ResizeObserver(draw);ro.observe($('cv'));
 $('step').value=pref('sc-step')||100;if($('step').selectedIndex<0)$('step').value=100;$('snip').checked=pref('sc-snip')!=='0';
-for(const [i,k,d] of [['snipLen','sc-sniplen',500]]){$(i).value=pref(k)||d;if($(i).selectedIndex<0)$(i).value=d}
-tx('meta','readonly',s=>s.getAll()).then(a=>{if(a?.length){files=[...files,...a.reverse().filter(x=>!files.some(f=>f.id===x.id))];render()}}).catch(()=>{});
+tx('meta','readonly',s=>s.getAll()).then(a=>{if(a?.length){files=[...files,...a.reverse().filter(x=>!files.some(f=>f.id===x.id))];render();const f=files.find(f=>f.id===pref('sc-open'));if(f&&!cur)open(f,'回到剛才的檔案。')}}).catch(()=>{});
 }
 </script>
 </body>
