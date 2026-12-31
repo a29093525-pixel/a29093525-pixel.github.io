@@ -199,13 +199,13 @@ function invite(){const old=NAMES.slice(1),a=Object.keys(POOL).filter(n=>!old.in
 function load(d){if(!d)return;Object.assign(cfg,d.cfg);G=d.G||null;if(d.names)NAMES=d.names;
   if(Number.isFinite(d.coin)){coin=Math.max(0,d.coin);Object.assign(stats,d.stats);level=LV[d.level]?d.level:0;
     if(d.v!==2){coin*=10;stats.max*=10;G=null}}else G=null} // 舊版：錢乘以 10；規則改了，沒打完的那局不留
-let cfg={speed:180,sound:true,only:true,none:'ask',voice:true,prank:true,music:'low',out:'',talk:'hold',mh:0},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
+let cfg={speed:180,sound:true,only:true,none:'ask',voice:true,prank:true,buzz:true,music:'low',out:'',talk:'hold',mh:0},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
 try{load(JSON.parse(localStorage.getItem('big2')||'null'))}catch(e){}
 function save(){try{const o={v:2,cfg,coin,stats,level,names:NAMES,G};if(net){const old=JSON.parse(localStorage.getItem('big2')||'{}');o.names=old.names;o.G=old.G||null}localStorage.setItem('big2',JSON.stringify(o))}catch(e){}}
 // ---------- 聲音 ----------
 // 兩種放法：web＝Web Audio 直接放；file＝先算成音檔，再用播放器放（iPhone 的靜音鍵不擋播放器）。
-// iPhone 預設用 file。另外一直循環一段無聲音檔，讓 Web Audio（背景音樂）也走播放器那條路。
-let ac,hush,rec=null,pool=[],poolAt=0,sndErr='';
+// iPhone 預設用 file，只在有音效時才用播放器，放完就放開。背景音樂用 Web Audio。
+let ac,rec=null,pool=[],poolAt=0,sndErr='';
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const outWay=()=>cfg.out||(IOS?'file':'web'),wantSound=()=>cfg.sound||cfg.music!=='off'||!!(net&&cfg.voice);
 function wav(chs,rate){ // 16 位元音檔
@@ -215,36 +215,37 @@ function wav(chs,rate){ // 16 位元音檔
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
 }
 const oops2=e=>{if(e&&e.name!=='AbortError')sndErr=e.name||'未知錯誤'};
+const musicFile=()=>cfg.out==='file';
+function session(){ // 音樂開著才標成「播放」；平常交還給手機
+  try{if(navigator.audioSession)navigator.audioSession.type=rec?'play-and-record':(mus&&!musicFile())||cfg.out==='web'?'playback':'auto'}catch(e){}
+}
 function unlock(){
-  if(rec)return;
-  if(!wantSound()){try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}hush?.pause();return}
-  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(rec||!wantSound())return;
   try{
-    if(IOS||cfg.out==='file'){
-      if(!hush){const q=wav([new Float32Array(44100)],44100);hush=new Audio(q);hush.loop=true;hush.setAttribute('playsinline','');
-        pool=[0,1,2,3,4].map(()=>{const a=new Audio(q);a.setAttribute('playsinline','');a.play().catch(oops2);return a})} // 第一次點擊時先開通每個播放器
-      if(hush.paused)hush.play().catch(oops2);
-    }
-    ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(oops2);
+    session();
+    if((IOS||cfg.out==='file')&&!pool.length){const q=wav([new Float32Array(4410)],44100);
+      pool=[0,1,2,3,4].map(()=>{const a=new Audio(q);a.setAttribute('playsinline','');a.onended=()=>{if(!a.loop)a.free=true};a.play().catch(oops2);return a})} // 第一次點擊時先開通播放器，放完就停
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+    if(ac.state!=='running'&&(outWay()==='web'||mus))ac.resume().catch(oops2);
   }catch(e){oops2(e)}
 }
 document.addEventListener('click',unlock,true); // 每次點擊都確認聲音是開的，來電或切換 App 後也能恢復
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hush?.pause();else if(hush&&wantSound()&&!rec)hush.play().catch(()=>{});music()});
+document.addEventListener('visibilitychange',()=>{music()});
 function playUrl(u){const a=pool[poolAt++%pool.length];if(a.src.startsWith('blob:')&&a.own)URL.revokeObjectURL(a.src);a.own=true;a.src=u;a.play().catch(oops2)}
 // build(ctx, 輸出, 開始時間) 把聲音接好；sec 是長度
-function emit(build,sec,way=outWay()){
+function emit(build,sec,way=outWay(),loud=0){
   try{
     unlock();
     if(way==='file'){
       if(!pool.length){const o=cfg.out;cfg.out='file';unlock();cfg.out=o}
       const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new O(2,Math.ceil(44100*(sec+.1)),44100);build(c,c.destination,.01);
-      const done=b=>playUrl(wav([b.getChannelData(0),b.getChannelData(1)],44100));c.oncomplete=e=>done(e.renderedBuffer);const p=c.startRendering();p?.catch?.(oops2);
-    }else build(ac,ac.destination,ac.currentTime+.03);
+      const done=b=>{const L=b.getChannelData(0),Q=b.getChannelData(1);if(loud){let p=.01;for(let i=0;i<L.length;i++)p=Math.max(p,Math.abs(L[i]),Math.abs(Q[i]));const g=Math.min(4,loud/p);for(let i=0;i<L.length;i++){L[i]*=g;Q[i]*=g}}playUrl(wav([L,Q],44100))};c.oncomplete=e=>done(e.renderedBuffer);const p=c.startRendering();p?.catch?.(oops2);
+    }else{if(ac.state!=='running')ac.resume().catch(oops2);build(ac,ac.destination,ac.currentTime+.03)}
   }catch(e){oops2(e)}
 }
 function tone(list,force,way){
   if(!cfg.sound&&!force)return;
-  emit((c,out,T)=>list.forEach(([f,at,len])=>{const o=c.createOscillator(),g=c.createGain(),t=T+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len)}),Math.max(...list.map(x=>x[1]+x[2])),way);
+  emit((c,out,T)=>list.forEach(([f,at,len])=>{const o=c.createOscillator(),g=c.createGain(),t=T+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.34,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len)}),Math.max(...list.map(x=>x[1]+x[2])),way);
 }
 // ---------- 背景音樂：自己編的八小節循環，每種房間一首 ----------
 // 音是離中央 C 的半音數；bass 每小節一個根音，chord 是和弦，tune 每小節八格，. 是休息
@@ -275,7 +276,8 @@ function music(){ // 該放就放，該停就停
   const k=scene&&G&&!document.hidden&&!rec&&musVol()?skill(G.bet):-1,file=cfg.out==='file',id=k<0?'':[k,file,file?cfg.music:''].join();
   if((mus?.id||'')===id){if(mus?.g)mus.g.gain.setTargetAtTime(musVol()*duckTo,ac.currentTime,.12);return}
   if(mus){try{mus.stop()}catch(e){}mus=null}
-  if(k<0)return;const me=mus={id,stop(){}};
+  if(k<0){session();if(ac?.state==='running'&&outWay()==='file')setTimeout(()=>{if(!mus&&!rec&&ac.state==='running')ac.suspend().catch(()=>{})},900);return}
+  const me=mus={id,stop(){}};session();if(ac&&!file&&ac.state!=='running')ac.resume().catch(()=>{});
   song(k).then(d=>{
     if(mus!==me||!ac)return;
     if(file){const v=musVol(),a=pool[4]&&pool.length>4?pool.pop():new Audio();a.loop=true;a.src=wav([d.map(x=>x*v)],44100);a.play().catch(oops2);me.stop=()=>{a.pause();a.loop=false;pool.push(a)};return}
@@ -284,7 +286,7 @@ function music(){ // 該放就放，該停就停
 }
 function duck(to,ms){duckTo=to;music();clearTimeout(duckT);duckT=setTimeout(()=>{duckTo=1;music()},ms)} // 念牌和播語音時，音樂變小
 // 籌碼聲：贏是一把一把往上，輸是一枚一枚掉下去
-function chips(win,big){const n=Math.min(16,6+big*3),l=[];for(let i=0;i<n;i++){const t=i*(win?.07:.1)+Math.random()*.03,f=win?1500+i*90:2100-i*95;l.push([f,t,.16],[f*1.51,t+.012,.12])}
+function chips(win,big){const n=Math.min(18,8+big*3),l=[];for(let i=0;i<n;i++){const t=i*(win?.07:.1)+Math.random()*.03,f=win?1500+i*90:2100-i*95;l.push([f,t,.16],[f*1.51,t+.012,.12])}
   if(win)[523,659,784,1047].forEach((f,i)=>l.push([f,n*.07+i*.11,.35]));else l.push([220,n*.1,.25],[165,n*.1+.2,.45]);tone(l)}
 let lt;function say(t,show=true){lastSay=t;duck(.35,700+t.length*cfg.speed);if(show)$('say').textContent=t;$('live').textContent='';clearTimeout(lt);lt=setTimeout(()=>$('live').textContent=t,80)}
 // ---------- 牌局 ----------
@@ -292,11 +294,11 @@ function deal(){if(net)return net.host?netDeal():askNext();
   if(!coin)return refill();if(coin<LV[level].need)return rooms();
   const d=[...Array(52).keys()];for(let i=51;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   G={bet:LV[level].bet,h:[0,1,2,3].map(i=>d.slice(i*13,i*13+13).sort(asc)),groups:[],top:null,turn:0,passes:0,first:true,log:[],last:['','','',''],over:false};
-  G.turn=G.h.findIndex(h=>h.includes(0));sel.clear();save();draw();sorter(true);
+  G.turn=G.h.findIndex(h=>h.includes(0));sel.clear();save();draw();sfx('deal');sorter(true);
 }
 function begin(){
   close();draw();
-  if(G.turn===0){mine('你有梅花 3，你先出，要包含梅花 3')}
+  if(G.turn===0){mine()}
   else{say(`${NAMES[G.turn]}有梅花 3，先出`);if(!net)wait(next)}
   if(net)wait(next);
 }
@@ -330,12 +332,13 @@ function apply(p,m){ // 只改狀態，不出聲
 }
 function act(p,m,fromHost){
   const i=G.n||0,o=apply(p,m);let t=o.t;
-  if(m){if(p===0)sel.clear();tone([[300,0,.08],[180,.05,.1]])}else tone([[150,0,.15]]);
+  sel.clear();if(!(G.turn===0&&!o.done))sfx(m?'play':'pass',m?.c.length);
   if(net){if(net.host)setTimeout(()=>net&&publish());else if(p===0&&!fromHost)net.room.presence({act:{id:net.id,i,c:m?m.c:[]}}).catch(()=>{})}
   if(o.done)return finish(p,t);
   hintAt=0;save();draw(m?p:-1);
   if(o.clear&&G.turn)t+=`。大家都 pass，${NAMES[G.turn]}重新出牌`;
-  if(G.turn===0)mine(t+(o.clear?'。大家都 pass':''));else say(t);
+  const few=m&&p&&G.h[p].length<=3?`，${NAMES[p]}剩 ${G.h[p].length} 張`:'';
+  if(G.turn===0)mine(few,m?'play':'pass',m?.c.length);else say(o.clear?t:`${t}，換${NAMES[G.turn]}`);
   if(net||G.turn)wait(next);
 }
 function next(){
@@ -344,14 +347,20 @@ function next(){
   if(net)return netNext();
   if(G.turn)act(G.turn,choose(G.turn));
 }
-let noneT=0;
-function mine(t){
-  const can=moves(G.h[0],G.top&&G.top.m,G.first).length;
-  const none=G.top&&!can;
-  say(`${t}。換你`+(none?(cfg.none==='auto'?'，沒有能出的牌，自動 pass':'，沒有能出的牌，請按 pass'):G.top||G.first?'':'，可以自由出牌'));
-  if(none){const g=G,n=G.n;clearTimeout(noneT);const go=()=>{if(rec){noneT=setTimeout(go,300);return}if(G!==g||G.n!==n||G.over||G.turn||!$('panel').hidden)return;cfg.none==='auto'?$('pass').click():$('pass').focus()};noneT=setTimeout(go,900+lastSay.length*cfg.speed)}
-  tone([[660,.15,.15],[880,.32,.25]]);const T=$('table');T.classList.remove('mine');void T.offsetWidth;T.classList.add('mine');
+let noneT=0,cueT=0,nagT=0;
+const buzz=p=>{if(cfg.buzz)try{navigator.vibrate?.(p)}catch(e){}};
+function mine(extra='',before,n){ // 輪到你：先叮咚，再念「換你」
+  const g=G,at=G.n,T=G.top,none=T&&!moves(G.h[0],T.m,G.first).length,same=()=>G===g&&G.n===at&&!G.over&&G.turn===0;
+  const text=(G.first?'換你，你有梅花 3，第一手要包含梅花 3':T?`換你，檯面是${NAMES[T.p]}出的${T.m.s}`:'換你，可以自由出牌')+extra+(none?(cfg.none==='auto'?'，沒有能出的牌，自動 pass':'，沒有能出的牌，請按 pass'):'');
+  if(cfg.sound)emit((c,out,t)=>{const K=kit(c,out,t),d=before?.32:0;if(before)FX[before](n)[1](K);const o=n>1&&before==='play'?.08*n:0;K.ping(d+o,1046,.75,.7);K.ping(d+o+.24,784,.8,.95)},1.9,undefined,.95);
+  buzz([120,90,120]);const lead=cfg.sound?(before?900+(n||0)*60:650):0;
+  lastSay=text;$('say').textContent=text;$('live').textContent='';clearTimeout(lt);clearTimeout(cueT);cueT=setTimeout(()=>{if(same())say(text)},lead);
+  const end=lead+900+text.length*cfg.speed;
+  if(none){clearTimeout(noneT);const go=()=>{if(rec){noneT=setTimeout(go,300);return}if(!same()||!$('panel').hidden)return;cfg.none==='auto'?$('pass').click():$('pass').focus()};noneT=setTimeout(go,end)}
+  clearTimeout(nagT);const nag=()=>{if(!same())return;if(rec||!$('panel').hidden||Date.now()-touched<14000){nagT=setTimeout(nag,2000);return}sfx('turn');buzz(150);setTimeout(()=>same()&&$('panel').hidden&&say('還是換你',false),650)};nagT=setTimeout(nag,end+15000); // 只提醒一次
+  const e=$('table');e.classList.remove('mine');void e.offsetWidth;e.classList.add('mine');
 }
+let touched=0;for(const t of['click','input','touchstart'])document.addEventListener(t,()=>touched=Date.now(),true);
 function finish(w,t){
   G.over=true;halt();
   const rows=[],bal=net?net.bal:[coin,null,null,null],from=coin;let pot=0,mineD=0; // bal 是 null 表示電腦，錢不會用完
@@ -379,18 +388,21 @@ const cardBtn=(c,inGroup)=>`<button class="${cls(c)}" data-c="${c}" ${inGroup?'t
 // 旁白上下滑：range 永遠停在 50，只看往哪個方向動
 let tpos=0,pos=[],can=null,handKey='';
 const step=(e,p,n)=>{const v=+e.value;e.value=50;return v===50?p:(p+(v<50?1:n-1))%n};
-function tableAdj(){const e=$('tadj'),c=G.top?order(G.top.m.c):[];e.setAttribute('aria-label',tableText());e.setAttribute('aria-valuetext',tpos?nm(c[tpos-1]):c.length?`${c.length} 張`:'沒有牌')}
+function tableAdj(){const e=$('tadj'),c=G.top?order(G.top.m.c):[];e.setAttribute('aria-label',(G.over?'':G.turn?`現在是${NAMES[G.turn]}。`:'現在換你。')+tableText());e.setAttribute('aria-valuetext',tpos?nm(c[tpos-1]):c.length?`${c.length} 張`:'沒有牌')}
 $('tadj').oninput=e=>{tpos=step(e.target,tpos,(G.top?G.top.m.c.length:0)+1);tableAdj()};
-function items(i){const g=order(G.groups[i]),m=read(g),whole=!can||(beats(m,G.top&&G.top.m)&&(!G.first||g.includes(0)));return[...(whole?['all']:[]),...g.filter(c=>!can||can.has(c))]}
+// can：現在能選的牌。沒輪到你＝空的（鎖住）；選了第一張以後，只剩能跟它一起出的
+let plays=[],locked=true;
+const has=(a,b)=>b.every(x=>a.includes(x));
+function refit(){const q=[...sel];can=new Set(locked?[]:plays.filter(m=>has(m.c,q)).flatMap(m=>m.c));q.forEach(c=>can.add(c))}
+function items(i){const g=order(G.groups[i]);if(locked||!cfg.only)return['all',...g];const q=[...sel],whole=plays.some(m=>m.c.length===g.length&&has(m.c,g))&&has(g,q);return[...(whole?['all']:[]),...g.filter(c=>can.has(c))]}
 function hand(){
-  const my=G.turn===0&&!G.over&&(G.top||G.first);
-  can=my&&cfg.only?new Set(moves(G.h[0],G.top&&G.top.m,G.first).flatMap(m=>m.c)):null;
+  locked=!(G.turn===0&&!G.over);plays=locked?[]:moves(G.h[0],G.top&&G.top.m,G.first);refit();
   const rest=minus(G.h[0],G.groups.flat()),key=JSON.stringify([G.groups,rest]);
   if(key!==handKey){handKey=key; // 牌沒變就不重畫，旁白的位置才不會跑掉
     $('hand').innerHTML=G.groups.map((g,i)=>`<div class="grp" data-g="${i}"><span aria-hidden="true">${TN[read(g).t]}</span><div aria-hidden="true">${order(g).map(c=>cardBtn(c,true)).join('')}</div><input type="range" class="adj" min="0" max="100" value="50"></div>`).join('')+(rest.length?`<div class="loose">${rest.map(c=>cardBtn(c)).join('')}</div>`:'')}
   const g=G.groups.length+(rest.length?1:0);$('hand').style.setProperty('--g',g);$('hand').style.setProperty('--k',Math.max(1,G.h[0].length-g));
   pos=G.groups.map(()=>0);
-  $('hand').setAttribute('aria-label',`你的手牌，${G.h[0].length} 張${can?`，能出的有 ${can.size} 張`:''}`);
+  $('hand').setAttribute('aria-label',`你的手牌，${G.h[0].length} 張${locked?'，還沒輪到你':G.top||G.first?`，能出的有 ${can.size} 張`:''}`);
   mark();
 }
 const hide=(e,x)=>{x?e.setAttribute('aria-hidden','true'):e.removeAttribute('aria-hidden')};
@@ -398,38 +410,46 @@ function tableText(){return G.top?`檯面：${NAMES[G.top.p]}出的${G.top.m.nam
 let shown='';
 function faces(){const key=NAMES.join();if(key===shown)return;shown=key;const f=NAMES.map(n=>POOL[n]||0),free=[1,2,3].filter(x=>!f.includes(x));document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p;b.querySelector('em').innerHTML=face(f[p]||free.shift()||p,p)})}
 function draw(from=-1){faces();
-  document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p,n=G.h[p].length;b.querySelector('b').textContent=NAMES[p];b.querySelector('span').textContent=`剩 ${n} 張`;b.classList.toggle('on',G.turn===p&&!G.over);b.setAttribute('aria-label',`${NAMES[p]}，剩 ${n} 張${G.last[p]?'，剛剛'+G.last[p]:''}`)});
+  document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p,n=G.h[p].length;b.querySelector('b').textContent=NAMES[p];b.querySelector('span').textContent=`剩 ${n} 張`;b.classList.toggle('on',G.turn===p&&!G.over);b.setAttribute('aria-label',`${NAMES[p]}，${G.turn===p&&!G.over?'正在想，':''}剩 ${n} 張${G.last[p]?'，剛剛'+G.last[p]:''}`)});
   const xy=[['0','160px','0deg'],['240px','0','40deg'],['0','-140px','180deg'],['-240px','0','-40deg']][Math.max(from,0)];
   $('pile').style.cssText=`--x:${xy[0]};--y:${xy[1]};--r:${xy[2]};transform:rotate(${[0,3,0,-3][G.top?G.top.p:0]}deg)`;
   $('pile').innerHTML=G.top?order(G.top.m.c).map(c=>`<span class="${cls(c)}${from>=0?' fly':''}">${cardIn(c)}</span>`).join(''):'';
   tpos=0;tableAdj();
   hand();acts();
 }
-function acts(){$('mic').hidden=!net;$('act').classList.toggle('net',!!net);micLabel();const me=G.turn===0&&!G.over;$('play').setAttribute('aria-disabled',!me);$('pass').setAttribute('aria-disabled',!me||!G.top)}
+function acts(){$('mic').hidden=!net;$('act').classList.toggle('net',!!net);micLabel();const me=G.turn===0&&!G.over;$('play').setAttribute('aria-disabled',!me);$('hint').setAttribute('aria-disabled',!me);$('pass').setAttribute('aria-disabled',!me||!G.top)}
 function mark(){
-  document.querySelectorAll('#hand .card').forEach(b=>{const c=+b.dataset.c,off=!!can&&!can.has(c);b.setAttribute('aria-pressed',sel.has(c));b.classList.toggle('off',off);b.classList.toggle('up',!!can&&!off);
-    if(!b.closest('.grp')){hide(b,off);b.tabIndex=off?-1:0}});
-  document.querySelectorAll('#hand .grp').forEach((d,i)=>{const g=G.groups[i],e=d.querySelector('input'),it=items(i),x=it[pos[i]],n=g.filter(c=>sel.has(c)).length;
+  refit();const part=!locked&&(G.top||G.first||sel.size),skip=!locked&&cfg.only;
+  document.querySelectorAll('#hand .card').forEach(b=>{const c=+b.dataset.c,off=!can.has(c);b.setAttribute('aria-pressed',sel.has(c));b.classList.toggle('off',!locked&&off);b.classList.toggle('up',!!part&&!off);
+    if(!b.closest('.grp')){hide(b,skip&&off);b.tabIndex=skip&&off?-1:0;off?b.setAttribute('aria-disabled','true'):b.removeAttribute('aria-disabled')}});
+  document.querySelectorAll('#hand .grp').forEach((d,i)=>{const g=G.groups[i],e=d.querySelector('input'),it=items(i);pos[i]=Math.min(pos[i],Math.max(0,it.length-1));const x=it[pos[i]],n=g.filter(c=>sel.has(c)).length;
     hide(e,!it.length);e.tabIndex=it.length?0:-1;e.setAttribute('aria-label',read(g).s);
     e.setAttribute('aria-valuetext',!it.length?'不能出':x==='all'?`${g.length} 張`+(n===g.length?'，已選':n?`，選了 ${n} 張`:''):nm(x)+(sel.has(x)?'，已選':''))});
 }
 function selText(){if(!sel.size)return'沒有選牌';const m=read([...sel]);return m?`選了${m.s}`:`選了 ${sel.size} 張`}
 $('hand').oninput=e=>{const i=+e.target.closest('.grp').dataset.g;pos[i]=step(e.target,pos[i],items(i).length||1);mark()};
-$('hand').onclick=e=>{
-  const d=e.target.closest('.grp'),b=e.target.closest('.card');let x;
-  if(b)x=+b.dataset.c;
-  else if(d){ // 點在牌上選那一張；其他地方（包括旁白點兩下）選目前念到的項目
-    const i=+d.dataset.g,hit=[...d.querySelectorAll('.card')].reverse().find(k=>{const q=k.getBoundingClientRect(),up=-new DOMMatrix(getComputedStyle(k).transform).m42;return e.clientX>=q.left&&e.clientX<=q.right&&e.clientY>=q.top+up&&e.clientY<=q.bottom+up});
-    x=e.detail&&hit?+hit.dataset.c:items(i)[pos[i]];
+let tapped=0;
+function pick(d,card,x0,y0,finger){ // d：所在的組；card：直接點到的牌；x0,y0：手指位置
+  if(notMe())return;
+  let x=card?+card.dataset.c:undefined,i=d?+d.dataset.g:-1;
+  if(d&&!card){ // 旁白點兩下會落在正中央，那裡是標籤和牌之間；手指點到牌就選那張，點到標籤選整組
+    const e=d.querySelector('input').getBoundingClientRect(),mid=Math.abs(x0-e.left-e.width/2)<1.6&&Math.abs(y0-e.top-e.height/2)<1.6;
+    const hit=mid?null:[...d.querySelectorAll('.card')].reverse().find(k=>{const q=k.getBoundingClientRect(),up=-new DOMMatrix(getComputedStyle(k).transform).m42;return x0>=q.left&&x0<=q.right&&y0>=q.top&&y0<=q.bottom+up});
+    x=hit?+hit.dataset.c:finger&&!mid?items(i)[0]:items(i)[pos[i]];
     if(x===undefined)return say('這組現在不能出',false);
-    if(x==='all'){const g=G.groups[i],all=g.every(c=>sel.has(c));sel.clear();if(!all)g.forEach(c=>sel.add(c));mark();return say(selText(),false)}
-  }else return;
-  if(can&&!can.has(x))return say(nm(x)+'現在不能出',false);
-  sel.has(x)?sel.delete(x):sel.add(x);mark();
-  const g=d&&G.groups[d.dataset.g],split=g&&sel.has(x)&&!g.every(c=>sel.has(c));
-  if(d||sel.size>1)say((sel.has(x)||!sel.size?selText():`取消${nm(x)}，${selText()}`)+(split?`，這樣會拆掉${read(g).s}`:''),false)};
+    if(x==='all'){const g=G.groups[i],all=g.every(c=>sel.has(c));if(!all&&!plays.some(m=>m.c.length===g.length&&has(m.c,g)))return say(`${read(g).s}現在不能整組出`,false);sel.clear();if(!all)g.forEach(c=>sel.add(c));mark();return say(selText(),false)}
+  }
+  if(!can.has(x)){sfx('buzz');return say(sel.size?`${nm(x)}不能跟選好的牌一起出`:`${nm(x)}現在不能出`,false)}
+  sel.has(x)?sel.delete(x):sel.add(x);mark();if(d)pos[i]=Math.max(0,items(i).indexOf(x));
+  const g=d&&G.groups[i],split=g&&sel.has(x)&&!g.every(c=>sel.has(c));
+  if(d||sel.size>1)say((sel.has(x)||!sel.size?selText():`取消${nm(x)}，${selText()}`)+(split?`，這樣會拆掉${read(g).s}`:''),false);
+}
+$('hand').addEventListener('touchstart',e=>{if(e.target.classList.contains('adj'))e.preventDefault()},{passive:false}); // 不讓滑桿吃掉手指的點擊
+$('hand').addEventListener('touchend',e=>{if(!e.target.classList.contains('adj'))return;e.preventDefault();tapped=Date.now();unlock();const t=e.changedTouches[0];pick(e.target.closest('.grp'),null,t.clientX,t.clientY,true)},{passive:false});
+$('hand').onclick=e=>{if(e.target.classList.contains('adj')&&Date.now()-tapped<600)return;const d=e.target.closest('.grp'),b=e.target.closest('.card');if(d||b)pick(d,b,e.clientX,e.clientY)};
 $('seats').onclick=e=>{const b=e.target.closest('button');if(b&&!G.over)talk(+b.dataset.p)};
-$('tadj').onclick=()=>say(tableText()+(G.log.length?`。這一輪：${G.log.join('，')}`:'')+(G.turn?`。現在輪到${NAMES[G.turn]}`:'。現在換你'),false);
+$('tadj').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});$('tadj').addEventListener('touchend',e=>{e.preventDefault();$('tadj').click()},{passive:false});
+$('tadj').onclick=()=>say((G.turn?`現在是${NAMES[G.turn]}。`:'現在換你。')+tableText()+(G.log.length?`。這一輪：${G.log.join('，')}`:''),false);
 const notMe=()=>G.turn!==0||G.over?(say(`還沒輪到你，現在是${NAMES[G.turn]}`,false),true):false;
 $('play').onclick=()=>{if(notMe())return;
   if(!sel.size)return say('還沒選牌',false);
@@ -524,27 +544,46 @@ function talk(p){
   });
 }
 // ---------- 丟東西：音效從丟的人移到被丟的人 ----------
-const PAN=[0,.9,0,-.9],prank=(a,b,k,after)=>({low:true,ms:[2300,2650,1050,1050][k],after,go(){fx(k,PAN[a],PAN[b]);throwIt(a,b,k)}});
+const PAN=[0,.9,0,-.9],prank=(a,b,k,after)=>({low:true,ms:[2600,3000,1300,1450][k],after,go(){fx(k,PAN[a],PAN[b]);throwIt(a,b,k)}});
+// 音效零件：噪音、滑音、金屬聲、爆炸，全部經過限制器，大聲但不破音
+function kit(c,out,T,p0=0,p1=0){
+  const pan=c.createStereoPanner?c.createStereoPanner():c.createGain(),lim=c.createDynamicsCompressor(),up=c.createGain();lim.threshold.value=-12;lim.ratio.value=12;lim.attack.value=.002;up.gain.value=1.3;const clip=c.createWaveShaper();clip.curve=Float32Array.from({length:2049},(_,i)=>Math.tanh((i/1024-1)*1.6)*.95);clip.oversample='2x';pan.connect(lim).connect(up).connect(clip).connect(out);if(pan.pan)pan.pan.value=p1;
+  const echo=c.createDelay(1),fb=c.createGain(),wet=c.createGain(),soft=c.createBiquadFilter();echo.delayTime.value=.19;fb.gain.value=.42;wet.gain.value=.5;soft.type='lowpass';soft.frequency.value=1400;echo.connect(soft).connect(fb).connect(echo);echo.connect(wet).connect(pan);
+  const env=(at,len,vol,wetToo)=>{const g=c.createGain();g.gain.setValueAtTime(.0001,T+at);g.gain.linearRampToValueAtTime(vol,T+at+.003);g.gain.exponentialRampToValueAtTime(.001,T+at+len);g.connect(pan);if(wetToo)g.connect(echo);return g};
+  const K={
+    move(a,b){if(pan.pan){pan.pan.setValueAtTime(p0,T+a);pan.pan.linearRampToValueAtTime(p1,T+b)}},
+    noise(at,len,type,f0,f1,vol,wetToo){const n=Math.ceil(c.sampleRate*len),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const x=c.createBufferSource(),q=c.createBiquadFilter();x.buffer=b;q.type=type;q.frequency.setValueAtTime(f0,T+at);q.frequency.exponentialRampToValueAtTime(f1,T+at+len);x.connect(q).connect(env(at,len,vol,wetToo));x.start(T+at)},
+    beep(at,len,f0,f1,vol,type='sine',wetToo){const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,T+at);o.frequency.exponentialRampToValueAtTime(f1,T+at+len);o.connect(env(at,len,vol,wetToo));o.start(T+at);o.stop(T+at+len)},
+    ping(at,f,vol,len=.35){[1,2.76,5.4].forEach((m,i)=>K.beep(at,len/(i+1),f*m,f*m,vol/(i+1)))},
+    slap(at,v=1){K.noise(at,.035,'highpass',2500,1800,.9*v);K.noise(at,.11,'lowpass',2600,350,1.3*v);K.beep(at,.09,210,90,.8*v)},
+    boom(at){K.noise(at,.3,'lowpass',9000,900,2,true);K.noise(at,1.3,'lowpass',2200,130,2.2,true);K.noise(at+.04,.9,'bandpass',600,180,1.6);K.beep(at,.9,190,36,1.6);for(let i=0;i<12;i++){const t=at+.55+Math.random()*1.1;K.noise(t,.05+Math.random()*.05,'bandpass',1200+Math.random()*3000,700,.5*(1.9-(t-at))/1.4)}}
+  };
+  return K;
+}
+const FX={ // [長度秒, 做法]
+  play:n=>[.3+n*.09,K=>{for(let i=0;i<n;i++)K.slap(i*.085,i===n-1?1:.65)}],
+  pass:()=>[.4,K=>{[0,.13].forEach(t=>{K.noise(t,.05,'lowpass',900,250,1);K.beep(t,.07,170,120,.8)})}],
+  deal:()=>[1.5,K=>{for(let i=0;i<13;i++)K.noise(i*.095,.075,'bandpass',1800+i*90,4200,.9)}],
+  turn:()=>[1.1,K=>{K.ping(0,1046,.75,.7);K.ping(.24,784,.8,.95)}],
+  buzz:()=>[.35,K=>K.beep(0,.2,190,150,.6,'triangle')]
+};
+function sfx(name,n,force,way){if(!cfg.sound&&!force)return;const[sec,go]=FX[name](n);emit((c,out,T)=>go(kit(c,out,T)),sec,way,.95)}
 function fx(k,p0,p1,force,way){
   if(!cfg.sound&&!force)return;
-  duck(.2,[2300,2600,1100,1100][k]);
+  duck(.12,[2900,3200,1500,1700][k]);
   emit((c,out,T)=>{
-    const pan=c.createStereoPanner?c.createStereoPanner():c.createGain(),lim=c.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=8;pan.connect(lim).connect(out);
-    const move=(a,b)=>{if(pan.pan){pan.pan.setValueAtTime(p0,T+a);pan.pan.linearRampToValueAtTime(p1,T+b)}};
-    const noise=(at,len,type,f0,f1,vol)=>{const n=Math.ceil(c.sampleRate*len),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
-      const s=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();s.buffer=b;q.type=type;q.frequency.setValueAtTime(f0,T+at);q.frequency.exponentialRampToValueAtTime(f1,T+at+len);g.gain.setValueAtTime(vol,T+at);g.gain.exponentialRampToValueAtTime(.001,T+at+len);s.connect(q).connect(g).connect(pan);s.start(T+at)};
-    const beep=(at,len,f0,f1,vol)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f0,T+at);o.frequency.exponentialRampToValueAtTime(f1,T+at+len);g.gain.setValueAtTime(vol,T+at);g.gain.exponentialRampToValueAtTime(.001,T+at+len);o.connect(g).connect(pan);o.start(T+at);o.stop(T+at+len)};
-    const boom=at=>{noise(at,.25,'lowpass',7000,700,1.4);noise(at,1.2,'lowpass',1800,120,1.6);noise(at+.05,.8,'bandpass',500,180,1.2);beep(at,.8,170,38,1)}; // 中頻要夠，手機喇叭才聽得到
-    if(k===0){move(0,.7);noise(0,.8,'highpass',4500,7000,.35);boom(.8)}
-    else if(k===1){move(.15,.7);beep(0,.06,2600,1900,.4);noise(.15,.4,'bandpass',500,1600,.4);[.6,.78,.9].forEach(t=>beep(t,.05,520,380,.6));boom(1.15)}
-    else if(k===2){move(0,.35);noise(0,.35,'bandpass',500,2200,.6);noise(.36,.22,'lowpass',3200,350,1.3);beep(.36,.12,380,110,.6)}
-    else{move(0,.05);[0,.2,.4].forEach(t=>{noise(t,.17,'lowpass',6000,400,1.3);beep(t,.1,260,70,.8)})}
-  },[2.1,2.4,.7,.7][k],way);
+    const K=kit(c,out,T,p0,p1);
+    if(k===0){K.move(0,.7);K.noise(0,.8,'highpass',4500,7500,.5);K.beep(0,.75,900,420,.12);K.boom(.8)}
+    else if(k===1){K.move(.2,.7);K.ping(0,2100,.6,.2);K.noise(.18,.4,'bandpass',500,1700,.7);[.62,.8,.93].forEach((t,i)=>{K.ping(t,620-i*40,.7-i*.12,.12);K.noise(t,.04,'lowpass',1500,400,.6)});K.boom(1.2)}
+    else if(k===2){K.move(0,.35);K.noise(0,.34,'bandpass',450,2600,.9);for(let i=0;i<5;i++)K.noise(.36+i*.018,.03,'highpass',3500,2200,1.1);K.noise(.37,.25,'lowpass',2600,300,1.8);K.beep(.37,.13,420,110,1);[.62,.78,.95].forEach((t,i)=>K.beep(t,.12,330-i*40,170-i*20,.45))}
+    else{K.move(0,.05);[0,.22,.44].forEach(t=>{K.noise(t,.05,'highpass',3000,1500,1.6,true);K.noise(t,.24,'lowpass',7000,300,2,true);K.beep(t,.12,300,60,1.3)});[.8,.9,1.02,1.1].forEach((t,i)=>K.ping(t,2600+(i%2)*420,.35-i*.05,.16))}
+  },[2.9,3.2,1.2,1.5][k],way,.98);
 }
 const ART=['<circle cx="46" cy="60" r="34" fill="#17130f"/><path d="M28 46q6-12 18-14" stroke="#fff8" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M68 34q8-16 22-14" stroke="#c99a5b" stroke-width="6" fill="none"/><circle cx="90" cy="19" r="8" fill="#ffb02e"/>','<rect x="38" y="8" width="22" height="18" rx="4" fill="#8f8a80"/><path d="M60 12h20l6 34" stroke="#8f8a80" stroke-width="7" fill="none"/><ellipse cx="49" cy="60" rx="29" ry="36" fill="#43602f"/><path d="M22 50h54M22 70h54M40 26v68M58 26v68" stroke="#2b401d" stroke-width="4"/>','<path d="M50 6c22 0 36 32 36 54a36 34 0 0 1-72 0C14 38 28 6 50 6z" fill="#fdf3e2"/><path d="M30 34q6-14 16-18" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>','<path d="M20 40h40q24 0 24 10t-24 10H20z" fill="#d6a23a"/><path d="M20 40h12v20H20z" fill="#8f6a1e"/>'],
   BOOM='<path d="M50 2l11 24 25-13-9 27 22 12-25 9 8 27-24-12-13 23-9-25-27 9 13-25L1 47l25-8-9-27 24 14z" fill="#ff9d1f"/><path d="M50 24l7 15 16-7-6 17 14 7-16 6 5 16-15-7-7 14-6-15-16 5 8-15-14-7 15-5-5-16 15 8z" fill="#ffe98a"/>',SPLAT='<path d="M50 8c14 2 12 14 24 14s18 14 10 24 10 20-2 28-16 0-22 12-20 6-24-4-20 2-26-10 4-16 0-28S24 26 30 16 40 6 50 8z" fill="#fffdf6"/><circle cx="50" cy="48" r="16" fill="#ffc021"/>';
 const art=(x,c)=>{const e=document.createElement('div');e.className='fly2 '+(c||'');e.setAttribute('aria-hidden','true');e.innerHTML=`<svg viewBox="0 0 100 100">${x}</svg>`;document.body.append(e);return e};
 function throwIt(a,b,k){
+  if(b===0)setTimeout(()=>buzz(k===3?[60,60,60,60,60]:250),[800,1200,360,100][k]);
   if($('game').hidden||!$('panel').hidden)return;
   const at=p=>{const q=(p?document.querySelector(`.p${p} svg`):$('hand')).getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2]},A=at(a),B=at(b),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,fly=[750,650,350,120][k],hitAt=[800,1150,360,120][k];
   const pos=(p,o,rot)=>`translate(${p[0]-o}px,${p[1]-o}px) rotate(${rot}deg)`,mid=[(A[0]+B[0])/2,Math.min(A[1],B[1])-50];
@@ -556,33 +595,39 @@ function throwIt(a,b,k){
   },hitAt);
 }
 // ---------- 語音喊話 ----------
-const RATE=12000,MAXSEC=10;let micOK=false;
+const RATE=16000,MAXSEC=10;let micOK=false;
 const micHow=()=>cfg.talk==='tap'?'點一下，聽到嘟聲開始講，再點一下送出':'點兩下，第二下按住不放，聽到嘟聲再講，放開就送出';
 function micLabel(){if(rec)return;const e=$('mic'),t=cfg.talk==='tap'?'說話':'按住說話';e.textContent=t;e.setAttribute('aria-label',t+(cfg.mh<3?`，${micHow()}`:''))}
 const pack=x=>{x=Math.max(-1,Math.min(1,x));return Math.round((Math.sign(x)*Math.log(1+255*Math.abs(x))/Math.log(256)+1)*127.5)},unpack=b=>{const y=b/127.5-1;return Math.sign(y)*(Math.pow(256,Math.abs(y))-1)/255};
 const kind=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
-const askMic=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+const askMic=()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
 // 開始錄音；回傳的 stop() 結束並送出，cancel() 放棄
 function record10(el,done){
-  let stream=null,cx=null,node=null,over=false,parts=[],n=0,peak=0,t0=0,cap=0,warn=0;
-  const clean2=()=>{over=true;clearTimeout(cap);clearTimeout(warn);try{node&&(node.onaudioprocess=null,node.disconnect())}catch(e){}stream?.getTracks().forEach(t=>t.stop());cx?.close().catch(()=>{});rec=null;el.classList.remove('rec');kind(wantSound()?'playback':'auto');unlock();music()};
-  rec={cancel:clean2,stop(){
-    if(over)return;const sec=t0?(Date.now()-t0)/1000:0,rate=cx?.sampleRate||48000;clean2();
-    if(sec<.6)return done(null,cfg.talk==='tap'?'太短了，聽到嘟聲再講':'太短了，請按住，聽到嘟聲再講');
-    if(peak<.004)return done(null,'沒有錄到聲音，請再試一次');
-    const all=new Float32Array(n);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
-    const q=rate/RATE,m=Math.min(RATE*MAXSEC,Math.floor(n/q)),out=new Uint8Array(m),g=Math.min(6,.9/peak);
-    for(let i=0;i<m;i++){let a=0,k=0;for(let j=Math.floor(i*q);j<(i+1)*q&&j<n;j++){a+=all[j];k++}out[i]=pack(a/(k||1)*g)}
-    tone([[660,0,.12]]);done(out)}};
-  $('live').textContent='';clearTimeout(lt);el.classList.add('rec');music();kind('play-and-record');
+  let stream=null,cx=null,mr=null,over=false,parts=[],t0=0,cap=0,warn=0;
+  const free=()=>{stream?.getTracks().forEach(t=>t.stop());cx?.close().catch(()=>{});rec=null;el.classList.remove('rec');session();unlock();setTimeout(music,400)};
+  const quit=()=>{over=true;clearTimeout(cap);clearTimeout(warn)};
+  const self=rec={cancel(){if(over)return;quit();try{if(mr&&mr.state!=='inactive'){mr.onstop=null;mr.stop()}}catch(e){}free()},stop(){
+    if(over)return;const sec=t0?(Date.now()-t0)/1000:0;quit();
+    if(sec<.5||!mr){try{if(mr&&mr.state!=='inactive'){mr.onstop=null;mr.stop()}}catch(e){}free();return done(null,cfg.talk==='tap'?'太短了，聽到嘟聲再講':'太短了，請按住，聽到嘟聲再講')}
+    mr.onstop=async()=>{free();try{
+      const raw=await new Blob(parts,{type:mr.mimeType}).arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new O(1,44100,44100);
+      const b=await new Promise((ok,no)=>{const p=c.decodeAudioData(raw,ok,no);p?.then?.(ok,no)}),x=b.getChannelData(0),q=b.sampleRate/RATE,m=Math.min(RATE*MAXSEC,Math.floor(x.length/q)),y=new Float32Array(m);let peak=0;
+      for(let i=0;i<m;i++){let a=0,k=0;for(let j=Math.floor(i*q);j<(i+1)*q&&j<x.length;j++){a+=x[j];k++}y[i]=a/(k||1);peak=Math.max(peak,Math.abs(y[i]))}
+      if(peak<.003)return done(null,'沒有錄到聲音，請再試一次');
+      const g=Math.min(3,.85/peak),fade=RATE*.015,out=new Uint8Array(m);for(let i=0;i<m;i++)out[i]=pack(y[i]*g*Math.min(1,i/fade,(m-1-i)/fade)); // 只放大到剛好，頭尾淡入淡出，不會有啪聲
+      tone([[660,0,.12]]);done(out);
+    }catch(e){oops2(e);done(null,'錄音沒有成功，請再試一次')}};
+    try{mr.stop()}catch(e){free();done(null,'錄音沒有成功，請再試一次')}}};
+  $('live').textContent='';clearTimeout(lt);clearTimeout(cueT);el.classList.add('rec');pool.forEach(a=>{if(!a.loop)a.pause()});music();session();
   askMic().then(st=>{
     stream=st;if(over)return st.getTracks().forEach(t=>t.stop());micOK=true;
-    cx=new(window.AudioContext||window.webkitAudioContext)();cx.resume().catch(()=>{});const src=cx.createMediaStreamSource(st);node=cx.createScriptProcessor(4096,1,1);
-    const o=cx.createOscillator(),g=cx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,cx.currentTime);g.gain.exponentialRampToValueAtTime(.001,cx.currentTime+.14);o.connect(g).connect(cx.destination);o.start();o.stop(cx.currentTime+.15); // 嘟
-    t0=Date.now();node.onaudioprocess=e=>{if(Date.now()-t0<200)return;const d=e.inputBuffer.getChannelData(0);for(let i=0;i<d.length;i+=4){const v=Math.abs(d[i]);if(v>peak)peak=v}parts.push(new Float32Array(d));n+=d.length};
-    src.connect(node);node.connect(cx.destination);const self=rec;cap=setTimeout(()=>self.stop(),MAXSEC*1000+200);
-    warn=setTimeout(()=>{if(!over){const w=cx.createOscillator(),h=cx.createGain();h.gain.value=.06;w.frequency.value=1300;w.connect(h).connect(cx.destination);w.start();w.stop(cx.currentTime+.08)}},8500);
-  }).catch(()=>{if(over)return;clean2();micOK=false;done(null,'沒有辦法用麥克風，請允許網頁使用麥克風',true)});
+    const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported?.(t));mr=new MediaRecorder(st,type?{mimeType:type,audioBitsPerSecond:96000}:undefined);mr.ondataavailable=e=>e.data.size&&parts.push(e.data);
+    cx=new(window.AudioContext||window.webkitAudioContext)();cx.resume().catch(()=>{});
+    const pip=(f,v,d)=>{const o=cx.createOscillator(),g=cx.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,cx.currentTime);g.gain.exponentialRampToValueAtTime(.001,cx.currentTime+d);o.connect(g).connect(cx.destination);o.start();o.stop(cx.currentTime+d+.01)};
+    pip(880,.35,.14); // 嘟，然後才開始錄
+    setTimeout(()=>{if(over)return;try{mr.start();t0=Date.now()}catch(e){self.cancel();done(null,'錄音沒有成功，請再試一次')}},170);
+    cap=setTimeout(()=>self.stop(),MAXSEC*1000+170);warn=setTimeout(()=>{if(!over)pip(1300,.05,.08)},8600);
+  }).catch(e=>{if(over)return;self.cancel();const no=e.name==='NotAllowedError';if(no)micOK=false;done(null,no?'沒有辦法用麥克風，請允許網頁使用麥克風':'麥克風現在不能用，請再試一次',no)});
 }
 // 按住說話：放開就送出；設定成點按時，點一下開始、再點一下送出
 function bindMic(el,ready,done){
@@ -616,11 +661,11 @@ function micSetup(ret,note=''){
     $('try').setAttribute('aria-label','試錄，只有自己聽得到，'+micHow());bindMic($('try'),null,(b,err)=>{if(err)return say(err,false);setTimeout(()=>play(b),500)})};
   if(micOK)return how();
   open(`<h2 id="pt" tabindex="-1">${note||'開啟麥克風，就能跟朋友說話'}</h2><p>手機會問要不要讓網頁使用麥克風，請選「允許」。聲音只傳給同房間的人，不會存起來。</p><div class="col">${btn('a','ok','開啟麥克風','main')}${btn('a','x','先不要')}</div>`,d=>{
-    if(d.a==='x')return ret();const h=$('pt'),end=()=>kind(cfg.sound||cfg.voice?'playback':'auto');
-    if(!navigator.mediaDevices?.getUserMedia)return say('這個瀏覽器不能錄音',false);
+    if(d.a==='x')return ret();const h=$('pt'),end=()=>session();
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return say('這個瀏覽器不能錄音',false);
     kind('play-and-record');askMic().then(st=>{st.getTracks().forEach(t=>t.stop());end();micOK=true;if($('pt')===h)how()}).catch(()=>{end();if($('pt')===h)say('麥克風沒有允許。可以到手機設定的 Safari 裡，把麥克風改成允許',false)})});
 }
-function resume(){close();draw();if(G.turn)next();else mine(tableText())}
+function resume(){close();draw();if(G.turn)next();else mine()}
 // 放棄也算輸：照剩下的牌賠錢，先問一次再扣
 function giveUp(label,go,ret){
   if(!G||G.over)return go();
@@ -644,14 +689,14 @@ function soundTest(ret){ // 兩種放法各放一段，聽得到哪一種就用�
     if(d.r==='file'){cfg.out='file';unlock();return end('知道了，以後都用叮的那種方式放聲音')}
     if(d.r==='web'){cfg.out='web';return end('知道了，以後都用爆炸的那種方式放聲音')}
     const st={running:'運作中',suspended:'被暫停',interrupted:'被打斷',closed:'已關閉'};
-    end(`請把這段告訴我：${IOS?'iPhone':'其他裝置'}，播放器${hush?(hush.paused?'停住':'運作中'):'沒有啟動'}，網頁音效${st[ac?.state]||'沒有啟動'}，聲音類型 ${navigator.audioSession?.type||'不支援'}，錯誤 ${sndErr||'沒有'}。也請確認手機音量有開大`)});
+    end(`請把這段告訴我：${IOS?'iPhone':'其他裝置'}，播放器${pool.length?'已開通':'沒有啟動'}，網頁音效${st[ac?.state]||'沒有啟動'}，聲音類型 ${navigator.audioSession?.type||'不支援'}，錯誤 ${sndErr||'沒有'}。也請確認手機音量有開大`)});
   sndErr='';cfg.sound=true;save();unlock();run();
 }
 function settings(ret){
   const g=(k,t,o)=>`<div class="set"><span aria-hidden="true">${t}</span><select id="s-${k}" data-k="${k}" aria-label="${t}">${o.map(([v,l])=>`<option value="${v}"${String(cfg[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`;
-  open(`<h2 id="pt" tabindex="-1">設定</h2>${g('none','沒有牌能出的時候',[['ask','跳到 pass，我自己按'],['auto','自動幫我 pass']])}${g('only','輪到你時',[['true','只念能出的牌'],['false','念全部的牌']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${g('music','背景音樂',[['off','關'],['low','小聲'],['mid','中等']])}${g('voice','朋友的語音',[['true','播放'],['false','不播放']])}${g('talk','說話的方式',[['hold','按住說話，放開送出'],['tap','點一下開始，再點一下送出']])}${g('prank','朋友丟東西的音效',[['true','開'],['false','關，只念文字']])}<div class="col">${btn('a','test','測試音效')}</div>${btn('a','x','完成','main')}`,
+  open(`<h2 id="pt" tabindex="-1">設定</h2>${g('none','沒有牌能出的時候',[['ask','跳到 pass，我自己按'],['auto','自動幫我 pass']])}${g('only','輪到你時',[['true','只念能出的牌'],['false','念全部的牌']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${g('music','背景音樂',[['off','關'],['low','小聲'],['mid','中等']])}${navigator.vibrate?g('buzz','輪到你時震動',[['true','開'],['false','關']]):''}${g('voice','朋友的語音',[['true','播放'],['false','不播放']])}${g('talk','說話的方式',[['hold','按住說話，放開送出'],['tap','點一下開始，再點一下送出']])}${g('prank','朋友丟東西的音效',[['true','開'],['false','關，只念文字']])}<div class="col">${btn('a','test','測試音效')}</div>${btn('a','x','完成','main')}`,
   d=>d.a==='test'?soundTest(ret):ret());
-  $('panel').querySelectorAll('select').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;cfg[k]=['sound','only','voice','prank'].includes(k)?v==='true':['none','talk','music'].includes(k)?v:+v;save();if(k==='music'){unlock();music()}if(k==='sound'){unlock();tone([[660,0,.15],[880,.17,.25]])}});
+  $('panel').querySelectorAll('select').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;cfg[k]=['sound','only','voice','prank','buzz'].includes(k)?v==='true':['none','talk','music'].includes(k)?v:+v;save();if(k==='music'){unlock();music()}if(k==='sound'){unlock();tone([[660,0,.15],[880,.17,.25]])}});
 }
 function rules(ret){
   open(`<h2 id="pt" tabindex="-1">玩法說明</h2><ul>
@@ -669,6 +714,8 @@ function rules(ret){
   <li>語音：跟朋友連線時，牌桌上有「按住說話」。${micHow()}。最多 ${MAXSEC} 秒，同房間的人都聽得到。第一次要先開啟麥克風。</li>
   <li>聲音：背景音樂可以在設定裡調大小或關掉。沒有聲音時，到設定按「測試音效」。</li>
   <li>旁白操作：左右滑，一組牌算一格，例如「順子 2 到 6」。停在那一組上下滑，會一張一張念。念到整組時點兩下選整組，念到某一張時點兩下只選那一張。檯面的牌也可以上下滑。</li>
+  <li>還沒輪到你時，牌可以聽，但是不能選。輪到你時會先叮咚，再念換你，只有壓得過檯面的牌能選。</li>
+  <li>一組牌可以拆開：用手指點哪一張就選哪一張，點上面的字選整組。</li>
   <li>輪到你時，只會念到現在能出的牌。想聽全部，可以按整理手牌，或到設定改。</li>
   <li>提示：按提示會列出能出的牌，不用拆的在前面，要拆的會說拆掉哪一組。選了以後再按出牌。</li>
   <li>忘記檯面是什麼，就摸畫面中間的檯面，會念出每張牌的花色。點兩下會念這一輪誰出了什麼。</li></ul>${btn('a','x','知道了','main')}`,()=>ret());
@@ -859,7 +906,7 @@ function spectate(){ // 等下一局的人先聽牌：只念出了什麼，不�
     return tell(G.over?'這一局打完了，等房主發牌':`你在旁邊聽，${NAMES.join('、')}在打。${tableText()}。輪到${NAMES[G.turn]}`);
   }
   if(G.over||G.n>=ev.length)return;
-  const o=one();if(o)tell(o.t+(o.done?'，全部出完，贏了。等房主發牌':o.clear?`。大家都 pass，${NAMES[G.turn]}重新出牌`:''));
+  const o=one();if(o)tell(o.t+(!o.done&&!o.clear?`，換${NAMES[G.turn]}`:'')+(o.done?'，全部出完，贏了。等房主發牌':o.clear?`。大家都 pass，${NAMES[G.turn]}重新出牌`:''));
 }
 function setup(){ // 從房主的資料建立這一局，換成以自己為第 0 位
   const d=net.d,s=net.seat,h=[0,1,2,3].map(i=>cards(d.h?.[(i+s)%4]).sort(asc));
@@ -890,7 +937,7 @@ function netNext(){
     const keep=G.groups;setup();let o;
     for(const c of ev){const m=legal(G.turn,c);if(m===undefined)break;const p=G.turn;o=apply(p,m);if(o.done){draw();return finish(p,o.t)}}
     G.groups=keep.filter(g=>g.every(c=>G.h[0].includes(c)));draw();
-    if(G.turn)say(tableText()+`。輪到${NAMES[G.turn]}`);else mine(tableText());return wait(next);
+    if(G.turn)say(tableText()+`。輪到${NAMES[G.turn]}`);else mine();return wait(next);
   }
   if(ev.length>G.n){const m=legal(G.turn,ev[G.n]);if(m!==undefined)act(G.turn,m,true)}
 }
