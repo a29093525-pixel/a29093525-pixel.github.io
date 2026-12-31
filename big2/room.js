@@ -19,7 +19,7 @@ window.peerBase={join(code,host){return new Promise((ok,no)=>{
     if(!host||(links.size>=8&&!links.has(c.peer)))return c.close();
     c.on('open',()=>{const old=links.get(c.peer);links.set(c.peer,{c,t:Date.now()});if(old)try{old.c.close()}catch(e){}spread()});
     c.on('data',m=>{const l=links.get(c.peer);if(!l||l.c!==c)return;l.t=Date.now();
-      if(m&&m.s&&typeof m.s==='object'&&small(m.s)){const s={name:m.s.name};if(m.s.act)s.act=m.s.act;all[c.peer]=s;spread();tell()}});
+      if(m&&m.s&&typeof m.s==='object'&&small(m.s)){const s={name:m.s.name};for(const k of['act','coin','chat'])if(m.s[k]!==undefined)s[k]=m.s[k];all[c.peer]=s;spread();tell()}});
     c.on('close',()=>lose(c.peer,c));c.on('error',()=>lose(c.peer,c));
   }
   function dial(){ // 朋友連到房主
