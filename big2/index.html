@@ -347,7 +347,8 @@ $('hand').onclick=e=>{
   }else return;
   if(can&&!can.has(x))return say(nm(x)+'現在不能出',false);
   sel.has(x)?sel.delete(x):sel.add(x);mark();
-  if(d||sel.size>1)say(sel.has(x)||!sel.size?selText():`取消${nm(x)}，${selText()}`,false)};
+  const g=d&&G.groups[d.dataset.g],split=g&&sel.has(x)&&!g.every(c=>sel.has(c));
+  if(d||sel.size>1)say((sel.has(x)||!sel.size?selText():`取消${nm(x)}，${selText()}`)+(split?`，這樣會拆掉${read(g).s}`:''),false)};
 $('seats').onclick=e=>{const b=e.target.closest('button');if(b&&!G.over)talk(+b.dataset.p)};
 $('tadj').onclick=()=>say(tableText()+(G.log.length?`。這一輪：${G.log.join('，')}`:'')+(G.turn?`。現在輪到${NAMES[G.turn]}`:'。現在換你'),false);
 const notMe=()=>G.turn!==0||G.over?(say(`還沒輪到你，現在是${NAMES[G.turn]}`,false),true):false;
@@ -357,12 +358,38 @@ $('play').onclick=()=>{if(notMe())return;
   if(!m)return say(`這 ${sel.size} 張不能一起出`,false);
   if(G.first&&!m.c.includes(0))return say('第一手要包含梅花 3',false);
   if(!beats(m,G.top&&G.top.m)){const T=G.top.m;return say(m.c.length!==T.c.length?`張數不對，檯面是 ${T.c.length} 張，${T.s}`:m.t!==T.t?`牌型不同，檯面是${T.s}`:`${m.s}，比檯面的 ${T.s} 小`,false)}
-  act(0,m)};
+  const gs=torn(m.c);act(0,m);askSort(gs,m.c)};
 $('pass').onclick=()=>{if(notMe())return;if(!G.top)return say('你可以自由出牌，不能 pass',false);sel.clear();act(0,null)};
+// 提示：列出能出的牌，不用拆的在前面，要拆的說清楚拆掉哪一組、剩下什麼
+const torn=c=>G.groups.filter(g=>g.some(x=>c.includes(x))&&!g.every(x=>c.includes(x)));
+const tornText=(g,c)=>`要拆${read(g).s}，剩下 ${order(g).filter(x=>!c.includes(x)).map(x=>R[rk(x)]).join('、')} 變散牌`;
+function hints(){
+  const by=new Map(),memo=new Map();
+  for(const m of moves(G.h[0],G.top&&G.top.m,G.first)){
+    const left=minus(G.h[0],m.c),k=left.join();if(!memo.has(k))memo.set(k,turns(left));
+    const br=torn(m.c),v=br.length*1000+memo.get(k)*10-m.c.length+m.c.reduce((a,c)=>a+rk(c)*.3,0),old=by.get(m.s);
+    if(!old||v<old.v)by.set(m.s,{m,br,v});
+  }
+  const all=[...by.values()].sort((a,b)=>a.v-b.v);
+  return[all.filter(x=>!x.br.length).slice(0,10),all.filter(x=>x.br.length).slice(0,10)];
+}
 $('hint').onclick=()=>{if(notMe())return;
-  const ms=moves(G.h[0],G.top&&G.top.m,G.first);if(!ms.length)return say('沒有能出的牌，請按 pass',false);
-  const sc=ms.map(m=>[turns(minus(G.h[0],m.c))*10-m.c.length+m.c.reduce((a,c)=>a+rk(c)*.3,0),m]).sort((a,b)=>a[0]-b[0]).slice(0,8),i=hintAt++%sc.length;
-  sel=new Set(sc[i][1].c);mark();say(`可以出${sc[i][1].s}，已選好`+(sc.length>1?'。再按一次換別的':''),false)};
+  const[ok,br]=hints(),all=[...ok,...br];if(!all.length)return say('沒有能出的牌，請按 pass',false);
+  open(`<h2 id="pt" tabindex="-1">${G.top?`檯面是${G.top.m.s}，`:''}你可以出這些，選一個</h2>
+  ${ok.length?`<h3>不用拆牌</h3><div class="col">${ok.map((x,i)=>btn('h',i,x.m.s)).join('')}</div>`:''}
+  ${br.length?`<h3>要拆牌</h3><div class="col">${br.map((x,i)=>btn('h',ok.length+i,`${x.m.s}，${x.br.map(g=>tornText(g,x.m.c)).join('；')}`)).join('')}</div>`:''}
+  <div class="col">${G.top?btn('a','pass','都不要，pass'):''}${btn('a','x','回到牌局')}</div>`,d=>{
+    if(d.h!==undefined){const m=all[d.h].m;sel=new Set(m.c);back('play');return say(`選好${m.s}了，按出牌就會出`,false)}
+    if(d.a==='pass'){close();draw();setTimeout(()=>$('pass').focus(),60);return $('pass').click()}
+    back('hint')});
+};
+// 拆牌出掉以後，剩下的還能排就問要不要重新排
+function askSort(gs,c){
+  if(G.over||!gs.length)return;
+  const left=gs.flat().filter(x=>!c.includes(x)),o=options(minus(G.h[0],G.groups.flat())),has=Object.keys(o).filter(t=>o[t].some(m=>m.c.some(x=>left.includes(x))));
+  if(!has.length)return;
+  open(`<h2 id="pt" tabindex="-1">你拆了${gs.map(g=>read(g).s).join('和')}，剩下的牌還可以排${has.map(t=>TN[t]).join('、')}，要重新排嗎？</h2><div class="col">${btn('a','ok','重新排','main')}${btn('a','x','不用，繼續打')}</div>`,d=>d.a==='ok'?sorter(false):back('play'),900);
+}
 $('sort').onclick=()=>sorter(false);$('menu').onclick=menu;
 // ---------- 面板 ----------
 function open(html,on,late=60){halt();const P=$('panel');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
@@ -443,6 +470,7 @@ function rules(ret){
   <li>喊話：點對手，可以選一句話跟他說。</li>
   <li>旁白操作：左右滑，一組牌算一格，例如「順子 2 到 6」。停在那一組上下滑，會一張一張念。念到整組時點兩下選整組，念到某一張時點兩下只選那一張。檯面的牌也可以上下滑。</li>
   <li>輪到你時，只會念到現在能出的牌。想聽全部，可以按排牌，或到設定改。</li>
+  <li>提示：按提示會列出能出的牌，不用拆的在前面，要拆的會說拆掉哪一組。選了以後再按出牌。</li>
   <li>忘記檯面是什麼，就摸畫面中間的檯面，會念出每張牌的花色。點兩下會念這一輪誰出了什麼。</li></ul>${btn('a','x','知道了','main')}`,()=>ret());
 }
 const CHEER=['哇，好多錢啊，哈哈哈！','哈哈哈，錢錢錢，通通進來！','發財啦，哈哈哈！'],OUCH=['唉呀，錢噴掉了！','叮叮噹噹，錢飛走了！','我的錢啊，噴掉了！'];
