@@ -96,11 +96,7 @@ main{min-height:calc(100vh - 70px)}
 <button id="undo">復原上一次刪除</button>
 <button id="keepIt" aria-expanded="false" aria-controls="opts">儲存</button>
 <div id="opts" class="stackb" hidden><button id="asNew">存成新檔案</button><button id="replace">取代舊檔案</button><button id="save">匯出 MP3</button><button id="share" class="go" hidden>分享 MP3</button><button id="down" class="go" hidden>下載 MP3 到裝置</button></div>
-<h2>操作說明</h2>
-<p>長音軌的最前面是起點，最後面是終點。點兩下後按住，起點往右拖，終點往左拖。</p>
-<p>放開後再拖同一個，會變成慢速，只在前後一小段移動，長的錄音是 30 秒。最後一指上下撥微調。想再拖快，就鎖定再解鎖。</p>
-<p>點兩下鎖定，再點兩下解鎖。起點和終點都鎖定後，按播放只會播選取的那一段。</p>
-<p>還沒鎖定時也可以按播放，聽到要剪的地方按暫停，起點或終點就會移到那裡。</p>
+<p class="sub">拖前後的框，點兩下鎖定，再按刪除。</p>
 </div>
 </section>
 
@@ -145,18 +141,36 @@ const saveMeta=f=>{const {id,name,segs,hist,saved,data}=f;return tx('meta','read
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 
 /* sound */
-const wake=()=>{if(!ctx){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}ctx=new (self.AudioContext||self.webkitAudioContext)()}if(ctx.state!=='running')ctx.resume().catch(()=>{})};
-function start(list,kind,from,to=dur()){
-  stop();wake();const t0=ctx.currentTime+.06;let t=t0;const nodes=[];
+// iOS mutes Web Audio in silent mode unless the page counts as media playback. The audio session type asks for that,
+// and a silent looping <audio> element forces it where that type is missing or ignored.
+const hum=new Audio();hum.loop=true;let humT=0;
+{const n=16000,v=new DataView(new ArrayBuffer(44+n));[...'RIFF'].forEach((c,i)=>v.setUint8(i,c.charCodeAt()));[...'WAVEfmt '].forEach((c,i)=>v.setUint8(8+i,c.charCodeAt()));[...'data'].forEach((c,i)=>v.setUint8(36+i,c.charCodeAt()));
+  v.setUint32(4,36+n,true);v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);v.setUint32(40,n,true);
+  hum.src=URL.createObjectURL(new Blob([v],{type:'audio/wav'}))}
+const quiet=()=>{clearTimeout(humT);humT=setTimeout(()=>{if(!player)hum.pause()},1500)};
+// Call from a press: iOS lets sound begin only then.
+const wake=()=>{clearTimeout(humT);try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  hum.play().catch(()=>{});if(!ctx)ctx=new (self.AudioContext||self.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{})};
+const runs=async limit=>{const c=ctx,t=c.currentTime,end=performance.now()+limit;while(performance.now()<end){if(c.state==='running'&&c.currentTime>t)return true;await new Promise(r=>setTimeout(r,20))}return false};
+let turn=0;
+async function start(list,kind,from,to=dur()){
+  stop();if(!list.length)return;const my=++turn;
+  if(kind==='snip'&&!ctx)return; // nothing pressed yet, so sound is not allowed
+  wake();let ok=await runs(700);if(my!==turn)return;
+  if(!ok){try{ctx.close().catch(()=>{})}catch{}ctx=null;wake();ok=await runs(1200);if(my!==turn)return}
+  if(!ok){quiet();if(kind!=='snip')say('聲音沒有打開，請再按一次播放');return}
+  play(list,kind,from,to);
+}
+function play(list,kind,from,to){
+  const t0=ctx.currentTime+.06;let t=t0;const nodes=[];
   for(const [a,b] of list){const d=(b-a)/SR,n=ctx.createBufferSource(),g=ctx.createGain(),f=Math.min(.003,d/2);n.buffer=buf;n.connect(g).connect(ctx.destination);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+f);g.gain.setValueAtTime(1,t+d-f);g.gain.linearRampToValueAtTime(0,t+d);
     n.start(t,a/SR,d);nodes.push(n);t+=d}
-  if(!nodes.length)return;
-  const p=player={nodes,kind,from,to,t0};nodes.at(-1).onended=()=>{if(player===p){player=null;if(kind==='main')say(p.to<dur()?'播到終點了':'播完了');label();draw()}};
+  const p=player={nodes,kind,from,to,t0};nodes.at(-1).onended=()=>{if(player===p){player=null;if(kind==='main')say(p.to<dur()?'播到終點了':'播完了');label();draw();quiet()}};
   label();if(kind==='main')requestAnimationFrame(tick);
 }
 const here=()=>player?.kind==='main'?Math.max(player.from,Math.min(player.to,Math.round(player.from+(ctx.currentTime-player.t0-(ctx.outputLatency||0))*1000))):null;
-function stop(){clearTimeout(snipT);if(!player)return;const p=player;player=null;for(const n of p.nodes)try{n.stop()}catch{}label();draw()}
+function stop(){clearTimeout(snipT);turn++;quiet();if(!player)return;const p=player;player=null;for(const n of p.nodes)try{n.stop()}catch{}label();draw()}
 const tick=()=>{if(player?.kind!=='main')return;draw();requestAnimationFrame(tick)};
 const label=()=>$('play').textContent=player&&player.kind!=='snip'?(player.kind==='main'?'暫停':'停止試聽'):'播放';
 const snippet=t=>{clearTimeout(snipT);if(!$('snip').checked)return;snipT=setTimeout(()=>{if(!player||player.kind==='snip')start(slice(segs,at(t),at(t)+ms(+$('snipLen').value)),'snip')},650)};
@@ -225,7 +239,7 @@ $('file').onchange=async e=>{
 
 async function open(f,lead=''){
   if(busy){say('正在存檔，請等一下');return}
-  wake();const my=++opening;say('正在打開，請稍等');
+  const my=++opening;say('正在打開，請稍等');
   let b;
   try{const data=f.blob?await f.blob.arrayBuffer():await tx('data','readonly',s=>s.get(f.data));
     const oc=new (self.OfflineAudioContext||self.webkitOfflineAudioContext)(2,1,SR);
@@ -246,7 +260,7 @@ const tell=()=>{const t=Math.floor(val(drag.w)/1000),m=Math.floor(t/60);let x=dr
   clearTimeout(spokeT);const wait=700-(performance.now()-spoke);if(wait>0){spokeT=setTimeout(()=>drag&&tell(),wait);return}word=x;spoke=performance.now();$('now').textContent=x};
 const hush=()=>{clearTimeout(spokeT);word='';$('now').textContent=''};
 function toggle(w){
-  stop();const on=!locked(w);if(w==='A')lockA=on;else lockB=on;
+  stop();wake();quiet();const on=!locked(w);if(w==='A')lockA=on;else lockB=on;
   last=on?(w==='A'?'B':'A'):w;near=null;show();say(N[w]+(on?'已鎖定，'+fmt(val(w)):'已解鎖'));
 }
 for(const w of ['A','B']){const r=$('pos'+w);
@@ -262,7 +276,7 @@ for(const w of ['A','B']){const r=$('pos'+w);
   r.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(!drag.moved&&Math.abs(d)<8)return;
     if(!drag.moved){drag.moved=true;if(locked(w))say(N[w]+'已鎖定，點兩下解鎖')}
     if(locked(w))return;last=w;const f=d/$('cv').clientWidth;put(w,snap(drag.p+(drag.win?Math.max(-1,Math.min(1,f/.4))*drag.win:f*dur())));draw();tell()});
-  const drop=e=>{if(!drag)return;const {moved:m,win,p}=drag;drag=null;hush();touched=performance.now();
+  const drop=e=>{if(!drag)return;const {moved:m,win,p}=drag;drag=null;hush();touched=performance.now();if(e.type==='pointerup'){wake();quiet()}
     if(!m){if(e.type==='pointerup')toggle(w);return}
     if(!locked(w)){near=win&&Math.abs(val(w)-p)>=win?null:w;show();say(fmt(val(w)))}};
   r.addEventListener('pointerup',drop);r.addEventListener('pointercancel',drop);
