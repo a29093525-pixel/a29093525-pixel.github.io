@@ -50,7 +50,7 @@ h1,h2{margin:0;line-height:1.1}
 .panel li{padding:10px 0;border-top:1px solid #ffffff55}
 .col{display:grid;gap:10px;margin-top:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px}.row button{flex:1 1 130px}
-fieldset{border:0;padding:0;margin:16px 0}legend{font-weight:700;padding:0;margin-bottom:8px}
+.set{margin:16px 0}.set span{display:block;font-weight:700;margin-bottom:6px}select{font:inherit;font-weight:700;width:100%;min-height:50px;border-radius:12px;border:2px solid #fff;background:#fff;color:#15110f;padding:6px 12px}select:focus-visible{outline:4px solid #7fe3d0;outline-offset:2px}
 .panel [aria-pressed=true]{background:#bff3e8;color:#08342e;border-color:#bff3e8}
 input{font:inherit;font-size:20px;width:100%;min-height:50px;border-radius:12px;border:2px solid #fff;background:#fff;color:#15110f;padding:6px 12px;margin-top:6px}label{font-weight:700;display:block;margin-top:16px}
 .fan{display:flex;justify-content:center;margin:8px 0 18px}
@@ -312,9 +312,10 @@ function menu(){
   d=>({x:()=>back('menu'),say:()=>say(lastSay,false),set:()=>settings(menu),rule:()=>rules(menu),quit:leave,new:deal,swap:fresh,zero:()=>{bank={};save();menu();}})[d.a]());
 }
 function settings(ret){
-  const g=(k,t,o)=>`<fieldset><legend>${t}</legend><div class="row">${o.map(([v,l])=>btn(k,v,l,'',String(cfg[k])===String(v))).join('')}</div></fieldset>`;
+  const g=(k,t,o)=>`<div class="set"><span aria-hidden="true">${t}</span><select id="s-${k}" data-k="${k}" aria-label="${t}">${o.map(([v,l])=>`<option value="${v}"${String(cfg[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`;
   open(`<h2 id="pt" tabindex="-1">設定</h2>${net?'':g('bet','一張多少錢',[[1,'1 元'],[2,'2 元'],[5,'5 元'],[10,'10 元']])+g('five','五張牌怎麼比',[['same','同牌型才能壓'],['any','大牌型壓小牌型']])}${g('none','沒有牌能出的時候',[['ask','跳到 pass，我自己按'],['auto','自動幫我 pass']])}${g('only','輪到你時',[['true','只念能出的牌'],['false','念全部的牌']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${btn('a','x','完成','main')}`,
-  (d,b)=>{if(d.a)return ret();const k=Object.keys(d)[0],v=d[k];cfg[k]=k==='sound'||k==='only'?v==='true':k==='five'||k==='none'?v:+v;save();b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  ()=>ret());
+  $('panel').querySelectorAll('select').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;cfg[k]=k==='sound'||k==='only'?v==='true':k==='five'||k==='none'?v:+v;save()});
 }
 function rules(ret){
   open(`<h2 id="pt" tabindex="-1">玩法說明</h2><ul>
