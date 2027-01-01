@@ -4,7 +4,7 @@
 import {Input,ALL_FORMATS,BlobSource,Output,BufferTarget,Mp4OutputFormat,CanvasSink,VideoSampleSource,VideoSample,AudioBufferSource,Quality,canEncodeAudio,getFirstEncodableVideoCodec} from 'mediabunny';
 const fail=name=>Object.assign(new Error(name),{name});
 // segs: kept [from,to] sample ranges of buf, the decoded sound of the same file.
-export async function cutVideo(blob,segs,buf,progress,signal){
+export async function cutVideo(blob,segs,buf,FADE,progress,signal){
   if(!self.VideoEncoder||!self.VideoDecoder)throw fail('unsupported');
   const input=new Input({source:new BlobSource(blob),formats:ALL_FORMATS});
   let output=null;
@@ -32,10 +32,10 @@ export async function cutVideo(blob,segs,buf,progress,signal){
         base+=(b-a)/SR}
       if(last<0)throw fail('novideo');vs.close()};
     const sound=async()=>{
-      for(const [a,b] of segs){const fade=Math.min(132,(b-a)>>1);
+      for(const [a,b] of segs){const fade=Math.min(FADE,(b-a)>>1);
         for(let p=a;p<b;p+=SR){check();const len=Math.min(SR,b-p),x=new AudioBuffer({length:len,numberOfChannels:n,sampleRate:SR});
           for(let c=0;c<n;c++){const d=x.getChannelData(c);d.set(buf.getChannelData(c).subarray(p,p+len));
-            for(let i=0;i<len;i++){const e=Math.min(p+i-a,b-1-p-i);if(e<fade)d[i]*=e/fade;else if(p+i-a>=fade&&b-p-len>fade)break}}
+            for(let i=0;i<len;i++){const q=p+i;if(q-a<fade||b-1-q<fade)d[i]*=Math.min(1,a>0?(q-a)/fade:1,b<buf.length?(b-1-q)/fade:1)}}
           await as.add(x)}}
       as.close()};
     await Promise.all([picture(),sound()]);check();await out.finalize();output=null;
