@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<title>簡-大老二</title>
-<meta name="description" content="大老二撲克牌遊戲，可以一個人對三個電腦玩家，也可以用四位數房間號碼跟朋友連線，支援 iPhone 旁白操作。玩家選牌、出牌、pass，可以請遊戲幫忙排順子、同花、葫蘆和對子，也能隨時聽檯面上是什麼牌，每局自動記帳。畫面是紅色桌布的木框牌桌，牌面只有大字數字和花色。">
+<title>賭神牌桌</title>
+<meta name="description" content="賭神牌桌：同一個地方可以玩大老二和德州撲克。可以一個人跟電腦玩，也可以用四位數房間號碼跟朋友連線，支援 iPhone 旁白操作，有荷官報牌。遊戲裡的錢不能儲值，也不能換成真的錢。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%}
+html,body{height:100%;overflow-x:clip}
 body{margin:0;color-scheme:dark;background:#3b170f;color:#fff;font:500 17px/1.45 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible,[tabindex]:focus-visible{outline:4px solid #7fe3d0;outline-offset:2px}
@@ -79,20 +79,43 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
  #act{position:static;background:none;padding:0;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:5px}#act button,#act button:nth-child(2),#act:not(.net) button{grid-column:auto;min-height:44px;padding:0 2px;font-size:16px}#act button:nth-child(n),#act.net #me:nth-child(n){grid-column:auto;white-space:pre-line;line-height:1.1;font-size:15px}#act:not(.net) #me:nth-child(n){grid-column:span 2}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 德州撲克 */
+#pot,#call,#raise,#fold,#odds{display:none}
+.tx #play,.tx #pass,.tx #hint,.tx #sort{display:none}.tx #call,.tx #raise,.tx #fold,.tx #odds{display:block}
+#act #call{background:#fff;color:#7a1222;border-color:#fff}
+.tx#game{grid-template-columns:82px 1fr 82px;grid-template-rows:auto;grid-template-areas:none;gap:5px}
+.tx .seat{padding:3px 2px;justify-content:center;gap:0;border-radius:12px;align-self:center}.tx .seat svg{width:42px;height:42px}.tx .seat.p2 svg{width:42px;height:42px}.tx .seat.front svg{width:62px;height:62px}
+.tx .seat b{font-size:15px;white-space:nowrap}.tx .seat span{font-size:14px;line-height:1.25}.tx .seat.gone{opacity:.45}.tx .seat.on{transform:none}.tx .seat{flex-direction:column}
+.tx .seat u{text-decoration:none;display:block;background:#0f5b52;border-radius:8px;padding:0 6px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}.tx .seat u:empty{display:none}
+.tx .seat .dl{position:absolute;left:2px;top:2px;width:20px;height:20px;border-radius:50%;background:#fff;color:#15110f;font:900 12px/20px sans-serif;text-align:center}
+.tx #table{justify-content:flex-start;padding:84px 4px 6px!important;gap:6px;min-height:292px}.tx #maid{left:50%;margin-left:-44px;top:2px;bottom:auto;width:88px;height:80px}.tx #maid svg{width:80px;max-height:80px}.tx #table .adj{left:0;top:84px;width:100%;height:calc(100% - 84px)}
+.tx #pot{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:17px}.tx #pot svg{height:44px;width:auto;max-width:190px}
+.tx #table .card{--w:min(42px,9.6vw)}.tx #pile{min-height:58px;transform:none!important}.tx #say{font-size:16px}
+.tx #hand{--w:84px;min-height:0;padding:0;gap:14px;align-items:center;justify-content:center}.tx #hand .card{margin:0}.tx #hand .mine{display:flex;gap:8px}.tx #hand p{margin:0;font-weight:800;font-size:19px;max-width:170px}.tx #hand.off .mine{opacity:.5}
+.tx #act button:nth-child(n){grid-column:span 2}.tx #act.net #me:nth-child(n){grid-column:span 2}.tx #act:not(.net) #odds,.tx #act:not(.net) #me{grid-column:span 3}
+.chipfly{position:fixed;left:0;top:0;width:30px;height:30px;z-index:8;pointer-events:none}
+@media(orientation:landscape) and (max-height:620px){
+ .tx#game{grid-template-columns:84px 1fr 84px 172px;grid-template-rows:auto minmax(120px,1fr) auto}
+ .tx .seat svg,.tx .seat.p2 svg{width:36px;height:36px}.tx .seat.front{flex-direction:row;gap:8px;justify-self:center;padding:2px 12px}.tx .seat.front svg{width:46px;height:46px}
+ .tx #table{min-height:0;padding:4px 4px 4px 104px!important;justify-content:center;gap:3px}.tx #maid{left:2px;margin:0;top:auto;bottom:0;width:96px;height:100%}.tx #maid svg{width:92px;max-height:100%}.tx #table .adj{left:98px;top:0;width:calc(100% - 98px);height:100%}
+ .tx #pot{flex-direction:row;gap:8px;font-size:16px}.tx #pot svg{height:30px}.tx #table .card{--w:min(38px,5vw)}.tx #pile{min-height:0}.tx #hand{--w:min(66px,18vh)}
+ .tx #act button:nth-child(n),.tx #act.net #me:nth-child(n),.tx #act:not(.net) #odds,.tx #act:not(.net) button:nth-child(n){grid-column:auto}.tx #act:not(.net) #me:nth-child(n){grid-column:span 2}
+}
 </style></head><body>
 <main id="game" hidden>
- <h1 class="sr">簡-大老二</h1>
+ <h1 class="sr">賭神牌桌</h1>
  <div id="seats"></div>
- <div id="table"><button id="maid" aria-label="荷官燕燕，點兩下跟她說話或給小費"></button><span id="pile" aria-hidden="true"></span><span id="say" aria-hidden="true"></span><input type="range" class="adj" id="tadj" min="0" max="100" value="50"></div>
+ <div id="table"><button id="maid" aria-label="荷官燕燕，點兩下跟她說話或給小費"></button><span id="pot" aria-hidden="true"></span><span id="pile" aria-hidden="true"></span><span id="say" aria-hidden="true"></span><input type="range" class="adj" id="tadj" min="0" max="100" value="50"></div>
  <div id="hand" role="group" aria-label="你的手牌"></div>
  <div id="act" role="group" aria-label="動作">
-  <button id="play">出牌</button><button id="pass">Pass</button><button id="hint">提示</button><button id="sort">排牌</button><button id="mic" hidden>麥克風</button><button id="me"></button>
+  <button id="call" class="main2"></button><button id="raise">加注</button><button id="fold">蓋牌</button><button id="odds">勝算</button><button id="play">出牌</button><button id="pass">Pass</button><button id="hint">提示</button><button id="sort">排牌</button><button id="mic" hidden>麥克風</button><button id="me"></button>
  </div>
 </main>
 <section id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="pt"></section>
 <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <script src="peerjs.min.js"></script>
 <script src="room.js"></script>
+<script src="holdem.js"></script>
 <script>
 // ---------- 牌：id = 點數*4+花色，數字越大牌越大 ----------
 const R=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],S=['♣','♦','♥','♠'],SN=['梅花','方塊','紅心','黑桃'];
@@ -197,18 +220,26 @@ const $=i=>document.getElementById(i),POOL={東方不敗:2,張無忌:1,阿土伯
 let NAMES=['你','阿土伯','孫小美','張無忌']; // 對手名字
 // 房間等級：一張多少錢、要有多少錢才能進
 const LV=[{n:'小賭房',bet:50,need:0},{n:'中賭房',bet:100,need:10000},{n:'大戶房',bet:500,need:50000},{n:'賭神房',bet:1000,need:100000}],START=5000,LOW=1000,AID=2000,TIMES=3;
+const spare=()=>G?.tx&&!G.over?Math.max(0,coin-G.st[0]):coin,purse=()=>G?.tx&&!G.over?G.base:coin; // 可以花的錢；報給別人的錢
+function spend(x){coin-=x;if(G?.tx&&!G.over)G.base-=x}
+const poor=x=>G?.tx&&!G.over&&coin>=x?'錢都帶上桌了，這局打完再送':`錢不夠，還差 ${yuan(x-coin)}`;
 let coin=START,stats={n:0,w:0,run:0,best:0,max:0},level=0;
-const yuan=n=>Number(n).toLocaleString('en-US')+' 元',ruleText=v=>`一張 ${yuan(v.bet)}，${v.need?`要有 ${yuan(v.need)}`:'誰都可以進'}`;
+const yuan=n=>Number(n).toLocaleString('en-US')+' 元',ruleText=v=>`${(v.g||game)==='t'?'大盲':'一張'} ${yuan(v.bet)}，${v.need?`要有 ${yuan(v.need)}`:'誰都可以進'}`;
 const tier=bet=>bet>=1000?3:bet>=500?2:bet>=100?1:0,skill=bet=>tier(bet)+1; // tier：房間等級；skill：電腦強度 1 到 4
+let handKey='',shown='';
 let net=null,live=null,foes={}; // 連線中的房間；自己的麥克風；跟每個對手的紀錄
 
 function invite(){const old=NAMES.slice(1),a=Object.keys(POOL).filter(n=>!old.includes(n));for(let i=a.length-1;i;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}NAMES=['你',...a.slice(0,3)]}
-function load(d){if(!d)return;Object.assign(cfg,d.cfg);G=d.G||null;foes=d.foes||{};if(d.names)NAMES=d.names;
+let game='b';const shelf={b:null,t:null},GN={b:'大老二',t:'德州撲克'}; // 現在玩哪個：b 大老二、t 德州撲克；另一個打到一半就先放在 shelf
+function pick2(g){if(g===game)return;shelf[game]={G,N:NAMES};game=g;G=shelf[g]?.G||null;NAMES=shelf[g]?.N||['你','阿土伯','孫小美','張無忌'];handKey='';shown='';sel.clear()}
+const half=g=>{const x=g===game?G:shelf[g]?.G;return!!x&&!x.over}; // 這個遊戲有沒有打到一半
+function load(d){const was=game;game='b';shelf.t=d?.T?{G:d.T.G,N:d.T.N}:null;load2(d);if(was==='t')pick2('t')}
+function load2(d){if(!d)return;Object.assign(cfg,d.cfg);G=d.G||null;foes=d.foes||{};if(d.names)NAMES=d.names;
   if(Number.isFinite(d.coin)){coin=Math.max(0,d.coin);Object.assign(stats,d.stats);level=LV[d.level]?d.level:0;
     if(d.v!==2){coin*=10;stats.max*=10;G=null}}else G=null} // 舊版：錢乘以 10；規則改了，沒打完的那局不留
-let cfg={speed:180,sound:true,stuck:'quiet',prank:true,face:'dark',rpt:'rand',maid:'some',buzz:true,bgm:'off',mix:'mix',out:'',sex:''},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
+let cfg={speed:180,sound:true,stuck:'quiet',prank:true,face:'dark',rpt:'rand',maid:'some',buzz:true,bgm:'off',mix:'mix',out:'',sex:'',seats:4},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
 try{load(JSON.parse(localStorage.getItem('big2')||'null'))}catch(e){}
-function save(){try{const o={v:2,foes,cfg,coin,stats,level,names:NAMES,G};if(net){const old=JSON.parse(localStorage.getItem('big2')||'{}');o.names=old.names;o.G=old.G||null}localStorage.setItem('big2',JSON.stringify(o))}catch(e){}}
+function save(){try{const b=game==='b'?{G,N:NAMES}:shelf.b||{G:null},t=game==='t'?{G,N:NAMES}:shelf.t,o={v:2,foes,cfg,coin,stats,level,names:b.N,G:b.G,T:t};if(net){const old=JSON.parse(localStorage.getItem('big2')||'{}');o.names=old.names;o.G=old.G||null;o.T=old.T||null}localStorage.setItem('big2',JSON.stringify(o))}catch(e){}}
 // ---------- 聲音 ----------
 // 兩種放法：web＝Web Audio 直接放；file＝先算成音檔，再用播放器放（iPhone 的靜音鍵不擋播放器）。
 // iPhone 預設用 file，只在有音效時才用播放器，放完就放開。背景音樂用 Web Audio。
@@ -309,17 +340,23 @@ function loadVoice(v){
     o.map=new Map(Object.entries(m).map(([t,[a,l]])=>[plain(t),b.slice(4+n+a,4+n+a+l)]));o.max=Math.max(...[...o.map.keys()].map(x=>x.length));o.pcm=new Map();o.keys=true}).catch(()=>VOX.delete(v));
 }
 function callings(){ // 真人的名字沒辦法先錄：男生念老闆，女生念女總裁，沒選念朋友；同桌有重複就加上位置
-  const w=[1,2,3].filter(i=>POOL[NAMES[i]]===undefined).map(i=>{const id=net?.d?.hum?.[(i+(net.seat||0))%4],p=id&&net.room.peers().find(x=>x.peer===id)?.presence,m=net?(net.sex=net.sex||{}):{};
+  const N=NAMES.length,w=NAMES.map((_,i)=>i).filter(i=>i&&POOL[NAMES[i]]===undefined).map(i=>{const id=net?.d?.hum?.[(i+(net.seat||0))%N],p=id&&net.room.peers().find(x=>x.peer===id)?.presence,m=net?(net.sex=net.sex||{}):{};
     if(p)m[id]=p.sex;return{i,n:NAMES[i],c:{m:'老闆',f:'女總裁'}[m[id]]||'朋友'}}),o={};
-  for(const x of w)o[x.n]=(w.some(y=>y!==x&&y.c===x.c&&y.n!==x.n)?['','右邊的','對面的','左邊的'][x.i]:'')+x.c;
+  for(const x of w)o[x.n]=(w.some(y=>y!==x&&y.c===x.c&&y.n!==x.n)?N>4?'一二三四五六七'[x.i-1]+'號':['','右邊的','對面的','左邊的'][x.i]:'')+x.c;
   return o;
 }
+const TEN=' 一二三四五六七八九',cn=n=>{ // 1,200 念成一千兩百，拆成錄過的短句
+  const L=c=>c==='二'?'兩':c,ten=k=>k===1?'十':TEN[k]+'十',w=Math.floor(n/1e4),r=n%1e4;let o='',gap=false;if(n>=1e6)return String(n);
+  if(w){const a=Math.floor(w/10),b=w%10;o=a?ten(a)+(b?TEN[b]:'')+'萬':L(TEN[b])+'萬';gap=r>0&&r<1000}
+  for(const[v,u]of[[1000,'千'],[100,'百'],[10,'十'],[1,'']]){const k=Math.floor(r/v)%10;if(!k){if(o&&r%v)gap=true;continue}if(gap)o+='零';gap=false;o+=v===10?ten(k):v===1?TEN[k]:L(TEN[k])+u}
+  return o;
+};
 function script(t,o){ // 把一句話切成錄過的短句；有一段沒錄過就整句交給旁白
   const c=callings();
   for(const n in c)if(!/^(老闆|女總裁|朋友)$/.test(n)&&[...o.map.keys()].some(k=>k.includes(plain(n)||' ')))return null; // 名字跟牌的念法撞在一起，例如叫 3
   NAMES.forEach(n=>{if(POOL[n]!==undefined)c[n]=n});const ks=Object.keys(c).sort((a,b)=>b.length-a.length);
   if(ks.length)t=t.replace(new RegExp(ks.map(n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g'),n=>c[n]);
-  t=plain(t);const q=[];while(t){let n=Math.min(o.max,t.length);while(n&&!o.map.has(t.slice(0,n)))n--;if(!n)return null;q.push(t.slice(0,n));t=t.slice(n)}return q;
+  t=plain(t.replace(/([\d,]+) 元/g,(_,x)=>cn(+x.replace(/,/g,''))+'元'));const q=[];while(t){let n=Math.min(o.max,t.length);while(n&&!o.map.has(t.slice(0,n)))n--;if(!n)return null;q.push(t.slice(0,n));t=t.slice(n)}return q;
 }
 function clip(o,k){ // 解碼成 24000 赫茲，去掉頭尾的空白
   if(o.pcm.has(k))return o.pcm.get(k);const c=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,24000,24000);
@@ -347,7 +384,7 @@ let lt;function say(t,show=true){
   if(talking)hush();byLive(t);
 }
 // ---------- 牌局 ----------
-function deal(){if(net)return net.host?netDeal():askNext();
+function deal(){if(game==='t'&&(!net||net.host))return TX.deal();if(net)return net.host?netDeal():askNext();
   if(!coin)return refill();if(coin<LV[level].need)return rooms();
   const d=[...Array(52).keys()];for(let i=51;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
   G={bet:LV[level].bet,h:[0,1,2,3].map(i=>d.slice(i*13,i*13+13).sort(asc)),groups:[],top:null,turn:0,passes:0,first:true,log:[],last:['','','',''],over:false};
@@ -404,6 +441,7 @@ function act(p,m,fromHost){
   if(net||G.turn)wait(next);
 }
 function next(){
+  if(game==='t')return TX.next();
   if(net&&net.spect)return spectate();
   if(!G||G.over||G.live===false||!$('panel').hidden)return;
   if(net)return netNext();
@@ -439,20 +477,20 @@ function finish(w,t){
   save();draw(w);chips(w===0,tier(G.bet));result();
 }
 // ---------- 畫面 ----------
-function face(i,seat){const[sk,hr,sh]=[,['#e9b48a','#1d1512','#1c7a6d'],['#f2c7a2','#4a2414','#f0a63a'],['#dba077','#d9d4cc','#2f4f8f']][i];
+function face(i,seat){seat=(seat-1)%3+1;const[sk,hr,sh]=[,['#e9b48a','#1d1512','#1c7a6d'],['#f2c7a2','#4a2414','#f0a63a'],['#dba077','#d9d4cc','#2f4f8f']][i];
   const hair=[,`<path d="M27 46q-3-28 23-28t23 28q-6-14-14-15-18 5-32 15z" fill="${hr}"/>`,`<path d="M24 78q-6-60 26-61t26 61h-12V44q-14-2-20-10-2 8-8 10v34z" fill="${hr}"/>`,`<path d="M28 44q0-24 22-24t22 24l-5-9H33z" fill="${hr}"/><path d="M40 62q10-6 20 0-10 3-20 0z" fill="${hr}"/><g fill="none" stroke="#222" stroke-width="2"><circle cx="41" cy="48" r="7"/><circle cx="59" cy="48" r="7"/><path d="M48 48h4"/></g>`][i];
   const shirt=[,'#1c7a6d','#f0a63a','#2f4f8f'][seat];return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 104q4-30 40-30t40 30z" fill="${shirt}"/><path d="M42 64h16v14q-8 8-16 0z" fill="${sk}"/><ellipse cx="50" cy="48" rx="21" ry="25" fill="${sk}"/><path d="M58 26q13 8 13 22t-13 23q8-20 0-45z" fill="#0002"/>${hair}<g fill="#1a1210"><circle cx="42" cy="48" r="2.6"/><circle cx="58" cy="48" r="2.6"/></g><path d="M43 ${i===3?65:60}q7 6 14 0" fill="none" stroke="#7a2b22" stroke-width="2.6" stroke-linecap="round"/></svg>`}
-$('seats').innerHTML=[3,2,1].map(i=>`<button class="seat p${i}" data-p="${i}"><em></em><b></b><span></span><i class="gifts" aria-hidden="true"></i></button>`).join('');
+const seatHTML=n=>Array.from({length:n},(_,i)=>n-i).map(i=>`<button class="seat p${i}" data-p="${i}"><em></em><b></b><span></span><i class="gifts" aria-hidden="true"></i></button>`).join('');$('seats').innerHTML=seatHTML(3);
 // 花色圖形：梅花、方塊、紅心、黑桃
 const ICON=['<circle cx="50" cy="27" r="22"/><circle cx="26" cy="58" r="22"/><circle cx="74" cy="58" r="22"/><path d="M44 50h12q-1 32 12 45H32q13-13 12-45z"/>','<path d="M50 3Q66 30 90 50 66 70 50 97 34 70 10 50 34 30 50 3z"/>','<path d="M50 94C24 70 5 54 5 32A24 24 0 0 1 50 21 24 24 0 0 1 95 32C95 54 76 70 50 94z"/>','<path d="M50 4C60 24 93 42 93 64A21 21 0 0 1 55 73Q56 88 68 96H32Q44 88 45 73A21 21 0 0 1 7 64C7 42 40 24 50 4z"/>'];
 const suit=(x,k='')=>`<svg class="${k}" viewBox="0 0 100 100">${ICON[x]}</svg>`;
 const cardIn=c=>`<span class="c"><i>${R[rk(c)]}</i>${suit(su(c))}</span>${suit(su(c),'m')}`,cls=c=>'card'+(su(c)===1||su(c)===2?' red':'');
 const cardBtn=(c,inGroup)=>`<button class="${cls(c)}" data-c="${c}" ${inGroup?'tabindex="-1"':`aria-label="${nm(c)}"`}><span aria-hidden="true" style="display:contents">${cardIn(c)}</span></button>`;
 // 旁白上下滑：range 永遠停在 50，只看往哪個方向動
-let tpos=0,pos=[],handKey='';
+let tpos=0,pos=[];
 const step=(e,p,n)=>{const v=+e.value;e.value=50;return v===50?p:(p+(v<50?1:n-1))%n};
 function tableAdj(){const e=$('tadj'),c=G.top?order(G.top.m.c):[];e.setAttribute('aria-label',(G.over?'':G.turn?`現在是${NAMES[G.turn]}。`:'現在換你。')+tableText());e.setAttribute('aria-valuetext',tpos?nm(c[tpos-1]):c.length?`${c.length} 張`:'沒有牌')}
-$('tadj').oninput=e=>{tpos=step(e.target,tpos,(G.top?G.top.m.c.length:0)+1);tableAdj()};
+$('tadj').oninput=e=>{if(G.tx)return TX.swipe(e.target);tpos=step(e.target,tpos,(G.top?G.top.m.c.length:0)+1);tableAdj()};
 let locked=true; // 沒輪到你：能聽，不能選
 const items=i=>['all',...order(G.groups[i])];
 const front=g=>{const m=read(g);return g.length===2?m.k:1e3*(POW[m.t]+1)+(m.t==='straight'||m.t==='sf'?m.k:m.k*4)};
@@ -470,6 +508,7 @@ function tableText(){return G.top?`檯面：${NAMES[G.top.p]}出的${G.top.m.nam
 // 牌桌轉動：輪到誰，誰轉到正前方；看著某個人時停在他那裡。只換畫面位置，元件順序不變，旁白左右滑的順序就不變
 let look=0,turned=-1;const seatOf=p=>document.querySelector(`.seat[data-p="${p}"]`);
 function spin(){
+  if(G?.tx)return TX.spin();
   const f=look||(G&&!G.over&&G.live!==false&&G.turn)||2,all=[1,2,3].map(seatOf),old=all.map(b=>b.getBoundingClientRect()),slot=p=>(p-f+4)%3+1;let moved=false;
   all.forEach((b,i)=>{const n=slot(i+1);if(!b.classList.contains('p'+n)){moved=true;b.classList.remove('p1','p2','p3');b.classList.add('p'+n)}});
   if(!moved||$('game').hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -479,10 +518,10 @@ function spin(){
 function gaze(p){if(look!==p){look=p;if(G&&!$('game').hidden)spin()}}
 $('game').addEventListener('focusin',e=>{const b=e.target.closest('.seat');gaze(b?+b.dataset.p:0)});
 $('game').addEventListener('click',e=>{const b=e.target.closest('.seat');gaze(b?+b.dataset.p:0)},true);
-let shown='';
 function faces(){const key=NAMES.join();if(key===shown)return;shown=key;const f=NAMES.map(n=>POOL[n]||0),free=[1,2,3].filter(x=>!f.includes(x));document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p;b.querySelector('em').innerHTML=face(f[p]||free.shift()||p,p)})}
-const gifts=p=>G.gifts?.[p]||[],micOf=p=>!!net&&p>0&&!!net.d?.hum&&others().some(x=>x.presence.mic&&x.peer===net.d.hum[(p+net.seat)%4]);
-function draw(from=-1){faces();document.body.classList.toggle('dark',cfg.face!=='light');
+const cnt=()=>net?.d?.hum?.length||NAMES.length;
+const gifts=p=>G.gifts?.[p]||[],micOf=p=>!!net&&p>0&&!!net.d?.hum&&others().some(x=>x.presence.mic&&x.peer===net.d.hum[(p+net.seat)%cnt()]);
+function draw(from=-1){$('game').classList.toggle('tx',!!G.tx);if(G.tx)return TX.draw();TX.seats(3);faces();document.body.classList.toggle('dark',cfg.face!=='light');
   document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p,n=G.h[p].length;b.querySelector('b').textContent=NAMES[p];b.querySelector('span').textContent=G.la?.[p]?`拉了 ${n} 張`:`剩 ${n} 張`;b.classList.toggle('la',!!G.la?.[p]);b.classList.toggle('on',G.turn===p&&!G.over);b.setAttribute('aria-label',`${NAMES[p]}，${G.turn===p&&!G.over?'正在想，':''}${G.la?.[p]?`拉了，剩${n===1?'一張':n===2?'一對':'五張'}`:`剩 ${n} 張`}${G.last[p]?'，剛剛'+G.last[p]:''}${gifts(p).length?`，面前有${gifts(p).map(k=>GIFT[k].n).join('、')}`:''}${micOf(p)?'，麥克風開著':''}`);b.querySelector('.gifts').innerHTML=gifts(p).slice(-3).map(k=>`<svg viewBox="0 0 100 100">${GIFT[k].art}</svg>`).join('')});
   const xy=[['0','160px','0deg'],['240px','0','40deg'],['0','-140px','180deg'],['-240px','0','-40deg']][from>0?+seatOf(from).className.match(/p(\d)/)[1]:0];if(G.turn===0&&G.turn!==turned)look=0;turned=G.turn;spin();
   $('pile').style.cssText=`--x:${xy[0]};--y:${xy[1]};--r:${xy[2]};transform:rotate(${[0,3,0,-3][G.top?G.top.p:0]}deg)`;
@@ -515,10 +554,10 @@ function pick(d,card,x0,y0,finger){ // d：所在的組；card：直接點到的
 }
 $('hand').addEventListener('touchstart',e=>{if(e.target.classList.contains('adj'))e.preventDefault()},{passive:false}); // 不讓滑桿吃掉手指的點擊
 $('hand').addEventListener('touchend',e=>{if(!e.target.classList.contains('adj'))return;e.preventDefault();tapped=Date.now();unlock();const t=e.changedTouches[0];pick(e.target.closest('.grp'),null,t.clientX,t.clientY,true)},{passive:false});
-$('hand').onclick=e=>{if(e.target.classList.contains('adj')&&Date.now()-tapped<600)return;const d=e.target.closest('.grp'),b=e.target.closest('.card');if(d||b)pick(d,b,e.clientX,e.clientY)};
+$('hand').onclick=e=>{if(G.tx)return TX.mine();if(e.target.classList.contains('adj')&&Date.now()-tapped<600)return;const d=e.target.closest('.grp'),b=e.target.closest('.card');if(d||b)pick(d,b,e.clientX,e.clientY)};
 $('seats').onclick=e=>{const b=e.target.closest('button');if(b&&!G.over)talk(+b.dataset.p)};
 $('tadj').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});$('tadj').addEventListener('touchend',e=>{e.preventDefault();$('tadj').click()},{passive:false});
-$('tadj').onclick=()=>say((G.turn?`現在是${NAMES[G.turn]}。`:'現在換你。')+tableText()+(G.log.length?`。這一輪：${G.log.join('，')}`:''),false);
+$('tadj').onclick=()=>G.tx?TX.tell():say((G.turn?`現在是${NAMES[G.turn]}。`:'現在換你。')+tableText()+(G.log.length?`。這一輪：${G.log.join('，')}`:''),false);
 const notMe=()=>G.live===false?(say('還沒開始，還在等大家排牌',false),true):G.turn!==0||G.over?(say(`還沒輪到你，現在是${NAMES[G.turn]}`,false),true):false;
 $('play').onclick=()=>{if(notMe())return;
   if(!sel.size)return say('還沒選牌',false);
@@ -552,20 +591,19 @@ $('hint').onclick=()=>{if(notMe())return;
     if(d.a==='pass'){close();draw();setTimeout(()=>$('pass').focus(),60);return $('pass').click()}
     back('hint')});
 };
-$('me').onclick=menu;$('sort').onclick=()=>{if(!G.over)sorter(G.live===false&&!(net&&net.pressed===net.id))};$('mic').onclick=toggleMic;
+['call','raise','fold','odds'].forEach(k=>$(k).onclick=()=>TX.press(k));$('me').onclick=menu;$('sort').onclick=()=>{if(!G.over)sorter(G.live===false&&!(net&&net.pressed===net.id))};$('mic').onclick=toggleMic;
 // ---------- 面板 ----------
 function open(html,on,late=60){halt();const P=$('panel');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
 function close(){scene=1;$('panel').hidden=true;$('game').hidden=false;$('game').inert=false}
-function back(id){close();draw();setTimeout(()=>$(id).focus(),60);if(net||G.turn)wait(next)}
+function back(id){close();draw();setTimeout(()=>$(id).focus(),60);if(net||G.turn||G.tx)wait(next)}
 const btn=(k,v,t,c='',p)=>`<button data-${k}="${v}" class="${c}"${p===undefined?'':` aria-pressed="${p}"`}>${t}</button>`;
-function fresh(){if(net)return net.host?netDeal(true):askNext();invite();deal()}
+function fresh(){if(game==='t'&&(!net||net.host))return TX.deal(true);if(net)return net.host?netDeal(true):askNext();invite();deal()}
 function home(){
   scene=0;music();
-  const going=G&&!G.over;
   open(`<div class="fan" aria-hidden="true">${[51,46,41,0].map((c,i)=>`<span class="${cls(c)}" style="transform:rotate(${i*9-13}deg) translateY(${Math.abs(i-1.5)*6}px)">${cardIn(c)}</span>`).join('')}</div>
-  <h1 id="pt" tabindex="-1">簡-大老二</h1><p class="cash">你有 ${yuan(coin)}</p>
-  <div class="col">${going?btn('a','go','繼續上一局','main'):''}${btn('a','new','跟電腦玩',going?'':'main')}${btn('a','net','跟朋友連線玩')}${coin<LOW?btn('a','fill','補資金'):''}${btn('a','stat','我的戰績')}${btn('a','set','設定')}${btn('a','rule','玩法說明')}</div>`,
-  d=>({go:resume,new:()=>giveUp('選房間',rooms,home),net:()=>netHome(),fill:()=>refill(),stat:record,set:()=>settings(home),rule:()=>rules(home)})[d.a]());
+  <h1 id="pt" tabindex="-1">賭神牌桌</h1><p class="cash">你有 ${yuan(coin)}</p>
+  <div class="col">${['b','t'].map(g=>btn('g',g,GN[g]+(half(g)?'，有一局還沒打完':''),'main')).join('')}${btn('a','code','輸入朋友的房間號碼')}${coin<LOW?btn('a','fill','補資金'):''}${btn('a','stat','我的戰績')}${btn('a','set','設定')}</div>`,
+  d=>{if(d.g){pick2(d.g);return rooms()}({code:()=>netHome(),fill:()=>refill(),stat:record,set:()=>settings(home)})[d.a]()});
 }
 const today=()=>{const d=new Date();return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`},aidLeft=()=>cfg.aid?.d===today()?Math.max(0,TIMES-cfg.aid.n):TIMES;
 function refill(){
@@ -576,15 +614,18 @@ function refill(){
 }
 const roomBtn=(v,i,main)=>{const miss=v.need-coin;return `<button data-lv="${i}" class="${main?'main':''}"${miss>0?' aria-disabled="true"':''}>${v.n}，${ruleText(v)}${miss>0?`，還差 ${yuan(miss)}`:''}</button>`};
 const best=()=>LV.reduce((a,v,i)=>coin>=v.need?i:a,0);
-function rooms(){
-  if(!coin)return refill();
-  open(`<h2 id="pt" tabindex="-1">選房間，你有 ${yuan(coin)}</h2><p>越高級的房間，電腦越厲害。</p><div class="col">${LV.map((v,i)=>roomBtn(v,i,i===best())).join('')}${coin<LOW?btn('a','fill','補資金'):''}${btn('a','home','回到首頁')}</div>`,d=>{
-    if(d.a)return d.a==='fill'?refill():home();
+function rooms(){ // 選好遊戲以後：繼續、選房間、連線都在同一頁
+  if(!coin&&!half(game))return refill();const t=game==='t';
+  open(`<h2 id="pt" tabindex="-1">${GN[game]}，你有 ${yuan(coin)}</h2>${half(game)?`<div class="col">${btn('a','go','繼續上一局','main')}</div>`:''}
+  <h3>跟電腦玩，選房間</h3><p>越高級的房間，電腦越厲害。</p>${t?TX.seatBox():''}<div class="col">${LV.map((v,i)=>roomBtn(v,i,i===best()&&!half(game))).join('')}</div>
+  <div class="col">${btn('a','net','跟朋友連線玩')}${coin<LOW?btn('a','fill','補資金'):''}${btn('a','rule','玩法說明')}${btn('a','home','回到首頁')}</div>`,d=>{
+    if(d.a)return({go:resume,net:()=>netHome(),fill:refill,rule:()=>t?TX.rules(rooms):rules(rooms),home})[d.a]();
     const v=LV[d.lv];if(coin<v.need)return say(`錢不夠，還差 ${yuan(v.need-coin)}`,false);
-    level=+d.lv;fresh()});
+    giveUp(`去${v.n}`,()=>{if(coin<v.need)return rooms();level=+d.lv;fresh()},rooms)});
+  if(t)TX.seatPick();
 }
 function record(){
-  open(`<h2 id="pt" tabindex="-1">我的戰績</h2><ul><li>現在有 ${yuan(coin)}</li><li>玩了 ${stats.n} 局，贏了 ${stats.w} 局</li><li>最多連贏 ${stats.best} 局，現在連贏 ${stats.run} 局</li><li>一局最多贏 ${yuan(stats.max)}</li><li>可以進的最高房間：${LV[best()].n}</li></ul>${btn('a','x','回到首頁','main')}`,()=>home());
+  open(`<h2 id="pt" tabindex="-1">我的戰績</h2><ul><li>現在有 ${yuan(coin)}</li><li>大老二：玩了 ${stats.n} 局，贏了 ${stats.w} 局，最多連贏 ${stats.best} 局，現在連贏 ${stats.run} 局，一局最多贏 ${yuan(stats.max)}</li><li>德州撲克：玩了 ${stats.t?.n||0} 局，贏了 ${stats.t?.w||0} 局，一局最多贏 ${yuan(stats.t?.max||0)}</li><li>可以進的最高房間：${LV[best()].n}</li></ul>${btn('a','x','回到首頁','main')}`,()=>home());
 }
 // ---------- 荷官燕燕 ----------
 const any1=a=>a[Math.random()*a.length|0],MAID='燕燕';
@@ -607,15 +648,17 @@ const MS={
   chat:['我最喜歡聽洗牌的聲音，很療癒','有人一手同花順，結果緊張到忘記出，好可惜','我的祕訣是，老二不要太早出','我看過有人用一張 3 贏了整局','打牌要看牌，也要看人','今天牌桌很熱鬧呢','你知道嗎，梅花 3 雖然最小，但是可以先出','累了記得喝水休息一下','我下班以後也會打牌，可是常常輸','別人 pass 的時候，要記得他沒有什麼牌'],
   nice:['謝謝你，害我都不好意思了','嘴巴真甜，可是牌不會因此變好喔','你也很棒呀','哈哈，謝謝，這樣我發牌更有力氣了'],
   tip:[['謝謝你，你人真好','收到了，謝謝'],['哇，謝謝老闆，祝你好運','謝謝，你真大方'],['天啊，太大方了，謝謝老闆','今天晚餐有著落了，謝謝你']],
+  tchat:['我最喜歡聽洗牌的聲音，很療癒','打牌要看牌，也要看人','今天牌桌很熱鬧呢','累了記得喝水休息一下','我下班以後也會打牌，可是常常輸','撲克最重要的是，知道什麼時候要蓋牌','兩張牌不好就蓋掉，不丟臉','有人一直跟，不代表他有牌，也可能只是好奇','全下以前，先深呼吸一下','位置很重要，越晚說話越有利','常常蓋牌的人突然加注，要小心喔'],
+  bet:['哇，好大一注','膽子真大','這一把刺激了','籌碼堆得好高喔'],
   five:['這手漂亮','哇，好大一手','厲害']};
 const TIP=[50,100,500];
 function maid(){
   const show=(t,id)=>{open(`<h2 id="pt" tabindex="-1">${t||`荷官${MAID}，要跟她說什麼？`}</h2><div class="row">${btn('m','hi','打招呼')}${btn('m','chat','聊天')}${btn('m','nice','稱讚她')}</div><h3 id="purse">給小費，你有 ${yuan(coin)}</h3><div class="row">${TIP.map((x,i)=>btn('p',i,yuan(x))).join('')}</div><div class="col">${btn('a','x','回到牌局','main')}</div>`,d=>{
     if(d.a)return back('maid');
     const talkBack=t=>{const w=maidSay(t);if(w)$('pt').textContent=`${MAID}說：${t}`;else show(`${MAID}說：${t}`)};
-    if(d.m){pose('happy',2500);return talkBack(any1(MS[d.m]))}
-    const x=TIP[d.p];if(coin<x)return say(`錢不夠，還差 ${yuan(x-coin)}`,false);
-    coin-=x;if(net){net.bal[0]=coin;net.room.presence({coin,tip:{t:Date.now(),k:+d.p}}).catch(()=>{})}save();sfx('gift',0);$('purse').textContent=`給小費，你有 ${yuan(coin)}`;pose('happy',3000);talkBack(any1(MS.tip[d.p]))})};
+    if(d.m){pose('happy',2500);return talkBack(any1(MS[G.tx&&d.m==='chat'?'tchat':d.m]))}
+    const x=TIP[d.p];if(spare()<x)return say(poor(x),false);
+    spend(x);if(net){net.bal[0]=coin;net.room.presence({coin:purse(),tip:{t:Date.now(),k:+d.p}}).catch(()=>{})}save();sfx('gift',0);$('purse').textContent=`給小費，你有 ${yuan(coin)}`;pose('happy',3000);talkBack(any1(MS.tip[d.p]))})};
   show();
 }
 $('maid').onclick=()=>{if(!G.over)maid()};
@@ -631,14 +674,14 @@ const GIFT=[{n:'蛋糕',p:100,art:'<path d="M10 52h80v38H10z" fill="#ffd9e2"/><p
   {n:'車子',p:50000,art:'<path d="M4 64q0-14 16-16l14-18q4-5 12-5h18q8 0 12 6l10 17q12 2 12 14v10H4z" fill="#ff3b4e"/><path d="M29 47l10-13q2-3 6-3h4v16zM54 31h9q4 0 6 4l7 12H54z" fill="#cfeefc"/><circle cx="26" cy="73" r="12" fill="#17130f"/><circle cx="74" cy="73" r="12" fill="#17130f"/><circle cx="26" cy="73" r="5" fill="#ddd"/><circle cx="74" cy="73" r="5" fill="#ddd"/>'}];
 function give(p,k){G.gifts=G.gifts||{};(G.gifts[p]=G.gifts[p]||[]).push(k);if(!$('game').hidden)draw()}
 function talk(p){
-  const peer=net&&net.d.hum[(p+net.seat)%4],q=peer&&others().find(x=>x.peer===peer)?.presence,F=foes[NAMES[p]]||{n:0,w:0,sum:0},N=x=>Math.max(0,Math.floor(Number(x)||0));
+  const peer=net&&net.d.hum[(p+net.seat)%cnt()],q=peer&&others().find(x=>x.peer===peer)?.presence,F=foes[NAMES[p]]||{n:0,w:0,sum:0},N=x=>Math.max(0,Math.floor(Number(x)||0));
   open(`<h2 id="pt" tabindex="-1">${NAMES[p]}</h2><p>${q?`有 ${yuan(N(q.coin))}，總共玩 ${N(q.st?.n)} 局，贏 ${N(q.st?.w)} 局。`:'電腦玩家。'}${F.n?`跟你打過 ${F.n} 局，他贏 ${F.w} 局，總共${F.sum<0?'輸':'贏'} ${yuan(Math.abs(F.sum))}。`:'還沒跟你打完過一局。'}</p>
   <h3>打招呼</h3><div class="row">${TALK.map((t,i)=>btn('k',i,t)).join('')}</div><h3>嚇嚇他</h3><div class="row">${[0,2,3].map(i=>btn('t',i,i===3?'開槍':'丟'+TOSS[i][0])).join('')}</div>
   <h3>送禮物，你有 ${yuan(coin)}</h3><div class="row">${GIFT.map((g,i)=>btn('g',i,`${g.n}，${yuan(g.p)}`)).join('')}</div><div class="col">${btn('a','x','回到牌局','main')}</div>`,d=>{
-    if(d.g!==undefined&&GIFT[d.g].p>coin)return say(`錢不夠，還差 ${yuan(GIFT[d.g].p-coin)}`,false);
+    if(d.g!==undefined&&GIFT[d.g].p>spare())return say(poor(GIFT[d.g].p),false);
     if(d.t!==undefined&&Date.now()-tossed<10000)return say(`再等 ${Math.ceil((10000-Date.now()+tossed)/1000)} 秒才能再丟`,false);
     close();draw();setTimeout(()=>seatOf(p).focus(),60);
-    const bot=!net||!net.d.hum[(p+net.seat)%4],any=a=>a[Math.random()*a.length|0],to=net?(p+net.seat)%4:p,on=()=>G.turn||net?next():say('換你',false);
+    const bot=!net||!net.d.hum[(p+net.seat)%cnt()],any=a=>a[Math.random()*a.length|0],to=net?(p+net.seat)%cnt():p,on=()=>G.turn||net||G.tx?next():say('換你',false);
     if(d.k!==undefined){
       say(`你對${NAMES[p]}說：${TALK[d.k]}`+(bot?`。${NAMES[p]}回：${any(REPLY[d.k])}`:''));
       if(net)net.room.presence({chat:{t:Date.now(),k:+d.k,to}}).catch(()=>{});
@@ -648,35 +691,36 @@ function talk(p){
       if(net)net.room.presence({toss:{t:Date.now(),k,to}}).catch(()=>{});
       return wait(on,0);
     }else if(d.g!==undefined){
-      const k=+d.g;coin-=GIFT[k].p;if(net){net.bal[0]=coin;net.room.presence({coin,gift:{t:Date.now(),k,to}}).catch(()=>{})}
+      const k=+d.g;spend(GIFT[k].p);if(net){net.bal[0]=coin;net.room.presence({coin:purse(),gift:{t:Date.now(),k,to}}).catch(()=>{})}
       give(p,k);save();notes.unshift({ms:k===2?2300:1300,after:`你送${NAMES[p]}${GIFT[k].n}，剩 ${yuan(coin)}`+(bot?`。${NAMES[p]}說：${any(['哇，謝謝老闆！','這怎麼好意思','太感動了，但是牌我不會讓喔'])}`:''),go(){sfx('gift',k,p)}});
       return wait(on,0);
     }
-    if(net||G.turn||d.k!==undefined)wait(on);
+    if(net||G.turn||G.tx||d.k!==undefined)wait(on);
   });
 }
 // ---------- 丟東西：音效從丟的人移到被丟的人 ----------
 const prank=(a,b,k,after)=>({low:true,ms:[2600,3000,1300,1450][k],after,go(){fx(k,a,b);throwIt(a,b,k)}});
 // 音效零件：噪音、滑音、金屬聲、爆炸，全部經過限制器，大聲但不破音
 // 座位在耳朵周圍的位置：自己、右邊、對面、左邊（x 左右，y 高低，z 前後）
-const SPOT=[[0,-.5,-.7],[2.4,0,-.5],[0,.3,-3.2],[-2.4,0,-.5]],irs=new WeakMap();
+const place=p=>G?.tx?TX.place(p):p,SPOT=[[0,-.5,-.7],[2.4,0,-.5],[0,.3,-3.2],[-2.4,0,-.5]],irs=new WeakMap();
 function kit(c,out,T,p0=0,p1=p0){
-  const A=SPOT[p0],B=SPOT[p1],lim=c.createDynamicsCompressor(),up=c.createGain(),clip=c.createWaveShaper(),pan=c.createGain(),head=c.createPanner();
+  const A=Array.isArray(p0)?p0:SPOT[p0],B=Array.isArray(p1)?p1:SPOT[p1],lim=c.createDynamicsCompressor(),up=c.createGain(),clip=c.createWaveShaper(),pan=c.createGain(),head=c.createPanner();
   lim.threshold.value=-12;lim.ratio.value=12;lim.attack.value=.002;up.gain.value=1.6;clip.curve=Float32Array.from({length:2049},(_,i)=>Math.tanh((i/1024-1)*1.6)*.95);clip.oversample='2x';lim.connect(up).connect(clip).connect(out);
   head.panningModel='HRTF';head.distanceModel='inverse';head.refDistance=1;head.rolloffFactor=.35;
   const at3=(q,t)=>{if(head.positionX){['positionX','positionY','positionZ'].forEach((k,i)=>head[k].setValueAtTime(q[i],t))}else head.setPosition(...q)};at3(B,T);
-  const side=c.createStereoPanner?c.createStereoPanner():null,X=[0,.6,0,-.6];if(side)side.pan.setValueAtTime(X[p1],T);
+  const side=c.createStereoPanner?c.createStereoPanner():null,XA=A[0]/4,XB=B[0]/4;if(side)side.pan.setValueAtTime(XB,T);
   if(side)pan.connect(head).connect(side).connect(lim);else pan.connect(head).connect(lim);
   let ir=irs.get(c);if(!ir){const n=c.sampleRate*.55|0;ir=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}irs.set(c,ir)} // 房間的回響，讓聲音有遠近
-  const room=c.createConvolver(),far=c.createGain();room.buffer=ir;far.gain.value=[.05,.12,.22,.12][p1];pan.connect(room).connect(far).connect(lim);
+  const room=c.createConvolver(),far=c.createGain();room.buffer=ir;far.gain.value=Math.min(.22,.01-B[2]*.07+Math.abs(B[0])*.03);pan.connect(room).connect(far).connect(lim);
   const echo=c.createDelay(1),fb=c.createGain(),wet=c.createGain(),soft=c.createBiquadFilter();echo.delayTime.value=.19;fb.gain.value=.42;wet.gain.value=.5;soft.type='lowpass';soft.frequency.value=1400;echo.connect(soft).connect(fb).connect(echo);echo.connect(wet).connect(pan);
   const env=(at,len,vol,wetToo)=>{const g=c.createGain();g.gain.setValueAtTime(.0001,T+at);g.gain.linearRampToValueAtTime(vol,T+at+.003);g.gain.exponentialRampToValueAtTime(.001,T+at+len);g.connect(pan);if(wetToo)g.connect(echo);return g};
   const K={
-    move(a,b){at3(A,T+a);if(side){side.pan.setValueAtTime(X[p0],T+a);side.pan.linearRampToValueAtTime(X[p1],T+b)}if(head.positionX)['positionX','positionY','positionZ'].forEach((k,i)=>head[k].linearRampToValueAtTime(B[i],T+b));else setTimeout(()=>at3(B),b*1000)},
+    move(a,b){at3(A,T+a);if(side){side.pan.setValueAtTime(XA,T+a);side.pan.linearRampToValueAtTime(XB,T+b)}if(head.positionX)['positionX','positionY','positionZ'].forEach((k,i)=>head[k].linearRampToValueAtTime(B[i],T+b));else setTimeout(()=>at3(B),b*1000)},
     noise(at,len,type,f0,f1,vol,wetToo){const n=Math.ceil(c.sampleRate*len),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const x=c.createBufferSource(),q=c.createBiquadFilter();x.buffer=b;q.type=type;q.frequency.setValueAtTime(f0,T+at);q.frequency.exponentialRampToValueAtTime(f1,T+at+len);x.connect(q).connect(env(at,len,vol,wetToo));x.start(T+at)},
     beep(at,len,f0,f1,vol,type='sine',wetToo){const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,T+at);o.frequency.exponentialRampToValueAtTime(f1,T+at+len);o.connect(env(at,len,vol,wetToo));o.start(T+at);o.stop(T+at+len)},
     ping(at,f,vol,len=.35){[1,2.76,5.4].forEach((m,i)=>K.beep(at,len/(i+1),f*m,f*m,vol/(i+1)))},
     slap(at,v=1){K.noise(at,.035,'highpass',2500,1800,.9*v);K.noise(at,.11,'lowpass',2600,350,1.3*v);K.beep(at,.09,210,90,.8*v)},
+    chip(at,v=1){const f=2700+Math.random()*1500;K.noise(at,.012,'highpass',5200,3600,.9*v);K.beep(at,.05,f,f*.985,.5*v);K.beep(at,.03,f*1.53,f*1.5,.34*v);K.beep(at+.004,.022,f*2.31,f*2.3,.2*v)}, // 一枚陶土籌碼
     boom(at){K.noise(at,.3,'lowpass',9000,900,2,true);K.noise(at,1.3,'lowpass',2200,130,2.2,true);K.noise(at+.04,.9,'bandpass',600,180,1.6);K.beep(at,.9,190,36,1.6);for(let i=0;i<12;i++){const t=at+.55+Math.random()*1.1;K.noise(t,.05+Math.random()*.05,'bandpass',1200+Math.random()*3000,700,.5*(1.9-(t-at))/1.4)}}
   };
   return K;
@@ -688,14 +732,19 @@ const FX={ // [長度秒, 做法]
   turn:()=>[1.1,K=>{K.ping(0,1046,.75,.7);K.ping(.24,784,.8,.95)}],
   gift:k=>[k===2?2.2:1.2,K=>{if(k===2){K.beep(0,.35,440,440,.7,'square');K.beep(0,.35,554,554,.6,'square');K.beep(.5,.5,440,440,.7,'square');K.beep(.5,.5,554,554,.6,'square');K.beep(1.05,1,70,190,1.1,'sawtooth')}else[784,988,1175,1568,1976].forEach((f,i)=>K.ping(i*.11,f,.6,.5))}],
   la:()=>[1.3,K=>{K.ping(0,2093,.9,1.1);K.ping(.02,3136,.4,.8)}],
+  chip:n=>[.45+n*.05,K=>{for(let i=0;i<n;i++)K.chip(i*.045+Math.random()*.02,.9-i*.02);for(let i=0;i<3;i++)K.chip(n*.045+.05+i*i*.03,.4-i*.1)}], // 丟一疊
+  allin:()=>[1.9,K=>{K.noise(0,.5,'bandpass',900,2400,.5);for(let i=0;i<26;i++)K.chip(.06+i*.036+Math.random()*.03,1);for(let i=0;i<9;i++)K.chip(1.02+i*.07+i*i*.006,.5-i*.045);K.beep(.02,.35,120,60,.8)}], // 整疊推出去
+  rake:n=>[.7+n*.05,K=>{K.noise(0,n*.05+.2,'bandpass',700,1700,.35);for(let i=0;i<n;i++)K.chip(.05+i*.05*(1-i/n*.3)+Math.random()*.03,.65+.35*Math.random())}], // 整堆收過來
+  foldc:()=>[.35,K=>{K.noise(0,.2,'bandpass',2600,900,.9);K.noise(.16,.06,'lowpass',1200,300,.7)}],
+  flip:n=>[.35+n*.22,K=>{for(let i=0;i<n;i++){K.noise(i*.22,.05,'bandpass',2500,4500,.7);K.slap(i*.22+.06,.8)}}],
   buzz:()=>[.35,K=>K.beep(0,.2,190,150,.6,'triangle')]
 };
-function sfx(name,n,p=0,force,way){if(!cfg.sound&&!force)return;const[sec,go]=FX[name](n);emit((c,out,T)=>go(kit(c,out,T,p)),sec+.4,way,.95)}
+function sfx(name,n,p=0,force,way){if(!cfg.sound&&!force)return;const[sec,go]=FX[name](n);emit((c,out,T)=>go(kit(c,out,T,place(p))),sec+.4,way,.95)}
 function fx(k,p0,p1,force,way){
   if(!cfg.sound&&!force)return;
   duck(.12,[2900,3200,1500,1700][k]);
   emit((c,out,T)=>{
-    const K=kit(c,out,T,p0,p1);
+    const K=kit(c,out,T,place(p0),place(p1));
     if(k===0){K.move(0,.7);K.noise(0,.8,'highpass',4500,7500,.5);K.beep(0,.75,900,420,.12);K.boom(.8)}
     else if(k===1){K.move(.2,.7);K.ping(0,2100,.6,.2);K.noise(.18,.4,'bandpass',500,1700,.7);[.62,.8,.93].forEach((t,i)=>{K.ping(t,620-i*40,.7-i*.12,.12);K.noise(t,.04,'lowpass',1500,400,.6)});K.boom(1.2)}
     else if(k===2){K.move(0,.35);K.noise(0,.34,'bandpass',450,2600,.9);for(let i=0;i<5;i++)K.noise(.36+i*.018,.03,'highpass',3500,2200,1.1);K.noise(.37,.25,'lowpass',2600,300,1.8);K.beep(.37,.13,420,110,1);[.62,.78,.95].forEach((t,i)=>K.beep(t,.12,330-i*40,170-i*20,.45))}
@@ -708,7 +757,7 @@ const art=(x,c)=>{const e=document.createElement('div');e.className='fly2 '+(c||
 function throwIt(a,b,k){
   if(b===0)setTimeout(()=>buzz(k===3?[60,60,60,60,60]:250),[800,1200,360,100][k]);
   if($('game').hidden||!$('panel').hidden)return;
-  const at=p=>{const q=(p?seatOf(p).querySelector('svg'):$('hand')).getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2]},A=at(a),B=at(b),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,fly=[750,650,350,120][k],hitAt=[800,1150,360,120][k];
+  const at=p=>{const q=(p&&seatOf(p)?seatOf(p).querySelector('svg'):$('hand')).getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2]},A=at(a),B=at(b),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,fly=[750,650,350,120][k],hitAt=[800,1150,360,120][k];
   const pos=(p,o,rot)=>`translate(${p[0]-o}px,${p[1]-o}px) rotate(${rot}deg)`,mid=[(A[0]+B[0])/2,Math.min(A[1],B[1])-50];
   if(!calm){const e=art(ART[k]),q=k===3?Math.atan2(B[1]-A[1],B[0]-A[0])*57.3:0;e.animate(k===3?[{transform:pos(A,27,q)},{transform:pos(B,27,q)}]:[{transform:pos(A,27,0)},{transform:pos(mid,27,200)},{transform:pos(B,27,400)}],{duration:fly,iterations:k===3?3:1,fill:'forwards'});setTimeout(()=>e.remove(),k===3?500:hitAt)}
   setTimeout(()=>{
@@ -733,10 +782,10 @@ function hearVoice(from,st){ // 朋友的聲音；st 是 null 表示他關了
   const old=ears.find(a=>a.from===from);if(!st){if(old){old.srcObject=null;old.from=null}return}
   if(!ears.length)unlock();const a=old||ears.find(a=>!a.from);if(!a)return;a.from=from;a.srcObject=st;a.play().catch(()=>{}); // 被手機擋下時，下次點擊會再試
 }
-function resume(){if(cfg.rpt!=='vo'&&!vox){vox=cfg.rpt==='rand'?(+G.vox?G.vox:String(1+Math.random()*4|0)):cfg.rpt;loadVoice(vox)}if(G.live===false){close();draw();return sorter(true)}close();draw();if(G.turn)next();else mine()}
+function resume(){if(G.tx)return TX.resume();if(cfg.rpt!=='vo'&&!vox){vox=cfg.rpt==='rand'?(+G.vox?G.vox:String(1+Math.random()*4|0)):cfg.rpt;loadVoice(vox)}if(G.live===false){close();draw();return sorter(true)}close();draw();if(G.turn)next();else mine()}
 // 放棄也算輸：照剩下的牌賠錢，先問一次再扣
 function giveUp(label,go,ret){
-  if(!G||G.over)return go();
+  if(!G||G.over)return go();if(G.tx)return TX.quit(go,ret);
   const h=G.h[0],two=h.filter(c=>rk(c)===12).length,owe=h.length*2**two*(h.length>=10?2:1)*G.bet,pay=Math.min(coin,owe);
   const why=[two?`有 ${two} 張老二`:'',h.length>=10?'10 張以上':'',pay<owe?'錢只剩這些':''].filter(Boolean).join('、');
   open(`<h2 id="pt" tabindex="-1">放棄這局要賠 ${yuan(pay)}，確定嗎？</h2><p>你還剩 ${h.length} 張${why?`，${why}`:''}。</p><div class="col">${btn('a','x','不放棄，繼續打','main')}${btn('a','ok',`確定放棄，賠 ${yuan(pay)}`)}</div>`,d=>{
@@ -745,6 +794,7 @@ function giveUp(label,go,ret){
     open(`<h2 id="pt" tabindex="-1">你放棄了，賠了 ${yuan(pay)}</h2><p class="cash"><s aria-hidden="true">${yuan(from)}</s>你現在有 ${yuan(coin)}</p><div class="col">${btn('a','go',coin?label:'補資金','main')}${btn('a','home','回到首頁')}</div>`,e=>e.a==='home'?home():coin?go():refill(),900)});
 }
 function menu(){
+  if(G.tx)return TX.menu();
   open(`<h2 id="pt" tabindex="-1">我，有 ${yuan(coin)}</h2><p>這裡是${net?net.rule.n:LV[level].n}，一張 ${yuan(G.bet)}。玩了 ${stats.n} 局，贏 ${stats.w} 局，現在連贏 ${stats.run} 局，一局最多贏 ${yuan(stats.max)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','say','再念一次剛剛的話')}${btn('a','ask','邀請朋友')}${btn('a','set','設定')}${btn('a','rule','玩法說明')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','swap','放棄這局，換三位對手')+btn('a','home','先回首頁，這局留著')}</div>`,
   d=>({x:()=>back('me'),ask:inviteNow,say:()=>say(lastSay,false),set:()=>settings(menu),rule:()=>rules(menu),quit:()=>giveUp('再開房間或加入',()=>netHome(),()=>back('me')),new:()=>giveUp('重新發牌',deal,()=>back('me')),swap:()=>giveUp('換三位對手，重新發牌',fresh,()=>back('me')),home})[d.a]());
 }
@@ -770,7 +820,7 @@ function settings(ret){
   $('panel').querySelectorAll('select').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;cfg[k]=['sound','prank','buzz'].includes(k)?v==='true':['stuck','face','bgm','mix','rpt','maid','sex'].includes(k)?v:+v;save();if(k==='sex'&&net)net.room.presence({sex:v}).catch(()=>{});if(k==='rpt'){hush();pickVoice();setTimeout(()=>maidSay('你好，牌桌都幫你擦乾淨了'),1800)}if(k==='face')document.body.classList.toggle('dark',v!=='light');if(k==='bgm'||k==='mix'){unlock();music();if(k==='mix')sfx('turn')}if(k==='sound'){unlock();tone([[660,0,.15],[880,.17,.25]])}});
 }
 function rules(ret){
-  open(`<h2 id="pt" tabindex="-1">玩法說明</h2><ul>
+  open(`<h2 id="pt" tabindex="-1">大老二玩法</h2><ul>
   <li>有梅花 3 的人先出，第一手要包含梅花 3。先出完的人贏。</li>
   <li>數字由大到小：2、A、K、Q、J、10，一直到 3。花色由大到小：黑桃、紅心、方塊、梅花。</li>
   <li>可以出單張、一對、順子、葫蘆、鐵支、同花順。三條不能單獨出，要配一對變成葫蘆。五張同花色但沒有連號，不能一起出。</li>
@@ -841,9 +891,9 @@ const cards=a=>Array.isArray(a)?a.map(Number).filter(c=>Number.isInteger(c)&&c>=
 const SEX=[['','先不選，念朋友'],['m','男生，念老闆'],['f','女生，念女總裁']];
 const sexBox=()=>`<div class="set"><label for="sex">燕燕怎麼叫你</label><select id="sex">${SEX.map(([v,l])=>`<option value="${v}"${(cfg.sex||'')===v?' selected':''}>${l}</option>`).join('')}</select></div>`;
 function netHome(pre=''){
-  open(`<h2 id="pt" tabindex="-1">跟朋友連線玩</h2><p>一個人開房間，把四位數號碼告訴朋友。朋友打開同一個網頁，輸入號碼加入。最多四個人，不夠由電腦補。</p>
+  open(`<h2 id="pt" tabindex="-1">跟朋友連線玩</h2><p>一個人開房間，把四位數號碼告訴朋友。朋友打開同一個網頁，輸入號碼加入。大老二最多四個人，德州撲克最多八個人，不夠由電腦補。</p>
   <label for="nick">你的名字</label><input id="nick" maxlength="8" autocomplete="off" value="${clean(cfg.name,'')}">${sexBox()}
-  <div class="col">${btn('a','host','我要開房間','main')}</div>
+  <div class="col">${btn('h','b','我要開大老二房間',game==='b'?'main':'')}${btn('h','t','我要開德州撲克房間',game==='t'?'main':'')}</div>
   <label for="code">房間號碼</label><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" value="${pre}">
   <div class="col">${btn('a','join','加入這個房間')}${btn('a','home','回到首頁')}</div>`,d=>{
     if(d.a==='home')return home();
@@ -851,7 +901,7 @@ function netHome(pre=''){
     if(!cfg.name){say('請先輸入你的名字',false);return $('nick').focus()}
     const code=$('code').value.replace(/\D/g,'');
     if(d.a==='join'&&code.length!==4){say('請輸入四位數的房間號碼',false);return $('code').focus()}
-    d.a==='host'?openRoom():enter(false,code)});
+    if(d.h){pick2(d.h);openRoom()}else enter(false,code)});
 }
 function invitePanel(){
   open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>朋友加入後會先聽你們打牌，下一局換掉一個電腦。</p><div class="col">${btn('a','link','分享邀請網址','main')}${btn('a','x','回到牌局')}</div>`,d=>({x:()=>back('me'),link:invitation})[d.a]());
@@ -864,20 +914,21 @@ function inviteNow(){ // 打到一半邀請：已經在房間就念號碼，不�
     enter(true,null,LV[level],true)});
 }
 function adopt(){ // 把進行中的單人牌局交給房間
-  const g=G;G=null;const keep=net;net=null;save();net=keep;G=g;g.n=0;
+  const g=G;G=null;const keep=net;net=null;save();net=keep;G=g;if(g.tx)return TX.adopt();g.n=0;
   net.hum=[mePeer(),null,null,null];net.names=[cfg.name,...NAMES.slice(1)];net.seat=0;net.ready=false;net.bal=[coin,null,null,null];
   net.d={id:Date.now(),h:g.h.map(x=>[...x]),s:{turn:g.turn,first:g.first,passes:g.passes,top:g.top?[g.top.p,g.top.m.c]:null,la:g.la||[]},names:net.names,hum:net.hum,m:net.bal.slice(),bet:g.bet,go:true,ev:[]};
   net.id=net.d.id;publish();
 }
 function openRoom(){
   if(!coin)return refill();
-  open(`<h2 id="pt" tabindex="-1">要開哪一種房間？你有 ${yuan(coin)}</h2><div class="col">${LV.map((v,i)=>roomBtn(v,i,i===best())).join('')}${btn('a','own','開特定房間，自己訂規則')}${btn('a','x','回上一步')}</div>`,d=>{
+  open(`<h2 id="pt" tabindex="-1">${GN[game]}，要開哪一種房間？你有 ${yuan(coin)}</h2>${game==='t'?TX.seatBox():''}<div class="col">${LV.map((v,i)=>roomBtn(v,i,i===best())).join('')}${btn('a','own','開特定房間，自己訂規則')}${btn('a','x','回上一步')}</div>`,d=>{
     if(d.a)return d.a==='own'?ownRoom():netHome();
     const v=LV[d.lv];if(coin<v.need)return say(`錢不夠，還差 ${yuan(v.need-coin)}`,false);enter(true,null,v)});
+  if(game==='t')TX.seatPick();
 }
 function ownRoom(){
   const g=(k,t,o)=>`<div class="set"><span aria-hidden="true">${t}</span><select id="${k}" aria-label="${t}">${o.map(v=>`<option value="${v}">${v?yuan(v):'不限'}</option>`).join('')}</select></div>`;
-  open(`<h2 id="pt" tabindex="-1">特定房間，你有 ${yuan(coin)}</h2>${g('obet','一張多少錢',[10,20,50,100,200,500,1000,2000])}${g('oneed','要有多少錢才能進',[0,2000,5000,10000,20000,50000,100000,200000])}<div class="col">${btn('a','go','開房間','main')}${btn('a','x','回上一步')}</div>`,d=>{
+  open(`<h2 id="pt" tabindex="-1">特定房間，你有 ${yuan(coin)}</h2>${g('obet',game==='t'?'大盲多少錢':'一張多少錢',[10,20,50,100,200,500,1000,2000])}${g('oneed','要有多少錢才能進',[0,2000,5000,10000,20000,50000,100000,200000])}<div class="col">${btn('a','go','開房間','main')}${btn('a','x','回上一步')}</div>`,d=>{
     if(d.a==='x')return openRoom();const v={n:'特定房間',bet:+$('obet').value,need:+$('oneed').value};
     if(coin<v.need)return say(`你自己的錢也要夠，還差 ${yuan(v.need-coin)}`,false);enter(true,null,v)});
 }
@@ -896,11 +947,11 @@ async function enter(host,code,rule,keep){
   }
   if(my!==trying){room?.leave?.().catch(()=>{});return}
   if(!room)return why==='missing'?oops(`找不到房間 ${code}，請確認號碼，還有房主的網頁是不是開著。`):why==='timeout'?oops('連線太久沒有回應。可以換成同一個 Wi-Fi 再試。'):REASON();
-  net={room,host,code,rule:rule||null,bal:[],chat:{},toss:{},gift:{},tips:{},mics:{},log:[],id:0,seen:{},away:new Set(),people:'',ready:true,known:new Map()};if(!keep)G=null;
+  if(rule)rule={n:rule.n,bet:rule.bet,need:rule.need,g:game};net={room,host,code,rule:rule||null,bal:[],chat:{},toss:{},gift:{},tips:{},mics:{},log:[],id:0,seen:{},away:new Set(),people:'',ready:true,known:new Map()};if(!keep)G=null;
   if(host){room.presence({name:cfg.name,sex:cfg.sex,host:true,coin,st:stats,rule}).catch(()=>{});if(keep){adopt();invitePanel()}else lobby()}
   else open(`<h2 id="pt" tabindex="-1">找到房間了，正在聽房間規則</h2><div class="col">${btn('a','x','離開')}</div>`,leave);
   const bad=()=>net&&net.room===room&&oops('連線中斷了。');
-  net.off=room.onPeers(heard,bad);room.onVoice(hearVoice);net.tick=setInterval(watch,2000);
+  room.onTell(TX.told);net.off=room.onPeers(heard,bad);room.onVoice(hearVoice);net.tick=setInterval(watch,2000);
 }
 function drop(){const n=net;net=null;notes=[];micOff();ears.forEach(a=>{a.srcObject=null});trying++;halt();clearInterval(n.tick);n.off?.();n.room.leave().catch(()=>{});G=null;NAMES=['你','阿土伯','孫小美','張無忌'];
   try{load(JSON.parse(localStorage.getItem('big2')||'null'))}catch(e){}}
@@ -908,29 +959,29 @@ function leave(){drop();home()}
 const others=()=>net.room.peers().filter(p=>!p.sameTab&&p.kind!=='agent'&&p.presence.name);
 const mePeer=()=>net.room.peers().find(p=>p.sameTab)?.peer;
 function askRule(v){ // 朋友先聽規則，同意而且錢夠才進去
-  net.rule={n:clean(v.n,'房間'),bet:Math.max(1,Number(v.bet)||5),need:Math.max(0,Number(v.need)||0)};
+  pick2(v.g==='t'?'t':'b');G=null;net.rule={g:game,n:clean(v.n,'房間'),bet:Math.max(1,Number(v.bet)||5),need:Math.max(0,Number(v.need)||0)};
   const ok=coin&&coin>=net.rule.need;
-  open(`<h2 id="pt" tabindex="-1">${net.rule.n}，${ruleText(net.rule)}</h2><p>你有 ${yuan(coin)}${ok?'。':coin?`，還差 ${yuan(net.rule.need-coin)}，現在進不去。`:'，要先回首頁補資金。'}</p><div class="col">${ok?btn('a','ok','加入','main'):''}${btn('a','x','離開')}</div>`,d=>{
-    if(d.a==='x')return leave();if(others().find(p=>p.peer===net.boss)?.presence.full)return oops('房間滿了，已經有四個人在玩。');
+  open(`<h2 id="pt" tabindex="-1">${GN[game]}，${net.rule.n}，${ruleText(net.rule)}</h2><p>你有 ${yuan(coin)}${ok?'。':coin?`，還差 ${yuan(net.rule.need-coin)}，現在進不去。`:'，要先回首頁補資金。'}</p><div class="col">${ok?btn('a','ok','加入','main'):''}${btn('a','x','離開')}</div>`,d=>{
+    if(d.a==='x')return leave();if(others().find(p=>p.peer===net.boss)?.presence.full)return oops('房間滿了。');
     net.room.presence({name:cfg.name,sex:cfg.sex,coin,st:stats}).catch(()=>{});net.joined=true;lobby()});
 }
 function lobby(){
-  open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>${net.rule.n}，${ruleText(net.rule)}</p><p id="who"></p><div class="col">${net.host?btn('a','go','開始發牌','main'):''}${btn('a','link','分享邀請網址')}${btn('a','x','離開房間')}</div>`,d=>({go:netDeal,link:invitation,x:leave})[d.a]());
+  open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>${GN[game]}，${net.rule.n}，${ruleText(net.rule)}</p><p id="who"></p><div class="col">${net.host?btn('a','go','開始發牌','main'):''}${btn('a','link','分享邀請網址')}${btn('a','x','離開房間')}</div>`,d=>({go:netDeal,link:invitation,x:leave})[d.a]());
   net.people='';heard();
 }
 async function invitation(){
   const url=location.origin+location.pathname+'?room='+net.code;
-  try{if(navigator.share)return await navigator.share({title:'簡-大老二',text:`來玩大老二，房間號碼 ${net.code}`,url});await navigator.clipboard.writeText(url);say('邀請網址複製好了',false)}
+  try{if(navigator.share)return await navigator.share({title:'賭神牌桌',text:`來玩${GN[game]}，房間號碼 ${net.code}`,url});await navigator.clipboard.writeText(url);say('邀請網址複製好了',false)}
   catch(e){if(e.name!=='AbortError')say('沒辦法分享，請直接告訴朋友房間號碼',false)}
 }
 function heard(){
   if(!net)return;const o=others();
   if(!net.host){
     net.boss=net.boss||o.find(p=>p.presence.host)?.peer;
-    const b=o.find(p=>p.peer===net.boss)?.presence,d=b?.d;if(!net.rule){if(b?.rule&&typeof b.rule==='object')return b.full?oops('房間滿了，已經有四個人在玩。'):askRule(b.rule);return}
+    const b=o.find(p=>p.peer===net.boss)?.presence,d=b?.d;if(!net.rule){if(b?.rule&&typeof b.rule==='object')return b.full?oops('房間滿了。'):askRule(b.rule);return}
     if(!net.joined)return;if(d&&typeof d==='object')net.d=d;
   }
-  if(net.host&&net.full!==(o.length>=3)){net.full=o.length>=3;net.room.presence({full:net.full}).catch(()=>{})}
+  const cap=game==='t'?7:3;if(net.host&&net.full!==(o.length>=cap)){net.full=o.length>=cap;net.room.presence({full:net.full}).catch(()=>{})}
   net.spect=!net.host&&!!net.d&&Array.isArray(net.d.hum)&&net.d.hum.indexOf(mePeer())<0;
   const early=!net.met;net.met=true;
   for(const p of o)if(!net.known.has(p.peer)){const n=clean(p.presence.name,'朋友');net.known.set(p.peer,{n});
@@ -941,17 +992,17 @@ function heard(){
   }
   for(const p of o){ // 朋友丟東西
     const c=p.presence.toss,t=Number(c?.t)||0,first=net.toss[p.peer]===undefined;if(first||t>net.toss[p.peer]){net.toss[p.peer]=t;
-      if(!first&&TOSS[c.k]&&net.d&&net.d.hum.includes(p.peer)&&c.to>=0&&c.to<4&&notes.length<8){
-        const a=(net.d.hum.indexOf(p.peer)-net.seat+4)%4,b=(c.to-net.seat+4)%4,text=tossText(clean(p.presence.name,'朋友'),b===0&&!net.spect?'你':clean(net.d.names[c.to],'大家'),c.k);
+      if(!first&&TOSS[c.k]&&net.d&&net.d.hum.includes(p.peer)&&c.to>=0&&c.to<cnt()&&notes.length<8){
+        const a=(net.d.hum.indexOf(p.peer)-net.seat+cnt())%cnt(),b=(c.to-net.seat+cnt())%cnt(),text=tossText(clean(p.presence.name,'朋友'),b===0&&!net.spect?'你':clean(net.d.names[c.to],'大家'),c.k);
         notes.push(cfg.prank?prank(a,b,c.k,text):{low:true,ms:0,after:text,go(){}})}}
   }
   for(const p of o){ // 朋友送禮物
     const c=p.presence.gift,t=Number(c?.t)||0,first=net.gift[p.peer]===undefined;if(first||t>net.gift[p.peer]){net.gift[p.peer]=t;
-      if(!first&&GIFT[c.k]&&net.d&&net.d.hum.includes(p.peer)&&c.to>=0&&c.to<4){
-        const a=(net.d.hum.indexOf(p.peer)-net.seat+4)%4,b=(c.to-net.seat+4)%4;if(!net.spect&&G&&!G.over){if(net.bal[a]!==null)net.bal[a]=Math.max(0,net.bal[a]-GIFT[c.k].p);give(b,c.k)}
+      if(!first&&GIFT[c.k]&&net.d&&net.d.hum.includes(p.peer)&&c.to>=0&&c.to<cnt()){
+        const a=(net.d.hum.indexOf(p.peer)-net.seat+cnt())%cnt(),b=(c.to-net.seat+cnt())%cnt();if(!net.spect&&G&&!G.over){if(net.bal[a]!==null)net.bal[a]=Math.max(0,net.bal[a]-GIFT[c.k].p);give(b,c.k)}
         notes.push({ms:c.k===2?2300:1300,after:`${clean(p.presence.name,'朋友')}送${b===0&&!net.spect?'你':clean(net.d.names[c.to],'大家')}${GIFT[c.k].n}`,go(){sfx('gift',c.k,b)}})}}
     const q=p.presence.tip,t2=Number(q?.t)||0,f2=net.tips[p.peer]===undefined;if(f2||t2>net.tips[p.peer]){net.tips[p.peer]=t2;
-      if(!f2&&TIP[q.k]&&net.d){const a=(net.d.hum.indexOf(p.peer)-net.seat+4)%4;if(net.d.hum.includes(p.peer)&&!net.spect&&G&&!G.over&&net.bal[a]!==null)net.bal[a]=Math.max(0,net.bal[a]-TIP[q.k]);notes.push(`${clean(p.presence.name,'朋友')}給${MAID}小費 ${yuan(TIP[q.k])}`)}}
+      if(!f2&&TIP[q.k]&&net.d){const a=(net.d.hum.indexOf(p.peer)-net.seat+cnt())%cnt();if(net.d.hum.includes(p.peer)&&!net.spect&&G&&!G.over&&net.bal[a]!==null)net.bal[a]=Math.max(0,net.bal[a]-TIP[q.k]);notes.push(`${clean(p.presence.name,'朋友')}給${MAID}小費 ${yuan(TIP[q.k])}`)}}
     const m=!!p.presence.mic;if(m!==!!net.mics[p.peer]){net.mics[p.peer]=m;music();if(net.d)notes.push(`${clean(p.presence.name,'朋友')}${m?'開了':'關了'}麥克風`);if(G&&!net.spect&&scene)draw()}
   }
   if(notes.length&&!timer)wait(()=>next(),0);
@@ -959,11 +1010,11 @@ function heard(){
   if(w){
     const boss=net.host||net.boss,names=o.map(p=>clean(p.presence.name,'朋友')+(p.peer===net.boss?'（房主）':''));
     const wait=net.d&&net.d.hum?.indexOf(mePeer())<0;
-    const t=(names.length?`房間裡有你和${names.join('、')}。`:'房間裡目前只有你。')+(net.host?(names.length?'可以開始發牌了。':'等朋友加入，或直接開始跟電腦玩。'):!boss?'還沒找到房主，請確認號碼。':wait?net.d.hum.every(Boolean)?'現在四個人都滿了，你可以先聽，等有人離開。':'這一局已經開始，你可以先聽，下一局會加你進來。':'等房主發牌。');
+    const t=(names.length?`房間裡有你和${names.join('、')}。`:'房間裡目前只有你。')+(net.host?(names.length?'可以開始發牌了。':'等朋友加入，或直接開始跟電腦玩。'):!boss?'還沒找到房主，請確認號碼。':wait?net.d.hum.every(Boolean)?'位子都滿了，你可以先聽，等有人離開。':'這一局已經開始，你可以先聽，下一局會加你進來。':'等房主發牌。');
     if(t!==net.people){net.people=t;w.textContent=t;clearTimeout(net.st);net.st=setTimeout(()=>net&&$('who')&&say(t,false),1200)}
   }
   ready();
-  if(!net.host&&net.d&&net.d.id!==net.id){
+  if(game==='t')TX.join();else if(!net.host&&net.d&&net.d.id!==net.id){
     if(net.d.hum?.indexOf(mePeer())>=0){
       if(net.ready||(G&&!G.over))takeDeal();
       else if(net.told!==net.d.id){net.told=net.d.id;say('房主發了新的一局，請按下一局',false)}
@@ -971,8 +1022,9 @@ function heard(){
   }
   if(!timer)next();
 }
-function askNext(){net.ready=true;if(net.d&&net.d.id!==net.id&&net.d.hum?.indexOf(mePeer())>=0)takeDeal();else say('等房主發牌，發好會自動開始',false)}
+function askNext(){net.ready=true;if(game==='t')return TX.join()||say('等房主發牌，發好會自動開始',false);if(net.d&&net.d.id!==net.id&&net.d.hum?.indexOf(mePeer())>=0)takeDeal();else say('等房主發牌，發好會自動開始',false)}
 function netDeal(swap){
+  if(game==='t')return TX.deal(swap);
   if(!coin||coin<net.rule.need)return oops('你的錢不夠這個房間了，房間已經關閉。');
   const o=others().filter(p=>Number(p.presence.coin)>0&&p.presence.coin>=net.rule.need),hum=[mePeer(),null,null,null],old=net.hum||[],names=[cfg.name];
   old.forEach((p,i)=>{if(i&&p&&o.some(x=>x.peer===p))hum[i]=p});
@@ -1016,7 +1068,7 @@ function legal(p,c){ // 回傳牌型、null（pass）或 undefined（不合法�
 // 連線時等大家都按開始，最多等 60 秒
 const waiting=()=>others().filter(p=>net.d.hum.includes(p.peer)&&p.presence.rdy!==net.d.id).map(p=>clean(p.presence.name,'朋友'));
 function ready(){
-  if(!net||!net.d||!net.d.hum||net.spect||net.d.id!==net.id)return;const late=Date.now()-net.dealt>60000;
+  if(game==='t'||!net||!net.d||!net.d.hum||net.spect||net.d.id!==net.id)return;const late=Date.now()-net.dealt>60000;
   if(net.host&&!net.d.go&&((net.pressed===net.id&&!waiting().length)||late)){net.d={...net.d,go:true};publish()}
   if(!net.d.go||!G||G.live!==false)return;
   if(net.pressed!==net.id){net.pressed=net.id;close();draw();notes.unshift('時間到，開始了')}
