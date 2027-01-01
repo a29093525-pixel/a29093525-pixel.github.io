@@ -360,7 +360,10 @@ function result(){
   const h=$('pt'),f=()=>{if($('pt')===h)h.focus()};if(!small)chips(d>0,tier(G.bet));save();
   setTimeout(()=>{if($('pt')===h&&!(cfg.maid!=='none'&&!small&&maidSay(ml,()=>setTimeout(f,150))))f()},small?60:1000);
 }
-function resume(){if(cfg.rpt!=='vo'&&!vox)pickVoice();close();draw();if(mineNow()&&G.seen===G.T.k)return cue(deskText(),'deal',undefined,0,0);wait(next,300)}
+function resume(){
+  // 中間去玩了大老二，錢可能變了：以現在的錢為準，不夠帶上桌的就少帶
+  if(live2()&&G.T&&!net){const T=G.T,lack=T.st[0]-coin;if(lack>0){T.st[0]-=lack;T.from[0]-=lack;G.st[0]=Math.max(0,G.st[0]-lack);T.ev.forEach(e=>{e.s.st[0]=Math.max(0,e.s.st[0]-lack)})}G.base=coin+G.put[0]}
+  if(cfg.rpt!=='vo'&&!vox)pickVoice();close();draw();if(mineNow()&&G.seen===G.T.k)return cue(deskText(),'deal',undefined,0,0);wait(next,300)}
 function quit(go2,ret){ // 離開這局：押下去的錢拿不回來
   const x=G.put[0];if(!x||G.fold[0]){G.over=true;save();if(net)drop();return go2()}
   open(`<h2 id="pt" tabindex="-1">放棄這局，已經押的 ${yuan(x)} 拿不回來，確定嗎？</h2><div class="col">${btn('a','x','不放棄，繼續打','main')}${btn('a','ok','確定放棄')}</div>`,d=>{
