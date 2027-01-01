@@ -62,6 +62,7 @@ h1,h2{margin:0;line-height:1.1;outline:0!important}
 .set{margin:16px 0}.set span,.set label{display:block;font-weight:700;margin-bottom:6px}select{font:inherit;font-weight:700;width:100%;min-height:50px;border-radius:12px;border:2px solid #fff;background:#fff;color:#15110f;padding:6px 12px}select:focus-visible{outline:4px solid #7fe3d0;outline-offset:2px}
 .panel [aria-pressed=true]{background:#bff3e8;color:#08342e;border-color:#bff3e8}
 input{font:inherit;font-size:20px;width:100%;min-height:50px;border-radius:12px;border:2px solid #fff;background:#fff;color:#15110f;padding:6px 12px;margin-top:6px}label{font-weight:700;display:block;margin-top:16px}
+.panel .show{margin:6px 0 12px}.sh>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sh em{font-style:normal;font-weight:800;padding:0 8px;border-radius:8px;background:#0005}.sh.win em{background:#ffe08a;color:#5f0d1a}.sh strong{margin-left:auto}.sh .cs{flex-wrap:nowrap;gap:4px;margin-top:8px}.sh .cs i:empty{width:6px}.sh .card{--w:min(54px,11vw)}.sh .dim{opacity:.38}.sh.win .top{outline:3px solid #ffe08a}
 .fan{display:flex;justify-content:center;margin:8px 0 18px}
 .fan .card{--w:88px;margin:0 -10px}
 s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin-right:10px}.panel button[aria-disabled=true]{opacity:.6}
@@ -80,8 +81,8 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* 德州撲克 */
-#pot,#call,#raise,#fold,#odds{display:none}
-.tx #play,.tx #pass,.tx #hint,.tx #sort{display:none}.tx #call,.tx #raise,.tx #fold,.tx #odds{display:block}
+#pot,#call,#raise,#fold{display:none}
+.tx #play,.tx #pass,.tx #hint,.tx #sort{display:none}.tx #call,.tx #raise,.tx #fold{display:block}
 #act #call{background:#fff;color:#7a1222;border-color:#fff}
 .tx#game{grid-template-columns:82px 1fr 82px;grid-template-rows:auto;grid-template-areas:none;gap:5px}
 .tx .seat{padding:3px 2px;justify-content:center;gap:0;border-radius:12px;align-self:center}.tx .seat svg{width:42px;height:42px}.tx .seat.p2 svg{width:42px;height:42px}.tx .seat.front svg{width:62px;height:62px}
@@ -92,14 +93,14 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 .tx #pot{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:17px}.tx #pot svg{height:44px;width:auto;max-width:190px}
 .tx #table .card{--w:min(42px,9.6vw)}.tx #pile{min-height:58px;transform:none!important}.tx #say{font-size:16px}
 .tx #hand{--w:84px;min-height:0;padding:0;gap:14px;align-items:center;justify-content:center}.tx #hand .card{margin:0}.tx #hand .mine{display:flex;gap:8px}.tx #hand p{margin:0;font-weight:800;font-size:19px;max-width:170px}.tx #hand.off .mine{opacity:.5}
-.tx #act button:nth-child(n){grid-column:span 2}.tx #act.net #me:nth-child(n){grid-column:span 2}.tx #act:not(.net) #odds,.tx #act:not(.net) #me{grid-column:span 3}
+.tx #act button:nth-child(n){grid-column:span 2}.tx #act.net #me:nth-child(n){grid-column:span 2}.tx #act:not(.net) #me:nth-child(n){grid-column:1/-1}
 .chipfly{position:fixed;left:0;top:0;width:30px;height:30px;z-index:8;pointer-events:none}
 @media(orientation:landscape) and (max-height:620px){
  .tx#game{grid-template-columns:84px 1fr 84px 172px;grid-template-rows:auto minmax(120px,1fr) auto}
  .tx .seat svg,.tx .seat.p2 svg{width:36px;height:36px}.tx .seat.front{flex-direction:row;gap:8px;justify-self:center;padding:2px 12px}.tx .seat.front svg{width:46px;height:46px}
  .tx #table{min-height:0;padding:4px 4px 4px 104px!important;justify-content:center;gap:3px}.tx #maid{left:2px;margin:0;top:auto;bottom:0;width:96px;height:100%}.tx #maid svg{width:92px;max-height:100%}.tx #table .adj{left:98px;top:0;width:calc(100% - 98px);height:100%}
  .tx #pot{flex-direction:row;gap:8px;font-size:16px}.tx #pot svg{height:30px}.tx #table .card{--w:min(38px,5vw)}.tx #pile{min-height:0}.tx #hand{--w:min(66px,18vh)}
- .tx #act button:nth-child(n),.tx #act.net #me:nth-child(n),.tx #act:not(.net) #odds,.tx #act:not(.net) button:nth-child(n){grid-column:auto}.tx #act:not(.net) #me:nth-child(n){grid-column:span 2}
+ .tx #act button:nth-child(n),.tx #act.net #me:nth-child(n),.tx #act:not(.net) button:nth-child(n){grid-column:auto}.tx #act:not(.net) #me:nth-child(n),.tx #act:not(.net) #fold:nth-child(n){grid-column:span 2}
 }
 </style></head><body>
 <main id="game" hidden>
@@ -108,14 +109,14 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
  <div id="table"><div id="maid" aria-hidden="true"></div><span id="pot" aria-hidden="true"></span><span id="pile" aria-hidden="true"></span><span id="say" aria-hidden="true"></span><input type="range" class="adj" id="tadj" min="0" max="100" value="50"></div>
  <div id="hand" role="group" aria-label="你的手牌"></div>
  <div id="act" role="group" aria-label="動作">
-  <button id="call" class="main2"></button><button id="raise">加注</button><button id="fold">蓋牌</button><button id="odds">勝算</button><button id="play">出牌</button><button id="pass">Pass</button><button id="hint">提示</button><button id="sort">排牌</button><button id="mic" hidden>麥克風</button><button id="me"></button>
+  <button id="call" class="main2"></button><button id="raise">加注</button><button id="fold">蓋牌</button><button id="play">出牌</button><button id="pass">Pass</button><button id="hint">提示</button><button id="sort">排牌</button><button id="mic" hidden>麥克風</button><button id="me"></button>
  </div>
 </main>
 <section id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="pt"></section>
 <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <script src="peerjs.min.js"></script>
 <script src="room.js?v=8"></script>
-<script src="holdem.js?v=3"></script>
+<script src="holdem.js?v=4"></script>
 <script>
 // ---------- 牌：id = 點數*4+花色，數字越大牌越大 ----------
 const R=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],S=['♣','♦','♥','♠'],SN=['梅花','方塊','紅心','黑桃'];
@@ -484,11 +485,16 @@ const seatHTML=n=>Array.from({length:n},(_,i)=>n-i).map(i=>`<button class="seat 
 const ICON=['<circle cx="50" cy="27" r="22"/><circle cx="26" cy="58" r="22"/><circle cx="74" cy="58" r="22"/><path d="M44 50h12q-1 32 12 45H32q13-13 12-45z"/>','<path d="M50 3Q66 30 90 50 66 70 50 97 34 70 10 50 34 30 50 3z"/>','<path d="M50 94C24 70 5 54 5 32A24 24 0 0 1 50 21 24 24 0 0 1 95 32C95 54 76 70 50 94z"/>','<path d="M50 4C60 24 93 42 93 64A21 21 0 0 1 55 73Q56 88 68 96H32Q44 88 45 73A21 21 0 0 1 7 64C7 42 40 24 50 4z"/>'];
 const suit=(x,k='')=>`<svg class="${k}" viewBox="0 0 100 100">${ICON[x]}</svg>`;
 const cardIn=c=>`<span class="c"><i>${R[rk(c)]}</i>${suit(su(c))}</span>${suit(su(c),'m')}`,cls=c=>'card'+(su(c)===1||su(c)===2?' red':'');
-const cardBtn=(c,inGroup)=>`<button class="${cls(c)}" data-c="${c}" ${inGroup?'tabindex="-1"':`aria-label="${nm(c)}"`}><span aria-hidden="true" style="display:contents">${cardIn(c)}</span></button>`;
+const cardBtn=(c,inGroup)=>`<button class="${cls(c)}" data-c="${c}" ${inGroup?'tabindex="-1"':''}${inGroup&&!PC?'':` aria-label="${nm(c)}"`}><span aria-hidden="true" style="display:contents">${cardIn(c)}</span></button>`;
 // 旁白上下滑：range 永遠停在 50，只看往哪個方向動
+// 電腦（滑鼠和鍵盤）改用一般按鈕：NVDA 遇到滑桿會切換模式，方向鍵和快速鍵就不能用了
+const PC=matchMedia('(hover:hover) and (pointer:fine)').matches;
+if(PC){$('tadj').outerHTML='<button class="adj" id="tadj"></button>';for(const[i,t]of[['seats','對手'],['table','檯面'],['hand','你的手牌'],['act','出牌']])$(i).insertAdjacentHTML('beforebegin',`<h2 class="sr" id="h-${i}">${t}</h2>`);
+  addEventListener('keydown',e=>{if(e.key==='Enter'&&e.ctrlKey&&G&&!G.tx&&!$('game').hidden&&$('panel').hidden){e.preventDefault();e.stopPropagation();if(!e.repeat)$('play').click()}},true)}
+const heads=(t,h,a)=>{if(PC){$('h-table').textContent=t;$('h-hand').textContent=h;$('h-act').textContent=a}};
 let tpos=0,pos=[];
 const step=(e,p,n)=>{const v=+e.value;e.value=50;return v===50?p:(p+(v<50?1:n-1))%n};
-function tableAdj(){const e=$('tadj'),c=G.top?order(G.top.m.c):[];e.setAttribute('aria-label',(G.over?'':G.turn?`現在是${NAMES[G.turn]}。`:'現在換你。')+tableText());e.setAttribute('aria-valuetext',tpos?nm(c[tpos-1]):c.length?`${c.length} 張`:'沒有牌')}
+function tableAdj(){const e=$('tadj'),c=G.top?order(G.top.m.c):[];e.setAttribute('aria-label',(G.over?'':G.turn?`現在是${NAMES[G.turn]}。`:'現在換你。')+tableText()+(PC&&c.length>2?`：${c.map(nm).join('、')}`:''));if(!PC)e.setAttribute('aria-valuetext',tpos?nm(c[tpos-1]):c.length?`${c.length} 張`:'沒有牌')}
 $('tadj').oninput=e=>{if(G.tx)return TX.swipe(e.target);tpos=step(e.target,tpos,(G.top?G.top.m.c.length:0)+1);tableAdj()};
 let locked=true; // 沒輪到你：能聽，不能選
 const items=i=>['all',...order(G.groups[i])];
@@ -497,7 +503,7 @@ function hand(){
   locked=!(G.turn===0&&!G.over&&G.live!==false);G.groups.sort((a,b)=>front(a)-front(b)); // 散牌、一對、五張，各自由小到大
   const rest=minus(G.h[0],G.groups.flat()),key=JSON.stringify([G.groups,rest]);
   if(key!==handKey){handKey=key; // 牌沒變就不重畫，旁白的位置才不會跑掉
-    $('hand').innerHTML=(rest.length?`<div class="loose">${rest.map(c=>cardBtn(c)).join('')}</div>`:'')+G.groups.map((g,i)=>`<div class="grp" data-g="${i}"><span aria-hidden="true">${TN[read(g).t]}</span><div aria-hidden="true">${order(g).map(c=>cardBtn(c,true)).join('')}</div><input type="range" class="adj" min="0" max="100" value="50"></div>`).join('')}
+    $('hand').innerHTML=(rest.length?`<div class="loose">${rest.map(c=>cardBtn(c)).join('')}</div>`:'')+G.groups.map((g,i)=>`<div class="grp" data-g="${i}"><span aria-hidden="true">${TN[read(g).t]}</span>${PC?'<button class="adj"></button>':''}<div${PC?'':' aria-hidden="true"'}>${order(g).map(c=>cardBtn(c,true)).join('')}</div>${PC?'':'<input type="range" class="adj" min="0" max="100" value="50">'}</div>`).join('')}
   const g=G.groups.length+(rest.length?1:0);$('hand').style.setProperty('--g',g);$('hand').style.setProperty('--k',Math.max(1,G.h[0].length-g));
   pos=G.groups.map(()=>0);
   $('hand').setAttribute('aria-label',`你的手牌，${G.h[0].length} 張${G.la?.[0]?'，你拉了，要整手一起出':''}${locked?'，還沒輪到你':''}`);
@@ -520,7 +526,7 @@ $('game').addEventListener('click',e=>{const b=e.target.closest('.seat');gaze(b?
 function faces(){const key=NAMES.join();if(key===shown)return;shown=key;const f=NAMES.map(n=>POOL[n]||0),free=[1,2,3].filter(x=>!f.includes(x));document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p;b.querySelector('em').innerHTML=face(f[p]||free.shift()||p,p)})}
 const cnt=()=>net?.d?.hum?.length||NAMES.length;
 const gifts=p=>G.gifts?.[p]||[],micOf=p=>!!net&&p>0&&!!net.d?.hum&&others().some(x=>x.presence.mic&&x.peer===net.d.hum[(p+net.seat)%cnt()]);
-function draw(from=-1){$('game').classList.toggle('tx',!!G.tx);if(G.tx)return TX.draw();TX.seats(3);faces();document.body.classList.toggle('dark',cfg.face!=='light');
+function draw(from=-1){$('game').classList.toggle('tx',!!G.tx);if(G.tx)return TX.draw();TX.seats(3);heads('檯面','你的手牌','出牌');faces();document.body.classList.toggle('dark',cfg.face!=='light');
   document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p,n=G.h[p].length;b.querySelector('b').textContent=NAMES[p];b.querySelector('span').textContent=G.la?.[p]?`拉了 ${n} 張`:`剩 ${n} 張`;b.classList.toggle('la',!!G.la?.[p]);b.classList.toggle('on',G.turn===p&&!G.over);b.setAttribute('aria-label',`${NAMES[p]}，${G.turn===p&&!G.over?'正在想，':''}${G.la?.[p]?`拉了，剩${n===1?'一張':n===2?'一對':'五張'}`:`剩 ${n} 張`}${G.last[p]?'，剛剛'+G.last[p]:''}${gifts(p).length?`，面前有${gifts(p).map(k=>GIFT[k].n).join('、')}`:''}${micOf(p)?'，麥克風開著':''}`);b.querySelector('.gifts').innerHTML=gifts(p).slice(-3).map(k=>`<svg viewBox="0 0 100 100">${GIFT[k].art}</svg>`).join('')});
   const xy=[['0','160px','0deg'],['240px','0','40deg'],['0','-140px','180deg'],['-240px','0','-40deg']][from>0?+seatOf(from).className.match(/p(\d)/)[1]:0];if(G.turn===0&&G.turn!==turned)look=0;turned=G.turn;spin();
   $('pile').style.cssText=`--x:${xy[0]};--y:${xy[1]};--r:${xy[2]};transform:rotate(${[0,3,0,-3][G.top?G.top.p:0]}deg)`;
@@ -531,18 +537,19 @@ function draw(from=-1){$('game').classList.toggle('tx',!!G.tx);if(G.tx)return TX
 function acts(){$('mic').hidden=!net;$('act').classList.toggle('net',!!net);$('mic').textContent=live?'麥克風 開':'麥克風 關';$('mic').setAttribute('aria-label',live?'麥克風，開':'麥克風，關');$('mic').classList.toggle('live',!!live);$('me').textContent=`我\n${yuan(coin)}`;$('me').setAttribute('aria-label',`我，有 ${yuan(coin)}，點兩下看戰績和設定`);const me=G.turn===0&&!G.over;$('play').setAttribute('aria-disabled',!me);$('hint').setAttribute('aria-disabled',!me);$('pass').setAttribute('aria-disabled',!me||!G.top)}
 function mark(){
   document.querySelectorAll('#hand .card').forEach(b=>b.setAttribute('aria-pressed',sel.has(+b.dataset.c)));
-  document.querySelectorAll('#hand .grp').forEach((d,i)=>{const g=G.groups[i],e=d.querySelector('input'),x=items(i)[pos[i]],n=g.filter(c=>sel.has(c)).length;
+  document.querySelectorAll('#hand .grp').forEach((d,i)=>{const g=G.groups[i],e=d.querySelector('.adj'),x=items(i)[pos[i]],n=g.filter(c=>sel.has(c)).length;
+    if(PC){e.setAttribute('aria-label',`整組${read(g).s}`);return e.setAttribute('aria-pressed',n===g.length)}
     e.setAttribute('aria-label',read(g).s);
     e.setAttribute('aria-valuetext',x==='all'?`${g.length} 張`+(n===g.length?'，已選':n?`，選了 ${n} 張`:''):nm(x)+(sel.has(x)?'，已選':''))});
 }
 function selText(){if(!sel.size)return'沒有選牌';const m=read([...sel]);return m?`選了${m.s}`:`選了 ${sel.size} 張`}
-$('hand').oninput=e=>{const i=+e.target.closest('.grp').dataset.g;pos[i]=step(e.target,pos[i],items(i).length||1);mark()};
+$('hand').oninput=e=>{if(PC)return;const i=+e.target.closest('.grp').dataset.g;pos[i]=step(e.target,pos[i],items(i).length||1);mark()};
 let tapped=0;
 function pick(d,card,x0,y0,finger){ // d：所在的組；card：直接點到的牌；x0,y0：手指位置
   if(notMe())return;
   let x=card?+card.dataset.c:undefined,i=d?+d.dataset.g:-1;
   if(d&&!card){ // 旁白點兩下會落在正中央，那裡是標籤和牌之間；手指點到牌就選那張，點到標籤選整組
-    const e=d.querySelector('input').getBoundingClientRect(),mid=Math.abs(x0-e.left-e.width/2)<1.6&&Math.abs(y0-e.top-e.height/2)<1.6;
+    const e=d.querySelector('.adj').getBoundingClientRect(),mid=Math.abs(x0-e.left-e.width/2)<1.6&&Math.abs(y0-e.top-e.height/2)<1.6;
     const hit=mid?null:[...d.querySelectorAll('.card')].reverse().find(k=>{const q=k.getBoundingClientRect(),up=-new DOMMatrix(getComputedStyle(k).transform).m42;return x0>=q.left&&x0<=q.right&&y0>=q.top&&y0<=q.bottom+up});
     x=hit?+hit.dataset.c:finger&&!mid?items(i)[0]:items(i)[pos[i]];
     if(x==='all'){const g=G.groups[i],all=g.every(c=>sel.has(c));sel.clear();if(!all)g.forEach(c=>sel.add(c));mark();return say(selText(),false)}
@@ -590,7 +597,7 @@ $('hint').onclick=()=>{if(notMe())return;
     if(d.a==='pass'){close();draw();setTimeout(()=>$('pass').focus(),60);return $('pass').click()}
     back('hint')});
 };
-['call','raise','fold','odds'].forEach(k=>$(k).onclick=()=>TX.press(k));$('me').onclick=menu;$('sort').onclick=()=>{if(!G.over)sorter(G.live===false&&!(net&&net.pressed===net.id))};$('mic').onclick=toggleMic;
+['call','raise','fold'].forEach(k=>$(k).onclick=()=>TX.press(k));$('me').onclick=menu;$('sort').onclick=()=>{if(!G.over)sorter(G.live===false&&!(net&&net.pressed===net.id))};$('mic').onclick=toggleMic;
 // ---------- 面板 ----------
 function open(html,on,late=60){halt();const P=$('panel');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
 function close(){scene=1;$('panel').hidden=true;$('game').hidden=false;$('game').inert=false}
@@ -804,6 +811,7 @@ function rules(ret){
   <li>發牌後先由小到大排好，你可以選要排順子、葫蘆或一對，也可以請遊戲全部排好，再按開始。打到一半想改，按排牌。還沒輪到你時，牌可以聽，但是不能選。輪到你時會先叮咚，再念換你。選好牌以後，按出牌。</li>
   <li>一組牌可以拆開：用手指點哪一張就選哪一張，點上面的字選整組。</li>
   <li>提示：按提示會列出能出的牌，不用拆的在前面，要拆的會說拆掉哪一組。選了以後再按出牌。</li>
+  <li>電腦的讀屏軟體：按 H 跳到對手、檯面、你的手牌、出牌。選好牌以後，按 Ctrl 加 Enter 直接出牌。</li>
   <li>忘記檯面是什麼，就摸畫面中間的檯面，會念出每張牌的花色。點兩下會念這一輪誰出了什麼。</li></ul>${btn('a','x','知道了','main')}`,()=>ret());
 }
 const CHEER=['哇，好多錢啊，哈哈哈！','哈哈哈，錢錢錢，通通進來！','發財啦，哈哈哈！'],OUCH=['唉呀，錢噴掉了！','叮叮噹噹，錢飛走了！','我的錢啊，噴掉了！'];
