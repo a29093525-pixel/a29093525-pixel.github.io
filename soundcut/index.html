@@ -111,7 +111,7 @@ main{min-height:calc(100vh - 70px)}
 <section id="set" hidden><div class="in"><h1 id="setT" tabindex="-1">設定</h1>
 <h2>播放</h2>
 <label class="chk"><input type="checkbox" id="snip" checked>移動後自動播放</label>
-<p class="sub">版本 10</p>
+<p class="sub">版本 11</p>
 </div></section>
 </main>
 <div id="bar"><div id="msg" hidden aria-hidden="true"><div></div></div>
@@ -180,8 +180,8 @@ const tick=()=>{if(player?.kind!=='main')return;draw();requestAnimationFrame(tic
 const label=()=>{$('top').textContent=player?.top?'停止從頭播放':'從頭播放';$('play').textContent=player&&!player.top?(player.kind==='main'?'暫停':'停止試聽'):'播放'};
 // Wait for the spoken time to finish, then play on from the handle.
 const follow=(w,wait)=>{clearTimeout(snipT);if($('snip').checked)snipT=setTimeout(()=>listen(w,true,true),wait)};
-// From the start handle up to the end handle, or from the end handle on. Playing that began at a handle never moves one.
-const listen=(w,auto,fixed)=>{const from=w==='B'&&B<dur()?B:A,to=together()||from!==A?dur():B;if(from>=dur()){stop();if(!auto)say('後面沒有聲音了');return}return start(slice(segs,at(from),at(to)),'main',from,to,auto,!fixed)};
+// From the start handle up to the end handle (through: on to the end of the recording), or from the end handle on. Playing that began at a handle never moves one.
+const listen=(w,auto,fixed,through)=>{const from=w==='B'&&B<dur()?B:A,to=through||together()||from!==A?dur():B;if(from>=dur()){stop();if(!auto)say('後面沒有聲音了');return}return start(slice(segs,at(from),at(to)),'main',from,to,auto,!fixed)};
 
 /* view */
 const N={A:'起點',B:'終點'}, val=w=>w==='A'?A:B;
@@ -322,7 +322,7 @@ function press(){
   topAt=null;if(player&&!player.top){const t=player.set?here():null,main=player.kind==='main',w=active();stop();if(!main)return;
     if(t===null||!w){say('已暫停');return}
     put(w,snap(t));last=w;show();say(N[w]+'移到 '+fmt(val(w)));return}
-  listen('A')}
+  listen('A',false,false,true)}
 $('play').onclick=press;
 // Lets the system's play/pause (headphones, lock screen, VoiceOver's two-finger double tap where supported) reach the page.
 try{for(const a of ['play','pause'])navigator.mediaSession.setActionHandler(a,()=>{if(cur&&!$('edit').hidden)media()})}catch{}
