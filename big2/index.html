@@ -105,7 +105,7 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 <main id="game" hidden>
  <h1 class="sr">賭神牌桌</h1>
  <div id="seats"></div>
- <div id="table"><button id="maid" aria-label="荷官燕燕，點兩下跟她說話或給小費"></button><span id="pot" aria-hidden="true"></span><span id="pile" aria-hidden="true"></span><span id="say" aria-hidden="true"></span><input type="range" class="adj" id="tadj" min="0" max="100" value="50"></div>
+ <div id="table"><div id="maid" aria-hidden="true"></div><span id="pot" aria-hidden="true"></span><span id="pile" aria-hidden="true"></span><span id="say" aria-hidden="true"></span><input type="range" class="adj" id="tadj" min="0" max="100" value="50"></div>
  <div id="hand" role="group" aria-label="你的手牌"></div>
  <div id="act" role="group" aria-label="動作">
   <button id="call" class="main2"></button><button id="raise">加注</button><button id="fold">蓋牌</button><button id="odds">勝算</button><button id="play">出牌</button><button id="pass">Pass</button><button id="hint">提示</button><button id="sort">排牌</button><button id="mic" hidden>麥克風</button><button id="me"></button>
@@ -115,7 +115,7 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <script src="peerjs.min.js"></script>
 <script src="room.js?v=8"></script>
-<script src="holdem.js?v=1"></script>
+<script src="holdem.js?v=2"></script>
 <script>
 // ---------- 牌：id = 點數*4+花色，數字越大牌越大 ----------
 const R=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],S=['♣','♦','♥','♠'],SN=['梅花','方塊','紅心','黑桃'];
@@ -222,7 +222,6 @@ let NAMES=['你','阿土伯','孫小美','張無忌']; // 對手名字
 const LV=[{n:'小賭房',bet:50,need:0},{n:'中賭房',bet:100,need:10000},{n:'大戶房',bet:500,need:50000},{n:'賭神房',bet:1000,need:100000}],START=5000,LOW=1000,AID=2000,TIMES=3;
 const spare=()=>G?.tx&&!G.over?Math.max(0,coin-G.st[0]):coin,purse=()=>G?.tx&&!G.over?G.base:coin; // 可以花的錢；報給別人的錢
 function spend(x){coin-=x;if(G?.tx&&!G.over)G.base-=x}
-const poor=x=>G?.tx&&!G.over&&coin>=x?'錢都帶上桌了，這局打完再送':`錢不夠，還差 ${yuan(x-coin)}`;
 let coin=START,stats={n:0,w:0,run:0,best:0,max:0},level=0;
 const yuan=n=>Number(n).toLocaleString('en-US')+' 元',ruleText=v=>`${(v.g||game)==='t'?'大盲':'一張'} ${yuan(v.bet)}，${v.need?`要有 ${yuan(v.need)}`:'誰都可以進'}`;
 const tier=bet=>bet>=1000?3:bet>=500?2:bet>=100?1:0,skill=bet=>tier(bet)+1; // tier：房間等級；skill：電腦強度 1 到 4
@@ -234,10 +233,10 @@ let game='b';const shelf={b:null,t:null},GN={b:'大老二',t:'德州撲克'}; //
 function pick2(g){if(g===game)return;shelf[game]={G,N:NAMES};game=g;G=shelf[g]?.G||null;NAMES=shelf[g]?.N||['你','阿土伯','孫小美','張無忌'];handKey='';shown='';sel.clear()}
 const half=g=>{const x=g===game?G:shelf[g]?.G;return!!x&&!x.over}; // 這個遊戲有沒有打到一半
 function load(d){const was=game;game='b';shelf.t=d?.T?{G:d.T.G,N:d.T.N}:null;load2(d);if(was==='t')pick2('t')}
-function load2(d){if(!d)return;Object.assign(cfg,d.cfg);G=d.G||null;foes=d.foes||{};if(d.names)NAMES=d.names;
+function load2(d){if(!d)return;Object.assign(cfg,d.cfg,{stuck:'quiet',prank:true,face:'dark',maid:'some',buzz:true});delete cfg.mix;G=d.G||null;foes=d.foes||{};if(d.names)NAMES=d.names;
   if(Number.isFinite(d.coin)){coin=Math.max(0,d.coin);Object.assign(stats,d.stats);level=LV[d.level]?d.level:0;
     if(d.v!==2){coin*=10;stats.max*=10;G=null}}else G=null} // 舊版：錢乘以 10；規則改了，沒打完的那局不留
-let cfg={speed:180,sound:true,stuck:'quiet',prank:true,face:'dark',rpt:'rand',maid:'some',buzz:true,bgm:'off',mix:'mix',out:'',sex:'',seats:4},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
+let cfg={speed:180,sound:true,stuck:'quiet',prank:true,face:'dark',rpt:'rand',maid:'some',buzz:true,bgm:'off',out:'',sex:'',seats:4},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
 try{load(JSON.parse(localStorage.getItem('big2')||'null'))}catch(e){}
 function save(){try{const b=game==='b'?{G,N:NAMES}:shelf.b||{G:null},t=game==='t'?{G,N:NAMES}:shelf.t,o={v:2,foes,cfg,coin,stats,level,names:b.N,G:b.G,T:t};if(net){const old=JSON.parse(localStorage.getItem('big2')||'{}');o.names=old.names;o.G=old.G||null;o.T=old.T||null}localStorage.setItem('big2',JSON.stringify(o))}catch(e){}}
 // ---------- 聲音 ----------
@@ -245,7 +244,7 @@ function save(){try{const b=game==='b'?{G,N:NAMES}:shelf.b||{G:null},t=game==='t
 // iPhone 預設用 file，只在有音效時才用播放器，放完就放開。背景音樂用 Web Audio。
 let ac,ears=[],pool=[],poolAt=0,sndErr='';
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-const mixing=()=>cfg.mix!=='loud',outWay=()=>mixing()?'web':cfg.out||(IOS?'file':'web'),wantSound=()=>cfg.sound||cfg.bgm!=='off'||!!net;
+const outWay=()=>cfg.out||(IOS?'file':'web'),wantSound=()=>cfg.sound||cfg.bgm!=='off'||!!net;
 function wav(chs,rate){ // 16 位元音檔
   const n=chs[0].length,c=chs.length,b=new ArrayBuffer(44+n*c*2),v=new DataView(b),w=(o,t)=>[...t].forEach((x,k)=>v.setUint8(o+k,x.charCodeAt(0)));
   w(0,'RIFF');v.setUint32(4,36+n*c*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,c,true);v.setUint32(24,rate,true);v.setUint32(28,rate*c*2,true);v.setUint16(32,c*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*c*2,true);
@@ -253,16 +252,16 @@ function wav(chs,rate){ // 16 位元音檔
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
 }
 const oops2=e=>{if(e&&e.name!=='AbortError')sndErr=e.name||'未知錯誤'};
-const musicFile=()=>!mixing()&&cfg.out==='file';
-function session(){ // 音樂開著才標成「播放」；平常交還給手機
-  try{if(navigator.audioSession)navigator.audioSession.type=live?'play-and-record':mixing()?'ambient':(mus&&!musicFile())||cfg.out==='web'?'playback':'auto'}catch(e){}
+const musicFile=()=>cfg.out==='file';
+function session(){ // 背景音樂開著才標成「播放」；平常放完就交還給手機，讓別的 App 的音樂有機會繼續
+  try{if(navigator.audioSession)navigator.audioSession.type=live?'play-and-record':(mus&&!musicFile())||cfg.out==='web'?'playback':'auto'}catch(e){}
 }
 function unlock(){
   ears.forEach(a=>{if(a.srcObject&&a.paused)a.play().catch(()=>{})});
   if(!wantSound())return;
   try{
     session();
-    if((IOS||cfg.out==='file')&&!mixing()&&!pool.length){const q=wav([new Float32Array(4410)],44100);
+    if((IOS||cfg.out==='file')&&!pool.length){const q=wav([new Float32Array(4410)],44100);
       pool=[0,1,2,3,4].map(()=>{const a=new Audio(q);a.setAttribute('playsinline','');a.onended=()=>{if(!a.loop)a.free=true};a.play().catch(oops2);return a})} // 第一次點擊時先開通播放器，放完就停
     if(net&&!ears.length)ears=[0,1,2].map(()=>{const a=new Audio(wav([new Float32Array(2205)],44100));a.setAttribute('playsinline','');a.play().catch(()=>{});return a}); // 給朋友講話用
     ac=ac||new(window.AudioContext||window.webkitAudioContext)();
@@ -644,24 +643,9 @@ function pose(c,ms){const e=$('maid');e.classList.remove(c);void e.offsetWidth;e
 const MS={
   deal:['各位好，發牌囉','新的一局，發牌囉','來，看看這把手氣怎麼樣','牌洗好了，祝大家好運'],
   win:['恭喜，這筆錢是你的，收好喔','漂亮，這把打得真好','哇，大贏家，恭喜恭喜'],lose:['沒關係，下一把會更好','別灰心，牌有輪流轉','差一點而已，再來一把'],hot:['今天手氣真旺','你是不是偷偷練過','再贏下去，大家都要哭了'],
-  hi:['你好呀，今天想贏多少','嗨，歡迎回來','你好，牌桌都幫你擦乾淨了','晚點再聊，先看你的牌喔，開玩笑的，你好','哈囉，今天看起來精神很好'],
-  chat:['我最喜歡聽洗牌的聲音，很療癒','有人一手同花順，結果緊張到忘記出，好可惜','我的祕訣是，老二不要太早出','我看過有人用一張 3 贏了整局','打牌要看牌，也要看人','今天牌桌很熱鬧呢','你知道嗎，梅花 3 雖然最小，但是可以先出','累了記得喝水休息一下','我下班以後也會打牌，可是常常輸','別人 pass 的時候，要記得他沒有什麼牌'],
-  nice:['謝謝你，害我都不好意思了','嘴巴真甜，可是牌不會因此變好喔','你也很棒呀','哈哈，謝謝，這樣我發牌更有力氣了'],
-  tip:[['謝謝你，你人真好','收到了，謝謝'],['哇，謝謝老闆，祝你好運','謝謝，你真大方'],['天啊，太大方了，謝謝老闆','今天晚餐有著落了，謝謝你']],
-  tchat:['我最喜歡聽洗牌的聲音，很療癒','打牌要看牌，也要看人','今天牌桌很熱鬧呢','累了記得喝水休息一下','我下班以後也會打牌，可是常常輸','撲克最重要的是，知道什麼時候要蓋牌','兩張牌不好就蓋掉，不丟臉','有人一直跟，不代表他有牌，也可能只是好奇','全下以前，先深呼吸一下','位置很重要，越晚說話越有利','常常蓋牌的人突然加注，要小心喔'],
   bet:['哇，好大一注','膽子真大','這一把刺激了','籌碼堆得好高喔'],
   five:['這手漂亮','哇，好大一手','厲害']};
 const TIP=[50,100,500];
-function maid(){
-  const show=(t,id)=>{open(`<h2 id="pt" tabindex="-1">${t||`荷官${MAID}，要跟她說什麼？`}</h2><div class="row">${btn('m','hi','打招呼')}${btn('m','chat','聊天')}${btn('m','nice','稱讚她')}</div><h3 id="purse">給小費，你有 ${yuan(coin)}</h3><div class="row">${TIP.map((x,i)=>btn('p',i,yuan(x))).join('')}</div><div class="col">${btn('a','x','回到牌局','main')}</div>`,d=>{
-    if(d.a)return back('maid');
-    const talkBack=t=>{const w=maidSay(t);if(w)$('pt').textContent=`${MAID}說：${t}`;else show(`${MAID}說：${t}`)};
-    if(d.m){pose('happy',2500);return talkBack(any1(MS[G.tx&&d.m==='chat'?'tchat':d.m]))}
-    const x=TIP[d.p];if(spare()<x)return say(poor(x),false);
-    spend(x);if(net){net.bal[0]=coin;net.room.presence({coin:purse(),tip:{t:Date.now(),k:+d.p}}).catch(()=>{})}save();sfx('gift',0);$('purse').textContent=`給小費，你有 ${yuan(coin)}`;pose('happy',3000);talkBack(any1(MS.tip[d.p]))})};
-  show();
-}
-$('maid').onclick=()=>{if(!G.over)maid()};
 // ---------- 喊話 ----------
 const TALK=['你好','快一點啦','這手漂亮'],
   REPLY=[['你好你好，手下留情啊','來來來，坐下來打牌','你好，今天手氣好嗎'],['別急別急，我在想','好啦好啦，催什麼','慢慢來比較快'],['過獎過獎','哈哈，運氣好啦','你也不差啊'],['差一點就贏你了','下次沒這麼好運喔','我也嚇一跳'],['下一局換我贏','哼，等著瞧','厲害厲害']];
@@ -676,9 +660,7 @@ function give(p,k){G.gifts=G.gifts||{};(G.gifts[p]=G.gifts[p]||[]).push(k);if(!$
 function talk(p){
   const peer=net&&net.d.hum[(p+net.seat)%cnt()],q=peer&&others().find(x=>x.peer===peer)?.presence,F=foes[NAMES[p]]||{n:0,w:0,sum:0},N=x=>Math.max(0,Math.floor(Number(x)||0));
   open(`<h2 id="pt" tabindex="-1">${NAMES[p]}</h2><p>${q?`有 ${yuan(N(q.coin))}，總共玩 ${N(q.st?.n)} 局，贏 ${N(q.st?.w)} 局。`:'電腦玩家。'}${F.n?`跟你打過 ${F.n} 局，他贏 ${F.w} 局，總共${F.sum<0?'輸':'贏'} ${yuan(Math.abs(F.sum))}。`:'還沒跟你打完過一局。'}</p>
-  <h3>打招呼</h3><div class="row">${TALK.map((t,i)=>btn('k',i,t)).join('')}</div><h3>嚇嚇他</h3><div class="row">${[0,2,3].map(i=>btn('t',i,i===3?'開槍':'丟'+TOSS[i][0])).join('')}</div>
-  <h3>送禮物，你有 ${yuan(coin)}</h3><div class="row">${GIFT.map((g,i)=>btn('g',i,`${g.n}，${yuan(g.p)}`)).join('')}</div><div class="col">${btn('a','x','回到牌局','main')}</div>`,d=>{
-    if(d.g!==undefined&&GIFT[d.g].p>spare())return say(poor(GIFT[d.g].p),false);
+  <div class="col">${btn('k',0,'打招呼')}${btn('t',0,'丟東西')}${btn('a','x','回到牌局','main')}</div>`,d=>{
     if(d.t!==undefined&&Date.now()-tossed<10000)return say(`再等 ${Math.ceil((10000-Date.now()+tossed)/1000)} 秒才能再丟`,false);
     close();draw();setTimeout(()=>seatOf(p).focus(),60);
     const bot=!net||!net.d.hum[(p+net.seat)%cnt()],any=a=>a[Math.random()*a.length|0],to=net?(p+net.seat)%cnt():p,on=()=>G.turn||net||G.tx?next():say('換你',false);
@@ -686,13 +668,9 @@ function talk(p){
       say(`你對${NAMES[p]}說：${TALK[d.k]}`+(bot?`。${NAMES[p]}回：${any(REPLY[d.k])}`:''));
       if(net)net.room.presence({chat:{t:Date.now(),k:+d.k,to}}).catch(()=>{});
     }else if(d.t!==undefined){
-      const k=+d.t;tossed=Date.now();notes.unshift(prank(0,p,k,tossText('你',NAMES[p],k)+(bot?`${NAMES[p]}說：${any(OUCHY)}`:'')));
+      const k=[0,2,3][Math.random()*3|0];tossed=Date.now();notes.unshift(prank(0,p,k,tossText('你',NAMES[p],k)+(bot?`${NAMES[p]}說：${any(OUCHY)}`:'')));
       if(bot&&Math.random()<.35){const z=[0,2,3][Math.random()*3|0];notes.push(prank(p,0,z,tossText(NAMES[p],'你',z)))}
       if(net)net.room.presence({toss:{t:Date.now(),k,to}}).catch(()=>{});
-      return wait(on,0);
-    }else if(d.g!==undefined){
-      const k=+d.g;spend(GIFT[k].p);if(net){net.bal[0]=coin;net.room.presence({coin:purse(),gift:{t:Date.now(),k,to}}).catch(()=>{})}
-      give(p,k);save();notes.unshift({ms:k===2?2300:1300,after:`你送${NAMES[p]}${GIFT[k].n}，剩 ${yuan(coin)}`+(bot?`。${NAMES[p]}說：${any(['哇，謝謝老闆！','這怎麼好意思','太感動了，但是牌我不會讓喔'])}`:''),go(){sfx('gift',k,p)}});
       return wait(on,0);
     }
     if(net||G.turn||G.tx||d.k!==undefined)wait(on);
@@ -795,29 +773,14 @@ function giveUp(label,go,ret){
 }
 function menu(){
   if(G.tx)return TX.menu();
-  open(`<h2 id="pt" tabindex="-1">我，有 ${yuan(coin)}</h2><p>這裡是${net?net.rule.n:LV[level].n}，一張 ${yuan(G.bet)}。玩了 ${stats.n} 局，贏 ${stats.w} 局，現在連贏 ${stats.run} 局，一局最多贏 ${yuan(stats.max)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','say','再念一次剛剛的話')}${btn('a','ask','邀請朋友')}${btn('a','set','設定')}${btn('a','rule','玩法說明')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','swap','放棄這局，換三位對手')+btn('a','home','先回首頁，這局留著')}</div>`,
-  d=>({x:()=>back('me'),ask:inviteNow,say:()=>say(lastSay,false),set:()=>settings(menu),rule:()=>rules(menu),quit:()=>giveUp('再開房間或加入',()=>netHome(),()=>back('me')),new:()=>giveUp('重新發牌',deal,()=>back('me')),swap:()=>giveUp('換三位對手，重新發牌',fresh,()=>back('me')),home})[d.a]());
-}
-function soundTest(ret){
-  if(mixing()){cfg.sound=true;save();unlock();setTimeout(()=>sfx('turn',0,0,true),2200);
-    return open(`<h2 id="pt" tabindex="-1">等一下會叮咚兩聲</h2><p>有聽到嗎？</p><div class="col">${btn('a','x','有聽到','main')}${btn('a','no','沒聽到')}${btn('a','again','再放一次')}</div>`,d=>d.a==='again'?sfx('turn',0,0,true):d.a==='x'?settings(ret):
-      open(`<h2 id="pt" tabindex="-1">請先看手機是不是靜音</h2><p>現在的音效方式，手機靜音時不會有聲音。可以把靜音關掉，或改成靜音時也有聲音，但是會把你正在聽的東西停掉。</p><div class="col">${btn('a','go','改成靜音時也有聲音','main')}${btn('a','x','回到設定')}</div>`,e=>{if(e.a==='go'){cfg.mix='loud';save();unlock();return soundTest(ret)}settings(ret)}))} // 兩種放法各放一段，聽得到哪一種就用哪一種
-  const run=()=>{setTimeout(()=>tone([[1047,0,.5],[1319,.5,.5],[1568,1,.6]],true,'file'),2600);setTimeout(()=>fx(0,0,0,true,'web'),5200)};
-  const end=t=>{save();music();open(`<h2 id="pt" tabindex="-1">${t}</h2><div class="col">${btn('a','x','回到設定','main')}${btn('a','again','再測一次')}</div>`,d=>d.a==='x'?settings(ret):soundTest(ret))};
-  open(`<h2 id="pt" tabindex="-1">先放三聲叮，再放一聲爆炸</h2><p>聽完選你聽到的。</p><div class="col">${btn('r','both','兩種都有聽到','main')}${btn('r','file','只聽到叮')}${btn('r','web','只聽到爆炸')}${btn('r','none','都沒聽到')}${btn('a','again','再放一次')}</div>`,d=>{
-    if(d.a)return run();
-    if(d.r==='both'){cfg.out='';return end('很好，聲音都正常')}
-    if(d.r==='file'){cfg.out='file';unlock();return end('知道了，以後都用叮的那種方式放聲音')}
-    if(d.r==='web'){cfg.out='web';return end('知道了，以後都用爆炸的那種方式放聲音')}
-    const st={running:'運作中',suspended:'被暫停',interrupted:'被打斷',closed:'已關閉'};
-    end(`請把這段告訴我：${IOS?'iPhone':'其他裝置'}，播放器${pool.length?'已開通':'沒有啟動'}，網頁音效${st[ac?.state]||'沒有啟動'}，聲音類型 ${navigator.audioSession?.type||'不支援'}，錯誤 ${sndErr||'沒有'}。也請確認手機音量有開大`)});
-  sndErr='';cfg.sound=true;save();unlock();run();
+  open(`<h2 id="pt" tabindex="-1">我，有 ${yuan(coin)}</h2><p>這裡是${net?net.rule.n:LV[level].n}，一張 ${yuan(G.bet)}。玩了 ${stats.n} 局，贏 ${stats.w} 局，現在連贏 ${stats.run} 局，一局最多贏 ${yuan(stats.max)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','ask','邀請朋友')}${btn('a','set','設定')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','home','先回首頁，這局留著')}</div>`,
+  d=>({x:()=>back('me'),ask:inviteNow,set:()=>settings(menu),quit:()=>giveUp('再開房間或加入',()=>netHome(),()=>back('me')),new:()=>giveUp('重新發牌',deal,()=>back('me')),home})[d.a]());
 }
 function settings(ret){
   const g=(k,t,o)=>`<div class="set"><span aria-hidden="true">${t}</span><select id="s-${k}" data-k="${k}" aria-label="${t}">${o.map(([v,l])=>`<option value="${v}"${String(cfg[k])===String(v)?' selected':''}>${l}</option>`).join('')}</select></div>`;
-  open(`<h2 id="pt" tabindex="-1">設定</h2>${g('stuck','沒有牌能出的時候',[['quiet','不告訴我'],['ask','跳到 pass，我自己按'],['auto','自動幫我 pass']])}${g('rpt','報牌的聲音',[['rand','燕燕，每局隨機換'],['1','燕燕，甜美可愛'],['2','燕燕，撒嬌'],['3','燕燕，活潑'],['4','燕燕，溫柔'],['vo','旁白念']])}${g('sex','燕燕在連線時怎麼叫你',SEX)}${g('maid','荷官說話',[['some','會鼓勵和聊天'],['none','只報牌']])}${g('face','牌的顏色',[['dark','黑底'],['light','白底']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${g('mix','音效方式',[['mix','跟別的聲音一起放'],['loud','手機靜音時也有聲音']])}${g('bgm','背景音樂',[['off','關'],['low','小聲'],['mid','中等']])}${navigator.vibrate?g('buzz','輪到你時震動',[['true','開'],['false','關']]):''}${g('prank','朋友丟東西的音效',[['true','開'],['false','關，只念文字']])}<div class="col">${btn('a','test','測試音效')}</div>${btn('a','x','完成','main')}`,
-  d=>d.a==='test'?soundTest(ret):ret());
-  $('panel').querySelectorAll('select').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;cfg[k]=['sound','prank','buzz'].includes(k)?v==='true':['stuck','face','bgm','mix','rpt','maid','sex'].includes(k)?v:+v;save();if(k==='sex'&&net)net.room.presence({sex:v}).catch(()=>{});if(k==='rpt'){hush();pickVoice();setTimeout(()=>maidSay('你好，牌桌都幫你擦乾淨了'),1800)}if(k==='face')document.body.classList.toggle('dark',v!=='light');if(k==='bgm'||k==='mix'){unlock();music();if(k==='mix')sfx('turn')}if(k==='sound'){unlock();tone([[660,0,.15],[880,.17,.25]])}});
+  open(`<h2 id="pt" tabindex="-1">設定</h2>${g('rpt','報牌的聲音',[['rand','燕燕，每局隨機換'],['1','燕燕，甜美可愛'],['2','燕燕，撒嬌'],['3','燕燕，活潑'],['4','燕燕，溫柔'],['vo','旁白念']])}${g('speed','電腦出牌速度',[[280,'慢'],[180,'中'],[80,'快']])}${g('sound','音效',[['true','開'],['false','關']])}${g('bgm','背景音樂',[['off','關'],['low','小聲'],['mid','中等']])}${btn('a','x','完成','main')}`,
+  ()=>ret());
+  $('panel').querySelectorAll('select').forEach(e=>e.onchange=()=>{const k=e.dataset.k,v=e.value;cfg[k]=k==='sound'?v==='true':k==='speed'?+v:v;save();if(k==='rpt'){hush();pickVoice();setTimeout(()=>maidSay('你好，牌桌都幫你擦乾淨了'),1800)}if(k==='bgm'){unlock();music()}if(k==='sound'){unlock();tone([[660,0,.15],[880,.17,.25]])}});
 }
 function rules(ret){
   open(`<h2 id="pt" tabindex="-1">大老二玩法</h2><ul>
@@ -832,11 +795,11 @@ function rules(ret){
   <li>算錢：輸的人照剩下的張數付給贏家。每有一張老二乘以 2，剩 10 張以上再乘以 2。最多輸到 0 元，不會欠錢。打到一半放棄也算輸，照手上剩下的牌賠錢。</li>
   <li>資金：一開始有 5,000 元，剩不到 1,000 元可以補 2,000 元，一天最多三次。這是遊戲裡的錢，不能儲值，也不能換成真的錢。錢存在這支手機的瀏覽器裡。</li>
   <li>房間：${LV.map(v=>`${v.n}${ruleText(v)}`).join('；')}。</li>
-  <li>點對手：可以看他的戰績，打招呼，丟炸彈、雞蛋或開槍嚇他，10 秒一次。也可以送蛋糕、花或車子，會扣你遊戲裡的錢。</li>
-  <li>點自己：看你有多少錢和戰績，邀請朋友，改排法，設定，或離開。</li>
+  <li>點對手：可以看他的戰績，打招呼，或丟東西嚇他。丟什麼是隨機的，可能是炸彈、雞蛋或開槍，10 秒一次。</li>
+  <li>點自己：看你有多少錢和戰績，邀請朋友，設定，或離開。</li>
   <li>麥克風：跟朋友連線時，點兩下打開就能一直講話，再點兩下關掉。關著也聽得到別人。開著時建議戴耳機，不然別人會聽到你的旁白。</li>
-  <li>荷官燕燕：點她可以打招呼、聊天或給小費，小費會扣你遊戲裡的錢，不會影響發牌。報牌用她的聲音，有四種，每局隨機換一種，也可以在設定選一種，或改成旁白念。聲音是 AI 配音。</li>
-  <li>聲音：背景音樂可以在設定裡調大小或關掉。一開始是關的。音效可以跟你正在聽的東西一起放，但是手機靜音時就沒有聲音，可以在設定的「音效方式」改。沒有聲音時，到設定按「測試音效」。</li>
+  <li>荷官燕燕：她負責發牌和報牌。她的聲音有四種，每局隨機換一種，也可以在設定選一種，或改成旁白念。聲音是 AI 配音。</li>
+  <li>聲音：背景音樂可以在設定裡調大小或關掉。一開始是關的。手機開靜音也聽得到聲音，所以玩的時候，你正在聽的音樂可能會被停掉。</li>
   <li>旁白操作：左右滑，一組牌算一格，例如「順子 2 到 6」。停在那一組上下滑，會一張一張念。念到整組時點兩下選整組，念到某一張時點兩下只選那一張。檯面的牌也可以上下滑。</li>
   <li>發牌後先由小到大排好，你可以選要排順子、葫蘆或一對，也可以請遊戲全部排好，再按開始。打到一半想改，按排牌。還沒輪到你時，牌可以聽，但是不能選。輪到你時會先叮咚，再念換你。選好牌以後，按出牌。</li>
   <li>一組牌可以拆開：用手指點哪一張就選哪一張，點上面的字選整組。</li>

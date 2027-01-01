@@ -371,8 +371,8 @@ function quit(go2,ret){ // 離開這局：押下去的錢拿不回來
 }
 function menu(){
   const S=stats.t||{n:0,w:0,max:0};
-  open(`<h2 id="pt" tabindex="-1">我，有 ${yuan(coin)}</h2><p>德州撲克，${net?net.rule.n:LV[level].n}，大盲 ${yuan(G.bet)}，${G.n} 個人。玩了 ${S.n} 局，贏 ${S.w} 局，一局最多贏 ${yuan(S.max)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','say','再念一次剛剛的話')}${btn('a','ask','邀請朋友')}${btn('a','set','設定')}${btn('a','rule','玩法說明')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','room','放棄這局，換房間或人數')+btn('a','home','先回首頁，這局留著')}</div>`,
-  d=>({x:()=>back('me'),ask:inviteNow,say:()=>say(lastSay,false),set:()=>settings(menu),rule:()=>rules(menu),quit:()=>quit(home,()=>back('me')),new:()=>quit(()=>deal(),()=>back('me')),room:()=>quit(rooms,()=>back('me')),home})[d.a]());
+  open(`<h2 id="pt" tabindex="-1">我，有 ${yuan(coin)}</h2><p>德州撲克，${net?net.rule.n:LV[level].n}，大盲 ${yuan(G.bet)}，${G.n} 個人。玩了 ${S.n} 局，贏 ${S.w} 局，一局最多贏 ${yuan(S.max)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','ask','邀請朋友')}${btn('a','set','設定')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','home','先回首頁，這局留著')}</div>`,
+  d=>({x:()=>back('me'),ask:inviteNow,set:()=>settings(menu),quit:()=>quit(home,()=>back('me')),new:()=>quit(()=>deal(),()=>back('me')),home})[d.a]());
 }
 function spectate(){ // 等下一局的人先聽：只念桌上看得到的
   const d=net.d;if(!d||d.g!=='t'||!Array.isArray(d.names))return;
