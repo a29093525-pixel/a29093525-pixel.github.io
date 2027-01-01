@@ -114,8 +114,8 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 <section id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="pt"></section>
 <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <script src="peerjs.min.js"></script>
-<script src="room.js"></script>
-<script src="holdem.js"></script>
+<script src="room.js?v=8"></script>
+<script src="holdem.js?v=1"></script>
 <script>
 // ---------- 牌：id = 點數*4+花色，數字越大牌越大 ----------
 const R=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],S=['♣','♦','♥','♠'],SN=['梅花','方塊','紅心','黑桃'];
@@ -336,7 +336,7 @@ const plain=t=>t.replace(/[\s。，：、！？「」]/g,'');
 function pickVoice(){vox=cfg.rpt==='vo'?'':cfg.rpt==='rand'?String(1+Math.random()*4|0):cfg.rpt;loadVoice(vox)}
 function loadVoice(v){
   if(!v||VOX.has(v))return;const o={keys:null};VOX.set(v,o);
-  fetch(`voice/${v}.bin`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
+  fetch(`voice/${v}.bin?v=1`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
     o.map=new Map(Object.entries(m).map(([t,[a,l]])=>[plain(t),b.slice(4+n+a,4+n+a+l)]));o.max=Math.max(...[...o.map.keys()].map(x=>x.length));o.pcm=new Map();o.keys=true}).catch(()=>VOX.delete(v));
 }
 function callings(){ // 真人的名字沒辦法先錄：男生念老闆，女生念女總裁，沒選念朋友；同桌有重複就加上位置
