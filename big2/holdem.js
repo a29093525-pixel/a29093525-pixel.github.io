@@ -30,7 +30,7 @@ function called(cs){ // 這手牌叫什麼
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function table(names,hum,stacks,bb,btn){
   const n=names.length,z=x=>Array(n).fill(x),deck=mix([...Array(52).keys()]);
-  const T={id:Date.now(),n,names,hum,bb,btn,st:stacks.slice(),from:stacks.slice(),put:z(0),bet:z(0),fold:z(0),acted:z(0),heat:z(0),board:[],stage:0,cur:bb,min:bb,turn:-1,over:0,k:0,ev:[]};
+  const T={id:Date.now(),n,names,hum,bb,btn,st:stacks.slice(),from:stacks.slice(),put:z(0),bet:z(0),fold:z(0),acted:z(0),heat:z(0),way:names.map(()=>[]),board:[],stage:0,cur:bb,min:bb,turn:-1,over:0,k:0,ev:[]};
   T.hole=names.map(()=>[deck.pop(),deck.pop()]);T.deck=deck;
   const sb=n===2?btn:(btn+1)%n,big=(sb+1)%n;T.sb=sb;T.big=big;pay(T,sb,Math.max(1,Math.floor(bb/2)));pay(T,big,bb);
   T.turn=(big+1)%n;if(!T.st[T.turn]||T.st.filter(x=>x).length<2&&T.bet[T.turn]>=T.cur)T.turn=seek(T,T.turn);
@@ -56,6 +56,7 @@ function step(T,a){ // a：{a:'fold'|'call'|'raise', to}
     const to=Math.max(o.min,Math.min(o.max,Math.round(a.to)||0)),up=to-T.cur;t=T.cur?'raise':'bet';pay(T,p,to-T.bet[p]);T.heat[p]++;
     if(up>=T.min){T.min=up;T.acted=T.acted.map(()=>0)}T.cur=to;
   }else{t=o.call?'call':'check';pay(T,p,o.call)}
+  if(t!=='fold')T.way?.[p]?.push([T.stage,t==='check'?0:t==='call'?1:2]);
   T.acted[p]=1;if(t!=='fold'&&t!=='check'&&!T.st[p])t='all';
   const left=alive(T);T.turn=left.length>1?seek(T,(p+1)%T.n):-1;
   note(T,{t,p,to:T.bet[p],x:o.call});
@@ -95,8 +96,43 @@ function chance(h,board,foes2,tries,ms=250){ // foes2：每個對手的積極程
   return w/n;
 }
 // 每一級的性格：sz 下注大小、slow 裝弱、edge 跟注要多好才跟、re 再加注門檻、val 下注門檻、bl 嚇人
+// 高手：從每個人做過的動作猜他可能有什麼牌，再算每一種做法平均能賺多少，選最賺的
+const PRO={o:-.07,b:.05,t:.89,tries:420,phi:.5,r:.87,mar:.1,raiseT:.7,callT:.43,pr:.7,pc:.35,leak:.12,jam:0,big:.93,sz:[.5,.8,1.3]};
+function pro(T,p,Y,fear){
+  const o=options2(T,p),opp=alive(T).filter(i=>i!==p),h=T.hole[p],B=T.board,P=pot(T),t0=Date.now();
+  const rest=[...Array(52).keys()].filter(c=>!h.includes(c)&&!B.includes(c)),L0=rest.length,base=[];
+  const deal=()=>{const a=Math.random()*L0|0;let b=Math.random()*(L0-1)|0;if(b>=a)b++;return[rest[a],rest[b]]};
+  for(let i=0;i<160;i++)base.push(score(deal().concat(B)));base.sort((a,b)=>a-b);
+  const rank=x=>{let l=0,r=base.length;while(l<r){const m=l+r>>1;base[m]<x?l=m+1:r=m}return l/base.length};
+  // 每個人做過的動作換成門檻：翻牌前、翻牌後各看最強的一次
+  const need=opp.map(i=>{const w=T.way?.[i]||[],g=f=>w.filter(f);const pr=g(x=>!x[0]&&x[1]===2).length,pc=g(x=>!x[0]&&x[1]===1).length,br=g(x=>x[0]&&x[1]===2).length,bc=g(x=>x[0]&&x[1]===1).length;
+    return{a:pr?Math.min(.93,Y.pr+(pr-1)*.15):pc?Y.pc:0,b:br?Math.min(.95,Y.raiseT+(br-1)*.08):bc?Math.min(.8,Y.callT+(bc-1)*.08):0}});
+  const S=[];
+  for(let n=0;n<Y.tries&&(n<60||n%16||Date.now()-t0<260);n++){
+    const used=new Set(),hs=[];
+    for(const q of need){let b,k=0;for(;;){b=deal();if(used.has(b[0])||used.has(b[1]))continue;if(k++>14||((!q.a||pct(b)>=q.a||Math.random()<Y.leak)&&(!q.b||rank(score(b.concat(B)))>=q.b||Math.random()<Y.leak)))break}used.add(b[0]).add(b[1]);hs.push(b)}
+    const bd=B.slice();while(bd.length<5){const c=rest[Math.random()*L0|0];if(!used.has(c)){used.add(c);bd.push(c)}}
+    const fin=hs.map(b=>score(b.concat(bd)));
+    S.push({me:score(h.concat(bd)),fin,now:hs.map((b,j)=>B.length<5?rank(score(b.concat(B)))*.65+rank(fin[j])*.35:fin[j]),go:[]});
+  }
+  const N=S.length;opp.forEach((_,j)=>{S.map((x,i)=>[x.now[j]+Math.random()*1e-6,i]).sort((a,b)=>a[0]-b[0]).forEach(([,i],r)=>S[i].go[j]=r/N)}); // 這個人的牌在他自己的可能範圍裡排第幾
+  const share=(x,on)=>{let t=1;for(const j of on){if(x.fin[j]>x.me)return 0;if(x.fin[j]===x.me)t++}return 1/t},all=opp.map((_,j)=>j);
+  const e=S.reduce((a,x)=>a+share(x,all),0)/N,last=B.length===5,late=opp.every(i=>(i-T.btn-1+2*T.n)%T.n<(p-T.btn-1+2*T.n)%T.n),rr=last?1:late?1:Y.r;
+  let best=o.call?{v:0,a:{a:'fold'}}:{v:e*P*rr,a:{a:'call'}};if(o.call){const c=o.call,v=e*(P+c)*rr-c;if(v>0)best={v,a:{a:'call'}}}
+  if(o.max&&T.heat[p]<4){
+    const u=T.bb>=20?T.bb/2:1,tos=new Set(Y.sz.map(f=>{const x=Math.round((T.cur+Math.max(T.min,(P+o.call)*f))/u)*u;return x>o.max*.65?o.max:Math.max(o.min,x)}));if(o.max-T.bet[p]<P*2.2*Y.jam)tos.add(o.max);
+    for(const to of tos){const add=to-T.bet[p];let v=0;
+      for(const x of S){const on=[];let sum2=P+add,back=0;for(const j of all){const i=opp[j],c=Math.min(T.st[i],to-T.bet[i]);if(!T.st[i]){on.push(j);continue}const f=Math.min(.9,c/(P+add)*Y.phi*fear);if(x.go[j]>=f){on.push(j);sum2+=c;if(x.go[j]>Y.big&&to<o.max)back=1}}
+        if(!on.length){v+=P;continue}const s=share(x,on);v+=s*sum2-add-(back&&s<.9?add*.35:0)}
+      v=v/N;if(v>best.v+P*Y.mar)best={v,a:{a:'raise',to}};
+    }
+  }
+  return best.a;
+}
 const STYLE=[0,0,{sz:[.5],slow:0,edge:0,re:.16,val:.42,bl:.05},{sz:[.5,.66],slow:.25,edge:0,re:.16,val:.38,bl:.1},{sz:[.75,1],slow:0,edge:.06,re:.16,val:.34,bl:.25}];
-function think(T,p,lv,habit){const Y=STYLE[lv]; // lv：1 到 4
+const ROOM=[2,3,4.5,5]; // 四種房間的電腦強度；4.5 是有一半的時候用高手的打法
+function think(T,p,lv,habit){if(lv===4.5){lv=Math.random()<.5?5:4;habit=null}const top=lv===5;if(top){if(T.board.length)return pro(T,p,PRO,habit&&habit.n>12?Math.max(.55,Math.min(1.5,.4+habit.f/habit.n*1.5)):1);lv=4}
+  const Y=STYLE[lv]; // lv：1 到 5
   const o=options2(T,p),opp=alive(T).filter(i=>i!==p),h=T.hole[p],P=pot(T),pre=!T.board.length,rnd=Math.random;
   const noise=[0,.16,.1,.07,.01][lv],heat=opp.map(i=>lv<3?0:Math.min(3,Math.round(T.heat[i]*(pre?1:.8))));
   let e=chance(h,T.board,heat,[0,60,140,260,500][lv]);e+=(rnd()-.5)*2*noise;
@@ -108,10 +144,10 @@ function think(T,p,lv,habit){const Y=STYLE[lv]; // lv：1 到 4
     if(e>fair*2&&rnd()<.35)return raise(.6);return e>odds-.1||rnd()<.12?call:out;
   }
   if(pre){ // 翻牌前：看牌好不好和位置，房間越高級挑得越準
-    const q=pct(h)+(rnd()-.5)*noise,up=T.cur>T.bb,n=opp.length,need=(n>4?.72:n>2?.62:n>1?.5:.3)-(late?.14:0);
+    const q=pct(h)+(rnd()-.5)*noise,up=T.cur>T.bb,n=opp.length,need=(n>4?.72:n>2?.62:n>1?.5:.3)-(late?.14:0)+(top?PRO.o:0);
     if(!up){if(q>need+(lv===2?.12:0)&&T.heat[p]<3)return raise(lv===2?.5:.8);return o.call&&q<need-(lv===2?.22:.12)?out:lv>2&&o.call&&rnd()<.6&&q<need?out:call}
-    const big=o.call/(T.st[p]+T.bet[p]||1),bar=(lv===2?.68:.74)+Math.min(.22,big*.5)-(n<2?.18:0);
-    if(q>.965-(n<2?.06:0)&&T.heat[p]<3)return raise(.9);
+    const big=o.call/(T.st[p]+T.bet[p]||1),bar=(lv===2?.68:.74)+(top?PRO.b:0)+Math.min(.22,big*.5)-(n<2?.18:0);
+    if(q>(top?PRO.t:.965)-(n<2?.06:0)&&T.heat[p]<3)return raise(.9);
     if(lv>2&&late&&q>.55&&q<.75&&rnd()<.07&&big<.1)return raise(.9);
     return q>bar||odds<.12&&q>.45?call:out;
   }
@@ -262,7 +298,7 @@ function next(){
   const T=G.T;if(!T||T.turn<=0)return;
   const p=T.turn,peer=net&&T.hum[p];let a;
   if(peer&&!net.away.has(peer)){const x=others().find(q=>q.peer===peer)?.presence.act;if(!x||x.id!==T.id||x.i!==T.k)return;a={a:x.a,to:Number(x.to)||0}}
-  else a=peer?{a:options2(T).call?'fold':'call'}:think(T,p,skill(T.bb),net?null:cfg.habit);
+  else a=peer?{a:options2(T).call?'fold':'call'}:think(T,p,ROOM[tier(T.bb)],net?null:cfg.habit);
   step(T,a);if(net)publish2();save();next();
 }
 function take(e){ // 把事件後的桌面換成自己的角度
@@ -328,7 +364,7 @@ function go(a){
   acts();setTimeout(()=>{if(G===g&&G.seen===k)G.sent=0},4000); // 沒送到就讓他再按
 }
 function rush(){ // 蓋牌以後不想等：直接打完
-  halt();clearTimeout(cueT);const T=G.T;for(let i=0;!T.over&&i<300;i++)step(T,think(T,T.turn,Math.min(2,skill(T.bb))));G.seen=T.k-1;G.ran=true;show(T.ev.at(-1));
+  halt();clearTimeout(cueT);const T=G.T;for(let i=0;!T.over&&i<300;i++)step(T,think(T,T.turn,2));G.seen=T.k-1;G.ran=true;show(T.ev.at(-1));
 }
 function odds(){
   if(!G.hole||G.fold[0]||G.over)return say('現在沒有牌可以算',false);
@@ -390,7 +426,7 @@ function rules(ret){
   <li>其他人都蓋牌，剩下的人不用亮牌就贏，所以牌不好也可以加注嚇人。</li>
   <li>全下的人，只能贏每個對手跟他一樣多的那一份，多的由其他人比。</li>
   <li>每局最多帶 100 個大盲上桌，例如小賭房最多帶 5,000 元，不會一次輸光所有的錢。</li>
-  <li>房間：${LV.map(v=>`${v.n}${ruleText(v)}`).join('；')}。小賭房的電腦愛亂跟；中賭房會算划不划算；大戶房會看你的動作猜牌，也會嚇人；賭神房還會記得你常不常蓋牌。電腦都不會偷看你的牌。</li>
+  <li>房間：${LV.map(v=>`${v.n}${ruleText(v)}`).join('；')}。小賭房的電腦會算划不划算；中賭房會看你的動作猜牌，也會嚇人；大戶房有一半的時候會算出最賺的打法；賭神房每一步都這樣算，還會記得你常不常蓋牌。電腦都不會偷看你的牌。</li>
   <li>人數：可以選二到八個人，跟朋友連線最多八個人，不夠由電腦補。</li>
   <li>勝算：按一下會算你大概有幾成機會贏，也會說跟注划不划算。</li>
   <li>蓋牌以後，跟電腦玩時可以按「跳到結果」，不用等他們打完。</li>
