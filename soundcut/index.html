@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>簡-SoundCut</title>
-<meta name="description" content="給旁白使用者的聲音剪輯工具。匯入音檔後，用起點和終點框出片段，再刪除或只留框起來的部分，存成新檔案、取代舊檔案，或匯出 MP3 和影片。">
+<meta name="description" content="給旁白使用者的聲音剪輯工具。匯入音檔後，用起點和終點框出片段，再刪除或只留框起來的部分，存成新檔案、取代舊檔案，或分享 MP3 和影片。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1b1b);--ink:light-dark(#102424,#f1f6f4);--sub:light-dark(#456060,#a9c1bd);--line:light-dark(#64807c,#7d9d99);--btn:light-dark(#e3eeeb,#1b3534);--deep:#0b3b3c;--hot:#ff6a4d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -36,6 +36,8 @@ h1:focus{outline-offset:4px}
 .gap1 input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:transparent;border-radius:12px;cursor:pointer;touch-action:manipulation}
 .gap1 input::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:40px;background:transparent}
 .gap1 input::-moz-range-thumb{width:2px;border:0;background:transparent}
+.top{display:flex;align-items:flex-start;gap:12px}.top>div{flex:1}.top #send{width:auto;min-width:88px;max-width:150px}
+.track .stackb{margin-top:12px}.track .panel{background:var(--bg);color:var(--ink)}.track .panel :focus-visible{outline-color:var(--ink)}
 .panel{border:1px solid var(--line);border-radius:12px;padding:12px}.panel p{margin:0;font-weight:600}
 ul{list-style:none;margin:0;padding:0}
 li{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -85,14 +87,16 @@ main{min-height:calc(100vh - 70px)}
 <h2>音頻列表</h2>
 <p id="none" class="sub">還沒有檔案。按「匯入檔案」選一個音檔或影片，就會出現在這裡。</p>
 <ul id="list"></ul>
-<p class="sub">音檔只留在這支裝置的瀏覽器裡，不會上傳。清除瀏覽器資料時會一起消失，剪好請記得匯出。</p>
+<p class="sub">音檔只留在這支裝置的瀏覽器裡，不會上傳。清除瀏覽器資料時會一起消失，剪好請記得按分享，存到手機或傳出去。</p>
 </div>
 </section>
 
 <section id="edit" hidden>
 <div class="track"><div class="in">
-<h1 id="name" tabindex="-1" style="font-size:22px"></h1>
-<p id="len"></p>
+<div class="top"><div><h1 id="name" tabindex="-1" style="font-size:22px"></h1>
+<p id="len"></p></div><button id="send">分享</button></div>
+<div id="sendP" class="stackb panel" hidden><button id="saveV">分享影片</button><button id="save">分享 MP3</button><button id="noSend">取消</button></div>
+<div class="stackb" id="downP" hidden><button id="down">下載到裝置</button></div>
 <div class="bar" id="bar1"><div class="wave"><canvas id="cv" aria-hidden="true"></canvas></div>
 <div class="grip" id="headG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14l-7 12z"/></svg><input id="head" type="range" aria-label="播放位置"></div>
 </div>
@@ -108,7 +112,7 @@ main{min-height:calc(100vh - 70px)}
 <button id="keepIt" aria-expanded="false" aria-controls="opts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>儲存</button>
 </div>
 <div id="cutP" class="stackb panel" hidden><p id="cutT" aria-hidden="true"></p><button id="del" class="cut">刪除框起來的</button><button id="only">只留框起來的</button><button id="no">取消</button></div>
-<div id="opts" class="stackb panel" hidden><button id="asNew">存成新檔案</button><button id="replace">取代舊檔案</button><button id="saveV" hidden>匯出影片</button><button id="save">匯出 MP3</button><button id="share" class="go" hidden>分享 MP3</button><button id="down" class="go" hidden>下載 MP3 到裝置</button></div>
+<div id="opts" class="stackb panel" hidden><button id="replace">覆蓋原本的音檔</button><button id="asNew">新增一個檔案</button><button id="noSave">取消</button></div>
 <button id="sel">只播放選取片段</button>
 <button id="top">從頭播放</button>
 <p class="sub">拉起點和終點框出片段，再按裁剪。要剪好幾段，就在框上點兩下定格，或邊播邊按定格，下一段會自己出現。</p>
@@ -120,7 +124,7 @@ main{min-height:calc(100vh - 70px)}
 <section id="set" hidden><div class="in"><h1 id="setT" tabindex="-1">設定</h1>
 <h2>播放</h2>
 <label class="chk"><input type="checkbox" id="snip" checked>移動後自動播放</label>
-<p class="sub">版本 15</p>
+<p class="sub">版本 16</p>
 </div></section>
 </main>
 <div id="bar"><div id="msg" hidden aria-hidden="true"><div></div></div>
@@ -271,7 +275,9 @@ function show(){
 }
 const made=kind=>out&&out.id===cur.id&&out.segs===segs&&(!kind||out.kind===kind);
 const isVideo=f=>!!f.video||files.some(x=>x.data===f.data&&/\.(mp4|mov|m4v|webm)$/i.test(x.name));
-function outs(){const m=made(),t=m&&out.kind==='video'?'影片':' MP3 ';$('saveV').hidden=!isVideo(cur);$('share').textContent=('分享'+t).trim();$('down').textContent='下載'+t+'到裝置';$('down').hidden=!m;$('share').hidden=!m||!navigator.canShare?.({files:[out.file]})}
+// Until one is made, or in a browser that cannot share files, there is nothing to download.
+let canDown=false;
+function outs(){$('downP').hidden=!(canDown&&made())}
 // aria-disabled keeps VoiceOver focus where it is; a disabled button would drop it.
 const off=(i,v)=>$(i).setAttribute('aria-disabled',v);
 function info(){
@@ -420,7 +426,7 @@ let y0=0;addEventListener('touchstart',e=>y0=e.touches[0].clientY,{passive:true}
 addEventListener('touchmove',e=>{if(!$('edit').hidden&&e.touches.length===1&&scrollY<=0&&e.touches[0].clientY>y0&&e.cancelable)e.preventDefault()},{passive:false});
 
 /* edits */
-const editable=()=>{if(busy){say('正在匯出，請等一下');return false}return true};
+const editable=()=>{if(busy){say('正在製作，請等一下');return false}return true};
 // Pins the spot being heard: first a start, then an end, then the next start. The sound plays on.
 $('mark').onclick=()=>{if(!editable())return;
   // While the end just moved is being previewed, the press means that end.
@@ -456,53 +462,63 @@ $('del').onclick=()=>{if(!editable())return;const r=chosen(),next=[];let o=0;for
   $('a0').focus();say('已剪掉 '+r.length+' 段，共 '+fmt(sum(r))+'，剩下 '+fmt(dur()));follow(0,'a',4200)};
 $('undo').onclick=()=>{if(!editable())return;if(!cur.steps.length){say('沒有可以復原的');return}
   const s=cur.steps.pop(),live=s.segs===segs;if(live&&player&&s.what==='定格'){}else stop();const at0=live?spot:null;panels();segs=cur.segs=s.segs;reset();spot=at0;if(s.pairs?.length)prs=s.pairs.map(p=>({...p}));saveMeta(cur);info();show();say('已復原'+s.what)};
-const panels=(save=false)=>{$('opts').hidden=!save;$('keepIt').setAttribute('aria-expanded',save);$('cutP').hidden=true;$('cut').setAttribute('aria-expanded',false)};
-$('keepIt').onclick=()=>panels($('opts').hidden);
+const panels=(save=false)=>{$('opts').hidden=!save;$('keepIt').setAttribute('aria-expanded',save);$('cutP').hidden=true;$('cut').setAttribute('aria-expanded',false);if(!busy)$('sendP').hidden=true};
+$('keepIt').onclick=()=>{const on=$('opts').hidden;panels(on);if(on)$('replace').focus()};
+$('noSave').onclick=()=>{panels();$('keepIt').focus();say('已取消')};
 
 /* save */
 const changed=()=>{if(busy){say('正在存檔，請等一下');return false}if(!dirty(cur)){say('目前沒有變更，不用儲存');return false}return true};
-$('replace').onclick=()=>{if(!changed())return;stop();cur.saved=segs;saveMeta(cur);info();show();panels();$('keepIt').focus();say('已取代舊檔案')};
+$('replace').onclick=()=>{if(!changed())return;stop();cur.saved=segs;saveMeta(cur);info();show();panels();$('keepIt').focus();say('已覆蓋原本的音檔')};
 $('asNew').onclick=()=>{if(!changed())return;stop();
   const base=cur.name.replace(/\.[^.]+$/,'').replace(/ 剪輯 \d+$/,'');let n=1;while(files.some(f=>f.name===base+' 剪輯 '+n))n++;
   // The copy shares the original audio; only its list of kept ranges differs.
   const f={id:newId(),data:cur.data,blob:cur.blob,name:base+' 剪輯 '+n,video:isVideo(cur),segs,saved:segs,steps:[]};
   cur.segs=cur.saved;cur.steps=[];delete cur.pairs;clearTimeout(keepT);saveMeta(cur);files.unshift(f);cur=f;saveMeta(f);$('name').textContent=f.name;reset();info();show();panels();$('keepIt').focus();
-  say('已存成新檔案，'+f.name)};
-async function encode(){
+  say('已新增，'+f.name)};
+async function encode(btn){
   const n=Math.min(2,buf.numberOfChannels),enc=new lamejs.Mp3Encoder(n,SR,192),ch=[...Array(n)].map((_,i)=>buf.getChannelData(i)),total=count(segs),parts=[],B1=1152;
   const blk=ch.map(()=>new Int16Array(B1));let fill=0,done=0,last=performance.now(),told=0;
   const put=l=>{const m=enc.encodeBuffer(...blk.map(b=>b.subarray(0,l)));if(m.length)parts.push(new Uint8Array(m))};
   for(const [a,b] of segs){const f=Math.min(FADE,(b-a)>>1);
     for(let i=a;i<b;i++){const g=i-a<f||b-1-i<f?gain(i,a,b,f):1;for(let c=0;c<n;c++)blk[c][fill]=Math.max(-1,Math.min(1,ch[c][i]*g))*32767;
       if(++fill===B1){put(B1);fill=0;done+=B1;
-        if(performance.now()-last>40){const p=Math.floor(done/total*100);$('save').textContent='正在匯出 '+p+'%';if(p>=told+25){told=p-p%25;say('匯出進度 '+told+'%')}await new Promise(r=>setTimeout(r));last=performance.now()}}}}
+        if(performance.now()-last>40){const p=Math.floor(done/total*100);btn.textContent='製作中 '+p+'%';if(p>=told+25){told=p-p%25;say('已完成 '+told+'%')}await new Promise(r=>setTimeout(r));last=performance.now()}}}}
   if(fill)put(fill);const e=enc.flush();if(e.length)parts.push(new Uint8Array(e));return new Blob(parts,{type:'audio/mpeg'});
 }
 const outName=x=>cur.name.replace(/\.(mp3|m4a|wav|aac|flac|aiff?|caf|ogg|mp4|mov|m4v|webm)$/i,'')+(/ 剪輯 \d+$/.test(cur.name)?'':' 剪輯')+x;
-const ready=t=>{outs();say(t+'做好了，'+($('share').hidden?'下面的按鈕可以下載':'下面的按鈕可以分享或下載'))};
-// Safari allows sharing only right after a press, and encoding can outlast that, so sharing gets its own button.
-$('save').onclick=async()=>{
-  if(busy)return;stop();show();
-  if(!made('mp3')){busy=true;const id=cur.id,now=segs;say('正在匯出，請稍等');
-    try{const b=await encode(),name=outName('.mp3');out={id,kind:'mp3',segs:now,file:new File([b],name,{type:'audio/mpeg'})}}
-    catch{say('匯出沒有成功，請再試一次');return}
-    finally{busy=false;$('save').textContent='匯出 MP3'}}
-  ready('MP3 ')};
-// The video is remade on the device. The library loads only when needed. Pressing again while it works cancels.
+// Opens the system's share sheet. Safari allows that only shortly after a press, so after a long job it takes a second press.
+async function deliver(){
+  const t=out.kind==='video'?'影片':'MP3 ';
+  if(!navigator.canShare?.({files:[out.file]})){canDown=true;outs();say(t+'做好了。這個瀏覽器不能直接分享，請按下面的下載');return}
+  try{await navigator.share({files:[out.file]})}
+  catch(e){if(e?.name==='AbortError')return;if(e?.name==='NotAllowedError'){say(t+'做好了，再按一次分享');return}
+    canDown=true;outs();say('沒辦法分享，請改按下載')}
+}
+// Inside LINE's own browser sharing may be missing. Say so before any long work.
+const stuck=()=>/\bLine\//i.test(navigator.userAgent)&&!navigator.canShare?.({files:[new File(['x'],'a.mp3',{type:'audio/mpeg'})]});
 let quit=null;
-$('saveV').onclick=async()=>{
-  if(quit){quit.abort();return}if(busy){say('正在匯出，請等一下');return}stop();show();
-  if(!made('video')){busy=true;quit=new AbortController();const id=cur.id,now=segs,b=$('saveV');let lock=null,told=0,shown=-1;
-    b.textContent='取消匯出影片';say('正在做影片，可能要好幾分鐘。請留在這個頁面，不要關螢幕。再按一次可以取消');
-    try{lock=await navigator.wakeLock?.request('screen').catch(()=>null);
+async function share(kind,b){
+  if(quit){quit.abort();return}if(busy){say('正在製作，請等一下');return}
+  if(stuck()){say('LINE 裡面不能分享檔案，請改用 Safari 打開這個網頁');return}
+  stop();if(made(kind)){deliver();return}
+  busy=true;panels();const id=cur.id,now=segs,text=b.textContent;let lock=null,told=0,shown=-1;
+  try{
+    if(kind==='mp3'){say('正在製作 MP3，請稍等');out={id,kind,segs:now,file:new File([await encode(b)],outName('.mp3'),{type:'audio/mpeg'})}}
+    else{
+      quit=new AbortController();b.textContent='取消製作影片';say('正在做影片，可能要好幾分鐘。請留在這個頁面，不要關螢幕。再按一次可以取消');
+      // The video is remade on the device. The library loads only when needed.
+      lock=await navigator.wakeLock?.request('screen').catch(()=>null);
       const {cutVideo}=await import('./video/video.src.js'),src=cur.blob||new Blob([await tx('data','readonly',s=>s.get(cur.data))]);
-      const v=await cutVideo(src,now,buf,FADE,x=>{const p=Math.floor(x*100);if(p>=shown+5){shown=p-p%5;b.textContent='取消匯出影片，已完成 '+shown+'%'}if(p>=told+10&&p<100){told=p-p%10;say('影片進度 '+told+'%')}},quit.signal);
-      out={id,kind:'video',segs:now,file:new File([v],outName('.mp4'),{type:'video/mp4'})}}
-    catch(e){say(quit.signal.aborted?'已取消匯出影片':e?.name==='novideo'?'這個檔案裡沒有畫面，請改按匯出 MP3':e?.name==='unsupported'?'這個瀏覽器沒辦法做這種影片。請更新手機系統再試，或改按匯出 MP3':'影片沒有做成功，可能是影片太大。原因：'+(e?.name||'不明'));return}
-    finally{busy=false;quit=null;b.textContent='匯出影片';lock?.release().catch(()=>{})}}
-  ready('影片')};
-$('share').onclick=async()=>{try{await navigator.share({files:[out.file]})}catch(e){if(e?.name!=='AbortError')say('沒辦法分享，請改按下載')}};
-$('down').onclick=()=>{const u=URL.createObjectURL(out.file),a=document.createElement('a');a.href=u;a.download=out.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say('已開始下載')};
+      const v=await cutVideo(src,now,buf,FADE,x=>{const p=Math.floor(x*100);if(p>=shown+5){shown=p-p%5;b.textContent='取消製作影片，已完成 '+shown+'%'}if(p>=told+10&&p<100){told=p-p%10;say('影片進度 '+told+'%')}},quit.signal);
+      out={id,kind,segs:now,file:new File([v],outName('.mp4'),{type:'video/mp4'})}}}
+  catch(e){say(quit?.signal.aborted?'已取消製作影片':kind==='mp3'?'MP3 沒有做成功，請再試一次':e?.name==='novideo'?'這個檔案裡沒有畫面，請改按分享 MP3':e?.name==='unsupported'?'這個瀏覽器沒辦法做這種影片。請更新手機系統再試，或改按分享 MP3':'影片沒有做成功，可能是影片太大。原因：'+(e?.name||'不明'));return}
+  finally{busy=false;quit=null;b.textContent=text;lock?.release().catch(()=>{})}
+  outs();deliver()}
+$('send').onclick=()=>{if(!isVideo(cur)){share('mp3',$('send'));return}
+  if(busy){say('正在製作，請等一下');return}const on=$('sendP').hidden;panels();$('sendP').hidden=!on;if(on)$('saveV').focus()};
+$('saveV').onclick=()=>share('video',$('saveV'));$('save').onclick=()=>share('mp3',$('save'));
+$('noSend').onclick=()=>{if(busy){quit?.abort();return}panels();$('send').focus();say('已取消')};
+$('down').onclick=()=>{if(!made())return;const u=URL.createObjectURL(out.file),a=document.createElement('a');a.href=u;a.download=out.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say('已開始下載')};
 
 const ro=new ResizeObserver(draw);ro.observe($('cv'));
 $('gap').value=Math.max(0,GAPS.indexOf(+(pref('sc-step')||100)));gapText();$('snip').checked=pref('sc-snip')!=='0';
