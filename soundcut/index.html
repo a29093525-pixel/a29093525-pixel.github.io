@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>簡-SoundCut</title>
-<meta name="description" content="給旁白使用者的聲音剪輯工具。匯入音檔後，拖起點和終點，再刪除選取的部分，存成新檔案、取代舊檔案或匯出 MP3。">
+<meta name="description" content="給旁白使用者的聲音剪輯工具。匯入音檔後，拖起點和終點，再刪除選取的部分或只保留選取的部分，存成新檔案、取代舊檔案或匯出 MP3。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1b1b);--ink:light-dark(#102424,#f1f6f4);--sub:light-dark(#456060,#a9c1bd);--line:light-dark(#64807c,#7d9d99);--btn:light-dark(#e3eeeb,#1b3534);--deep:#0b3b3c;--hot:#ff6a4d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -29,7 +29,10 @@ h1:focus{outline-offset:4px}
 .cut{background:var(--hot);color:#2a0b04;border-color:var(--hot)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .two+.two,.gap{margin-top:10px}
-.big{min-height:64px;font-size:19px}
+.gap1{position:relative;min-height:56px;border:1px solid var(--line);border-radius:12px;background:var(--btn);display:flex;align-items:center;justify-content:space-between;padding:8px 14px}
+.gap1 input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:transparent;border-radius:12px;cursor:pointer;touch-action:manipulation}
+.gap1 input::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:40px;background:transparent}
+.gap1 input::-moz-range-thumb{width:2px;border:0;background:transparent}
 ul{list-style:none;margin:0;padding:0}
 li{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 li button:first-child{text-align:start;overflow-wrap:anywhere}
@@ -91,12 +94,12 @@ main{min-height:calc(100vh - 70px)}
 <div class="ends" aria-hidden="true"><span id="tA"><i></i><b></b></span><span id="tB"><i></i><b></b></span></div>
 </div></div>
 <div class="in stackb">
-<div class="two"><button id="back" class="big">倒退 0.1 秒</button><button id="fwd" class="big">前進 0.1 秒</button></div>
 <button id="play" class="go">播放</button>
-<div><label for="step">移動間隔，上下撥和倒退前進</label>
-<select id="step"><option value="10000">10 秒</option><option value="1000">1 秒</option><option value="100">0.1 秒</option><option value="10">0.01 秒</option><option value="1">0.001 秒，1 毫秒</option></select></div>
+<button id="top">從頭播放</button>
+<div class="gap1"><b aria-hidden="true">移動間隔</b><span id="gapT" aria-hidden="true"></span><input id="gap" type="range" min="0" max="3" step="1" aria-label="移動間隔"></div>
 <button id="cut" class="cut">刪除選取的部分</button>
-<button id="undo">復原上一次刪除</button>
+<button id="only">只保留選取的部分</button>
+<button id="undo">復原上一步</button>
 <button id="keepIt" aria-expanded="false" aria-controls="opts">儲存</button>
 <div id="opts" class="stackb" hidden><button id="asNew">存成新檔案</button><button id="replace">取代舊檔案</button><button id="save">匯出 MP3</button><button id="share" class="go" hidden>分享 MP3</button><button id="down" class="go" hidden>下載 MP3 到裝置</button></div>
 <p class="sub">拖前後的框，選好要剪的地方，再按刪除。</p>
@@ -108,7 +111,7 @@ main{min-height:calc(100vh - 70px)}
 <section id="set" hidden><div class="in"><h1 id="setT" tabindex="-1">設定</h1>
 <h2>播放</h2>
 <label class="chk"><input type="checkbox" id="snip" checked>移動後自動播放</label>
-<p class="sub">版本 8</p>
+<p class="sub">版本 9</p>
 </div></section>
 </main>
 <div id="bar"><div id="msg" hidden aria-hidden="true"><div></div></div>
@@ -125,7 +128,7 @@ let files=[], cur=null, buf=null, peaks=null, segs=[], A=0, B=0, last='A', playe
 
 const say=t=>{clearTimeout(msgT);$('live').textContent='';setTimeout(()=>$('live').textContent=t,120);
   $('msg').firstChild.textContent=t;$('msg').hidden=false;msgT=setTimeout(()=>$('msg').hidden=true,6000)};
-const step=()=>+$('step').value, grain=()=>Math.min(100,step()), snap=t=>Math.round(t/grain())*grain();
+const GAPS=[10,100,1000,10000], step=()=>GAPS[+$('gap').value], grain=()=>Math.min(100,step()), snap=t=>Math.round(t/grain())*grain();
 const fmt=t=>{t=snap(t);const m=Math.floor(t/60000),s=(t%60000)/1000;return (m?m+' 分 ':'')+s+' 秒'};
 const clock=t=>{t=snap(t);return Math.floor(t/60000)+':'+((t%60000)/1000).toFixed(1).padStart(4,'0')};
 const count=s=>s.reduce((n,[a,b])=>n+b-a,0);
@@ -156,10 +159,10 @@ const wake=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playb
   if(unlocked)return;const n=new Int16Array(22+4410),h=new DataView(n.buffer);[[0,0x46464952],[4,36+8820],[8,0x45564157],[12,0x20746d66],[16,16],[20,0x10001],[24,SR],[28,SR*2],[32,0x100002],[36,0x61746164],[40,8820]].forEach(([p,v])=>h.setUint32(p,v,true));
   load(new Blob([n.buffer],{type:'audio/wav'}));el.play().then(()=>unlocked=true).catch(()=>{})};
 addEventListener('click',e=>{if(e.target.id!=='play')wake()},true);
-async function start(list,kind,from,to=dur(),auto=false,set=false){
+async function start(list,kind,from,to=dur(),auto=false,set=false,top=false){
   stop();const total=count(list);if(!total)return;const my=++turn;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-  const p={kind,from,to,set,base:0};
+  const p={kind,from,to,set,top,base:0};
   const piece=async base=>{p.base=base;load(wav(list,base,Math.min(PIECE,total-base)));await el.play()};
   p.next=()=>{const b=p.base+PIECE;if(b>=total)return false;piece(b).catch(fail);return true};
   const fail=e=>{if(my!==turn)return;player=null;turn++;label();draw();if(!auto)say('聲音沒有打開，請再按一次播放。原因：'+(e?.name||'不明'))};
@@ -170,11 +173,11 @@ async function start(list,kind,from,to=dur(),auto=false,set=false){
 }
 el.onended=()=>{const p=player;if(!p||p.next())return;player=null;turn++;if(p.kind==='main')say(p.to<dur()?'播到終點了':'播完了');label();draw()};
 // Paused from outside the page, such as a call or the lock screen: treat it as the pause button.
-el.onpause=()=>{if(player&&el.paused&&!el.ended)press()};
+el.onpause=()=>{if(player&&el.paused&&!el.ended)media()};
 const here=()=>player?.kind==='main'?Math.max(player.from,Math.min(player.to,Math.round(player.from+player.base*1000/SR+el.currentTime*1000))):null;
 function stop(){clearTimeout(snipT);turn++;const was=player;player=null;if(unlocked||was)el.pause();if(was){label();draw()}}
 const tick=()=>{if(player?.kind!=='main')return;draw();requestAnimationFrame(tick)};
-const label=()=>$('play').textContent=player?(player.kind==='main'?'暫停':'停止試聽'):'播放';
+const label=()=>{$('top').textContent=player?.top?'停止從頭播放':'從頭播放';$('play').textContent=player&&!player.top?(player.kind==='main'?'暫停':'停止試聽'):'播放'};
 // Wait for the spoken time to finish, then play on from the handle.
 const follow=(w,wait)=>{clearTimeout(snipT);if($('snip').checked)snipT=setTimeout(()=>listen(w,true,true),wait)};
 // From the start handle up to the end handle, or from the end handle on. Playing that began at a handle never moves one.
@@ -257,7 +260,7 @@ async function open(f,lead=''){
     b=await new Promise((ok,no)=>{const p=oc.decodeAudioData(data,ok,no);p?.catch?.(no)});
   }catch{if(my===opening)say('這個檔案打不開。可能是格式不支援，或有版權保護。');return}
   if(my!==opening)return;
-  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}reset();f.marks??=[];if(f.mark){const [a,b2]=f.mark;B=Math.max(0,Math.min(dur(),b2));A=Math.max(0,Math.min(B,a));}
+  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}reset();topAt=null;f.marks??=[];if(f.mark){const [a,b2]=f.mark;B=Math.max(0,Math.min(dur(),b2));A=Math.max(0,Math.min(B,a));}
   peaks=new Float32Array(Math.ceil(b.length/512));let top=0;const ch=b.getChannelData(0),c2=b.numberOfChannels>1?b.getChannelData(1):ch;
   for(let i=0;i<b.length;i+=2){const v=Math.max(Math.abs(ch[i]),Math.abs(c2[i])),j=i>>9;if(v>peaks[j])peaks[j]=v;if(v>top)top=v}
   const mute=top<.0005;if(top)for(let i=0;i<peaks.length;i++)peaks[i]/=top;
@@ -293,43 +296,56 @@ for(const w of ['A','B']){const r=$('pos'+w);
   r.addEventListener('click',()=>{if(performance.now()-touched>600){touched=performance.now();tap(w)}});
   r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)tap(w)}});
 }
-const steps=()=>{for(const [i,t] of [['back','倒退'],['fwd','前進']])$(i).textContent=t+' '+step()/1000+' 秒'};
-$('step').onchange=()=>{pref('sc-step',step());steps();if(cur){show();info()}};
+// Swiping up or down (or the arrow keys) changes the interval in place; a press moves to the next one.
+const gapText=()=>{const t=step()/1000+' 秒';$('gapT').textContent=t;$('gap').setAttribute('aria-valuetext',t)};
+const gapSet=()=>{pref('sc-step',step());gapText();if(cur)show()};
+const gapNext=()=>{$('gap').value=(+$('gap').value+1)%4;gapSet();say('移動間隔 '+step()/1000+' 秒')};
+{const g=$('gap');let t=0;g.addEventListener('input',gapSet);
+  for(const k of ['touchstart','mousedown'])g.addEventListener(k,e=>{e.preventDefault();if(k==='mousedown')g.focus()},{passive:false});
+  g.addEventListener('pointerup',()=>{t=performance.now();gapNext()});
+  g.addEventListener('click',()=>{if(performance.now()-t>600){t=performance.now();gapNext()}});
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)gapNext()}})}
 $('snip').onchange=()=>pref('sc-snip',$('snip').checked?1:0);
 
 // The handle that pausing moves: the first one still at its end, or none once both have been placed.
 const active=()=>together()?'B':A===0?'A':B===dur()?'B':null;
-// Back and forward buttons move the handle used last; put() keeps the start before the end and both inside the recording.
-function nudge(dir){
-  const w=last;stop();const was=val(w);put(w,was+dir*step());show();
-  if(val(w)===was){say(N[w]+'不能再'+(dir<0?'倒退':'前進')+'了，'+fmt(was));return}
-  say(N[w]+' '+fmt(val(w)));follow(w,1600)}
-$('back').onclick=()=>nudge(-1);$('fwd').onclick=()=>nudge(1);
+// Plays the whole recording without touching the handles. A system pause remembers the place; the button always starts over.
+let topAt=null;
+const playTop=from=>start(slice(segs,at(from),count(segs)),'main',from,dur(),false,false,true);
+$('top').onclick=()=>{topAt=null;if(player?.top){stop();say('已停止');return}playTop(0)};
+function media(){
+  if(player?.top){topAt=here();stop();say('已暫停');return}
+  if(!player&&topAt!==null&&topAt<dur()){const t=topAt;topAt=null;playTop(t);return}
+  press()}
 function press(){
-  if(player){const t=player.set?here():null,main=player.kind==='main',w=active();stop();if(!main)return;
+  topAt=null;if(player&&!player.top){const t=player.set?here():null,main=player.kind==='main',w=active();stop();if(!main)return;
     if(t===null||!w){say('已暫停');return}
     put(w,snap(t));last=w;show();say(N[w]+'移到 '+fmt(val(w)));return}
   listen('A')}
 $('play').onclick=press;
 // Lets the system's play/pause (headphones, lock screen, VoiceOver's two-finger double tap where supported) reach the page.
-try{for(const a of ['play','pause'])navigator.mediaSession.setActionHandler(a,()=>{if(cur&&!$('edit').hidden)press()})}catch{}
+try{for(const a of ['play','pause'])navigator.mediaSession.setActionHandler(a,()=>{if(cur&&!$('edit').hidden)media()})}catch{}
 // On the edit page, a downward pull at the top must not reload the page.
 let y0=0;addEventListener('touchstart',e=>y0=e.touches[0].clientY,{passive:true});
 addEventListener('touchmove',e=>{if(!$('edit').hidden&&e.touches.length===1&&scrollY<=0&&e.touches[0].clientY>y0&&e.cancelable)e.preventDefault()},{passive:false});
 
 /* edits */
 const editable=()=>{if(busy){say('正在匯出，請等一下');return false}return true};
-$('cut').onclick=()=>{if(!editable())return;
-  if(A===0&&B===dur()){say('請先拖前後的框，選要刪除的地方');return}
-  if(B-A<10){say('起點和終點靠在一起，沒有選到東西');return}
-  stop();const next=[...slice(segs,0,at(A)),...slice(segs,at(B),count(segs))];
+const picked=what=>{if(!editable())return false;
+  if(A===0&&B===dur()){say('請先拖前後的框，選要'+what+'的地方');return false}
+  if(B-A<10){say('起點和終點靠在一起，沒有選到東西');return false}
+  stop();topAt=null;return true};
+const change=next=>{cur.marks.push([A,B]);cur.hist.push(segs);segs=cur.segs=next;saveMeta(cur)};
+$('only').onclick=()=>{if(!picked('保留'))return;change(slice(segs,at(A),at(B)));reset();info();show();$('posA').focus();say('已保留選取的部分，全長 '+fmt(dur()))};
+$('cut').onclick=()=>{if(!picked('刪除'))return;
+  const next=[...slice(segs,0,at(A)),...slice(segs,at(B),count(segs))];
   if(count(next)<ms(1)){say('全部都選到了，不能整個刪除');return}
-  const join=at(A),t=A;cur.marks.push([A,B]);cur.hist.push(segs);segs=cur.segs=next;saveMeta(cur);A=B=Math.min(t,dur());last='B';info();show();
+  const join=at(A),t=A;change(next);A=B=Math.min(t,dur());last='B';info();show();
   // Moving focus makes VoiceOver read the handle and its time, so the message leaves those out.
   $('posA').focus();say('已刪除');
   snipT=setTimeout(()=>{if(!player)start(slice(segs,Math.max(0,join-ms(2000)),join+ms(2000)),'preview')},2200)};
 $('undo').onclick=()=>{if(!editable())return;if(!cur.hist.length){say('沒有可以復原的');return}
-  stop();segs=cur.segs=cur.hist.pop();saveMeta(cur);reset();const m=cur.marks.pop();if(m)[A,B]=m;info();show();say('已復原')};
+  stop();topAt=null;segs=cur.segs=cur.hist.pop();saveMeta(cur);reset();const m=cur.marks.pop();if(m)[A,B]=m;info();show();say('已復原')};
 const panel=on=>{$('opts').hidden=!on;$('keepIt').setAttribute('aria-expanded',on)};
 $('keepIt').onclick=()=>panel($('opts').hidden);
 
@@ -365,7 +381,7 @@ $('share').onclick=async()=>{try{await navigator.share({files:[out.file]})}catch
 $('down').onclick=()=>{const u=URL.createObjectURL(out.file),a=document.createElement('a');a.href=u;a.download=out.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say('已開始下載')};
 
 const ro=new ResizeObserver(draw);ro.observe($('cv'));
-$('step').value=pref('sc-step')||100;if($('step').selectedIndex<0)$('step').value=100;steps();$('snip').checked=pref('sc-snip')!=='0';
+$('gap').value=Math.max(0,GAPS.indexOf(+(pref('sc-step')||100)));gapText();$('snip').checked=pref('sc-snip')!=='0';
 tx('meta','readonly',s=>s.getAll()).then(a=>{if(a?.length){files=[...files,...a.reverse().filter(x=>!files.some(f=>f.id===x.id))];render();const f=files.find(f=>f.id===pref('sc-open'));if(f&&!cur)open(f,'回到剛才的檔案。')}}).catch(()=>{});
 }
 </script>
