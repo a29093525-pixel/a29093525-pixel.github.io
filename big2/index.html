@@ -336,7 +336,7 @@ const plain=t=>t.replace(/[\s。，：、！？「」]/g,'');
 function pickVoice(){vox=cfg.rpt==='vo'?'':cfg.rpt==='rand'?String(1+Math.random()*4|0):cfg.rpt;loadVoice(vox)}
 function loadVoice(v){
   if(!v||VOX.has(v))return;const o={keys:null};VOX.set(v,o);
-  fetch(`voice/${v}.bin?v=1`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
+  fetch(`voice/${v}.bin?v=2`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
     o.map=new Map(Object.entries(m).map(([t,[a,l]])=>[plain(t),b.slice(4+n+a,4+n+a+l)]));o.max=Math.max(...[...o.map.keys()].map(x=>x.length));o.pcm=new Map();o.keys=true}).catch(()=>VOX.delete(v));
 }
 function callings(){ // 真人的名字沒辦法先錄：男生念老闆，女生念女總裁，沒選念朋友；同桌有重複就加上位置
