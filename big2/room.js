@@ -2,7 +2,7 @@
 // 房間連線：用 PeerJS 讓手機直接互連。房主是中心，收到每個人的狀態後轉給大家。
 // 每個人只維護一份「自己的狀態」，斷線重連時整份重送，所以漏掉訊息也接得回來。
 {
-const PRE='jian-big2-v6-',BEAT=3000,DEAD=12000;
+const PRE='jian-big2-v7-',BEAT=3000,DEAD=12000;
 const small=o=>{try{return JSON.stringify(o).length<6000}catch(e){return false}};
 window.peerBase={join(code,host){return new Promise((ok,no)=>{
   const peer=new Peer(host?PRE+code:undefined,window.PEER_OPTS||{}),boss=PRE+code;
@@ -32,7 +32,7 @@ window.peerBase={join(code,host){return new Promise((ok,no)=>{
     if(!host||(links.size>=8&&!links.has(c.peer)))return c.close();
     c.on('open',()=>{const old=links.get(c.peer);links.set(c.peer,{c,t:Date.now()});if(old)try{old.c.close()}catch(e){}spread()});
     c.on('data',m=>{const l=links.get(c.peer);if(!l||l.c!==c)return;l.t=Date.now();
-      if(m&&m.s&&typeof m.s==='object'&&small(m.s)){const s={name:m.s.name};for(const k of['act','coin','chat','toss','gift','mic','st','tip'])if(m.s[k]!==undefined)s[k]=m.s[k];all[c.peer]=s;spread();tell()}});
+      if(m&&m.s&&typeof m.s==='object'&&small(m.s)){const s={name:m.s.name};for(const k of['act','coin','chat','toss','gift','mic','st','tip','rdy'])if(m.s[k]!==undefined)s[k]=m.s[k];all[c.peer]=s;spread();tell()}});
     c.on('close',()=>lose(c.peer,c));c.on('error',()=>lose(c.peer,c));
   }
   function dial(){ // 朋友連到房主
