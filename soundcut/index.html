@@ -95,17 +95,19 @@ main{min-height:calc(100vh - 70px)}
 </div></div>
 <div class="in stackb">
 <button id="play" class="go">播放</button>
+<button id="mark" class="go" hidden>開始剪輯</button>
 <button id="top">從頭播放</button>
 <button id="sel">只播放選取片段</button>
 <div class="gap1"><b aria-hidden="true">移動間隔</b><span id="gapT" aria-hidden="true"></span><input id="gap" type="range" min="0" max="3" step="1" aria-label="移動間隔"></div>
-<button id="pick">加入片段</button>
-<ul id="picks" aria-label="已加入的片段" hidden></ul>
+<button id="multi">剪多個片段</button>
+<button id="pick" hidden>鎖定這一段</button>
+<ul id="picks" aria-label="要剪的片段" hidden></ul>
 <button id="cut" class="cut">刪除選取的部分</button>
 <button id="only">只保留選取的部分</button>
 <button id="undo">復原上一步</button>
 <button id="keepIt" aria-expanded="false" aria-controls="opts">儲存</button>
 <div id="opts" class="stackb" hidden><button id="asNew">存成新檔案</button><button id="replace">取代舊檔案</button><button id="saveV" hidden>匯出影片</button><button id="save">匯出 MP3</button><button id="share" class="go" hidden>分享 MP3</button><button id="down" class="go" hidden>下載 MP3 到裝置</button></div>
-<p class="sub">拖前後的框，選好要剪的地方，再按刪除。要剪好幾段，每選好一段就按「加入片段」，最後一起刪除。</p>
+<p class="sub">拖前後的框，選好要剪的地方，再按刪除。要剪好幾段，先按「剪多個片段」。</p>
 </div>
 </section>
 
@@ -114,7 +116,7 @@ main{min-height:calc(100vh - 70px)}
 <section id="set" hidden><div class="in"><h1 id="setT" tabindex="-1">設定</h1>
 <h2>播放</h2>
 <label class="chk"><input type="checkbox" id="snip" checked>移動後自動播放</label>
-<p class="sub">版本 12</p>
+<p class="sub">版本 13</p>
 </div></section>
 </main>
 <div id="bar"><div id="msg" hidden aria-hidden="true"><div></div></div>
@@ -127,7 +129,7 @@ main{min-height:calc(100vh - 70px)}
 {
 const $=i=>document.getElementById(i), SR=44100, ms=x=>Math.round(x*SR/1000);
 // Positions are whole milliseconds. An edit is a list of [from,to] sample ranges of the untouched original.
-let files=[], cur=null, buf=null, peaks=null, segs=[], A=0, B=0, picks=[], spot=null, last='A', player=null, drag=null, touched=0, snipT=0, msgT=0, out=null, busy=false, opening=0;
+let files=[], cur=null, buf=null, peaks=null, segs=[], A=0, B=0, picks=[], multi=false, mk=null, adj=null, loose=false, warned=false, spot=null, last='A', player=null, drag=null, touched=0, snipT=0, msgT=0, out=null, busy=false, opening=0;
 
 const say=t=>{clearTimeout(msgT);$('live').textContent='';setTimeout(()=>$('live').textContent=t,120);
   $('msg').firstChild.textContent=t;$('msg').hidden=false;msgT=setTimeout(()=>$('msg').hidden=true,6000)};
@@ -175,7 +177,8 @@ async function start(from,to=dur(),by='',auto=false){
   unlocked=true;player=p;label();requestAnimationFrame(tick);
   setTimeout(()=>{if(my===turn&&player===p&&!p.base&&el.currentTime===0)fail({name:'播放沒有前進'})},2500);
 }
-el.onended=()=>{const p=player;if(!p||p.next())return;player=null;turn++;say(p.to<dur()?'片段播完了':'播完了');label();draw()};
+el.onended=()=>{const p=player;if(!p||p.next())return;player=null;turn++;
+  if(mk!==null&&p.to===dur()&&dur()-mk>=10){const n=add(mk,dur());mk=null;if(!loose)ahead();show();say('播完了，片段 '+n+' 完成')}else say(p.to<dur()?'片段播完了':'播完了');label();draw()};
 // Paused from outside the page, such as a call or the lock screen: treat it as the pause button.
 el.onpause=()=>{if(player&&el.paused&&!el.ended)press()};
 const here=()=>player?Math.max(player.from,Math.min(player.to,Math.round(player.from+player.base*1000/SR+el.currentTime*1000))):null;
@@ -184,9 +187,15 @@ const tick=()=>{if(!player)return;draw();requestAnimationFrame(tick)};
 const label=()=>{$('top').textContent=player?.by==='top'?'停止從頭播放':'從頭播放';$('sel').textContent=player?.by==='sel'?'停止播放片段':'只播放選取片段';$('play').textContent=player?'暫停':'播放'};
 // Wait for the spoken time to finish, then play on from the handle.
 const follow=(w,wait)=>{clearTimeout(snipT);if($('snip').checked)snipT=setTimeout(()=>listen(w,true),wait)};
-// Marked ranges wait in picks until one press deletes or keeps them all. The range between the handles counts too.
+// Two ways to choose: one range between the handles, or, in multi mode, a list of locked ranges.
+// mk: where a range marked while listening began. adj: the locked range being adjusted. loose: the handles moved but are not locked yet.
 const picking=()=>B-A>=10&&!(A===0&&B===dur());
-const chosen=()=>{const r=[];for(const [a,b] of [...picks,...(picking()?[[A,B]]:[])].sort((x,y)=>x[0]-y[0])){const l=r[r.length-1];if(l&&a<=l[1])l[1]=Math.max(l[1],b);else r.push([a,b])}return r};
+const chosen=()=>multi?picks:picking()?[[A,B]]:[];
+// Adds a range, joining any it overlaps, and returns its number.
+const add=(a,b)=>{const r=[];for(const [x,y] of [...picks.filter(p=>p!==adj),[a,b]].sort((p,q)=>p[0]-q[0])){const l=r[r.length-1];if(l&&x<l[1])l[1]=Math.max(l[1],y);else r.push([x,y])}
+  picks=r;adj=null;listPicks();return r.findIndex(p=>a>=p[0]&&a<p[1])+1};
+// The next range starts where the last one ends and reaches to the end of the recording.
+const ahead=()=>{A=picks.length?picks[picks.length-1][1]:0;B=dur();last='A';loose=false};
 // From a handle on to the end of the recording.
 const listen=(w,auto)=>{const from=w==='B'&&B<dur()?B:A;if(from>=dur()){stop();if(!auto)say('後面沒有聲音了');return}return start(from,dur(),'',auto)};
 
@@ -197,9 +206,9 @@ const together=()=>B-A<10;
 const put=(w,t,carry=together())=>{spot=null;t=Math.max(0,Math.min(dur(),Math.round(t)));
   if(w==='A'){A=carry?t:Math.min(B,t);if(B<A)B=A}else B=Math.max(A,t)};
 const bump=(w,carry)=>A===B&&!(carry&&w==='A')?'碰到'+N[w==='A'?'B':'A']+'了':'';
-const reset=()=>{A=0;B=dur();picks=[];spot=null;last='A'};
+const reset=()=>{A=0;B=dur();picks=[];multi=loose=false;mk=adj=spot=null;last='A'};
 let keepT=0;
-const keep=()=>{const m=[A,B,picks],f=cur;if(!f||JSON.stringify(m)===JSON.stringify(f.mark))return;f.mark=m;clearTimeout(keepT);keepT=setTimeout(()=>saveMeta(f),250)};
+const keep=()=>{const m=[A,B,picks,multi],f=cur;if(!f||JSON.stringify(m)===JSON.stringify(f.mark))return;f.mark=m;clearTimeout(keepT);keepT=setTimeout(()=>saveMeta(f),250)};
 function show(){
   keep();
   for(const w of ['A','B']){const r=$('pos'+w),s=step(),v=val(w);
@@ -207,7 +216,9 @@ function show(){
     r.min=v%s-s;r.max=dur()+s;r.step=s;r.value=v;r.last=+r.value;
     if(r.getAttribute('aria-valuetext')!==fmt(v))r.setAttribute('aria-valuetext',fmt(v));
     r.setAttribute('aria-label',N[w]);$('t'+w).firstChild.textContent=N[w]}
-  const n=picks.length?chosen().length:0;$('cut').textContent=n?'刪除這 '+n+' 個片段':'刪除選取的部分';$('only').textContent=n?'只保留這 '+n+' 個片段':'只保留選取的部分';
+  const n=multi?picks.length:0;$('mark').hidden=$('pick').hidden=!multi;$('picks').hidden=!multi||!picks.length;
+  $('multi').textContent=multi?'離開多段剪輯':'剪多個片段';$('mark').textContent=mk===null?'開始剪輯':'結束剪輯';$('pick').textContent=adj?'鎖定片段 '+(picks.indexOf(adj)+1):'鎖定這一段';
+  $('cut').textContent=n?'刪除這 '+n+' 個片段':'刪除選取的部分';$('only').textContent=n?'只保留這 '+n+' 個片段':'只保留選取的部分';
   draw();
 }
 const made=kind=>out&&out.id===cur.id&&out.segs===segs&&(!kind||out.kind===kind);
@@ -224,12 +235,13 @@ function draw(){
   if(c.width!==Math.round(w*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
   const g=c.getContext('2d'),N=count(segs),D=dur()||1;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);
   const xa=A/D*w,xb=B/D*w;for(const [k,x] of [['A',xa],['B',xb]]){$('row'+k).style.transform='translateX('+(x+(k==='B'?48:0))+'px)';$('t'+k).lastChild.textContent=clock(val(k))}
-  for(const [a,b] of picks){g.fillStyle='#ff6a4d40';g.fillRect(a/D*w,0,Math.max(2,(b-a)/D*w),h)}
+  const open=multi&&mk!==null&&(here()??spot?.t),shade=multi?[...picks,...(open>mk?[[mk,open]]:[])]:[];
+  for(const [a,b] of shade){g.fillStyle='#ff6a4d40';g.fillRect(a/D*w,0,Math.max(2,(b-a)/D*w),h)}
   {g.fillStyle='#ff6a4d40';g.fillRect(xa,0,Math.max(2,xb-xa),h)}
   let i=0,o=0;
   for(let x=0;x<w;x+=4){const s=x/w*N;while(i<segs.length-1&&s>=o+segs[i][1]-segs[i][0]){o+=segs[i][1]-segs[i][0];i++}
     const p=Math.floor((segs[i][0]+s-o)/512),q=Math.max(p+1,Math.floor(p+4/w*N/512));let m=0;for(let j=p;j<q&&j<peaks.length;j++)if(peaks[j]>m)m=peaks[j];
-    const y=Math.max(2,m*(h-24));const t=x/w*D;g.fillStyle=x>=xa&&x<=xb||picks.some(([a,b])=>t>=a&&t<=b)?'#ff6a4d':'#a8dcd4';g.fillRect(x,(h-y)/2,2.6,y)}
+    const y=Math.max(2,m*(h-24));const t=x/w*D;g.fillStyle=x>=xa&&x<=xb||shade.some(([a,b])=>t>=a&&t<=b)?'#ff6a4d':'#a8dcd4';g.fillRect(x,(h-y)/2,2.6,y)}
   g.fillStyle='#ff6a4d';for(const x of [xa,xb])g.fillRect(Math.min(x,w-3),0,3,h);
   const t=here();if(t!==null){g.fillStyle='#fff';g.fillRect(Math.min(w-3,t/D*w),0,3,h)}
 }
@@ -271,7 +283,7 @@ async function open(f,lead=''){
     b=await new Promise((ok,no)=>{const p=oc.decodeAudioData(data,ok,no);p?.catch?.(no)});
   }catch{if(my===opening)say('這個檔案打不開。可能是格式不支援，或有版權保護。');return}
   if(my!==opening)return;
-  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}reset();f.marks??=[];if(f.mark){const [a,b2,c]=f.mark;if(Array.isArray(c))picks=c;B=Math.max(0,Math.min(dur(),b2));A=Math.max(0,Math.min(B,a));}
+  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}reset();f.marks??=[];if(f.mark){const [a,b2,c,d]=f.mark;if(Array.isArray(c)){picks=c;multi=d??!!c.length}B=Math.max(0,Math.min(dur(),b2));A=Math.max(0,Math.min(B,a));}
   peaks=new Float32Array(Math.ceil(b.length/512));let top=0;const ch=b.getChannelData(0),c2=b.numberOfChannels>1?b.getChannelData(1):ch;
   for(let i=0;i<b.length;i+=2){const v=Math.max(Math.abs(ch[i]),Math.abs(c2[i])),j=i>>9;if(v>peaks[j])peaks[j]=v;if(v>top)top=v}
   const mute=top<.0005;if(top)for(let i=0;i<peaks.length;i++)peaks[i]/=top;
@@ -292,7 +304,7 @@ for(const w of ['A','B']){const r=$('pos'+w);
     if(drag&&performance.now()-drag.t>1500){drag=null;hush()} // a touch whose end never arrived must not block swipes
     if(drag||performance.now()-touched<300){show();return}
     stop();
-    const carry=together();last=w;put(w,val(w)+d);show();const hit=bump(w,carry);if(hit)say(hit);follow(w,hit?1600:900)});
+    const carry=together();last=w;put(w,val(w)+d);loose=true;warned=false;show();const hit=bump(w,carry);if(hit)say(hit);follow(w,hit?1600:900)});
   r.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   r.addEventListener('mousedown',e=>{e.preventDefault();r.focus()});
   r.addEventListener('pointerdown',e=>{const was=!!player;stop();
@@ -301,7 +313,7 @@ for(const w of ['A','B']){const r=$('pos'+w);
     drag.moved=true;drag.t=performance.now();last=w;const f=d/$('cv').clientWidth;put(w,snap(drag.p+f*dur()),drag.carry);draw();tell()});
   const drop=e=>{if(!drag)return;const {moved:m,was,carry}=drag;drag=null;hush();touched=performance.now();if(e.type==='pointerup')wake();
     if(!m){if(e.type==='pointerup')tap(w,was);return}
-    show();say(fmt(val(w))+(bump(w,carry)&&'，'+bump(w,carry)));follow(w,1300)};
+    loose=true;warned=false;show();say(fmt(val(w))+(bump(w,carry)&&'，'+bump(w,carry)));follow(w,1300)};
   r.addEventListener('pointerup',drop);r.addEventListener('pointercancel',drop);r.addEventListener('lostpointercapture',drop);
   // VoiceOver may activate with a bare click; ignore the one that follows a handled touch.
   r.addEventListener('click',()=>{if(performance.now()-touched>600){touched=performance.now();tap(w)}});
@@ -336,22 +348,36 @@ addEventListener('touchmove',e=>{if(!$('edit').hidden&&e.touches.length===1&&scr
 /* edits */
 const editable=()=>{if(busy){say('正在匯出，請等一下');return false}return true};
 const span=([a,b])=>fmt(a)+'到 '+fmt(b);
-function listPicks(){$('picks').hidden=!picks.length;$('picks').replaceChildren(...picks.map((r,i)=>{
+function listPicks(){$('picks').replaceChildren(...picks.map((r,i)=>{
   const li=document.createElement('li'),p=document.createElement('button'),d=document.createElement('button'),t='片段 '+(i+1)+'，'+span(r);
-  p.textContent=t;p.setAttribute('aria-label',t+'，播放這一段');p.onclick=()=>{if(player?.by==='p'+r[0]){stop();spot=null;say('已停止');return}start(r[0],r[1],'p'+r[0])};
+  p.textContent=t;p.setAttribute('aria-label',t+'，調整');
+  p.onclick=()=>{if(!editable())return;stop();spot=null;adj=r;[A,B]=r;last='A';loose=false;show();$('posA').focus();say('調整片段 '+(i+1))};
   d.textContent='移除';d.setAttribute('aria-label','移除片段 '+(i+1));
-  d.onclick=()=>{if(!editable())return;stop();spot=null;picks=picks.filter(x=>x!==r);listPicks();show();($('picks').children[Math.min(i,picks.length-1)]?.firstChild||$('pick')).focus();say('已移除')};
+  d.onclick=()=>{if(!editable())return;if(adj===r)adj=null;picks=picks.filter(x=>x!==r);if(!loose)ahead();listPicks();show();($('picks').children[Math.min(i,picks.length-1)]?.firstChild||$('pick')).focus();say('已移除')};
   li.append(p,d);return li}))}
+$('multi').onclick=()=>{if(!editable())return;multi=!multi;mk=adj=null;
+  // Leaving keeps the list for next time, and opens the handles so that a stray press deletes nothing.
+  if(multi){loose=picking();if(!loose)ahead()}else{A=0;B=dur();loose=false}
+  show();say(multi?'可以邊聽邊按開始剪輯，或拉好後鎖定':'已離開多段剪輯'+(picks.length?'，片段會留著':''))};
+// Marks a range while the sound plays on.
+$('mark').onclick=()=>{if(!editable())return;const t=here()??spot?.t;
+  if(t===undefined||t===null){say('請先按播放');return}
+  if(mk===null){mk=t;show();say('開始');return}
+  if(t<mk){mk=t;show();say('改從這裡開始');return}
+  if(t-mk<10){say('太短了');return}
+  adj=null;const n=add(mk,t);mk=null;if(!loose)ahead();show();say('片段 '+n+' 完成')};
 $('pick').onclick=()=>{if(!editable())return;
-  if(A===0&&B===dur()){say('請先拖前後的框，選好一段');return}
+  if(!loose&&!adj){say('請先拉起點和終點，選好一段');return}
   if(B-A<10){say('起點和終點靠在一起，沒有選到東西');return}
-  stop();spot=null;const a=A,n=picks.length;picks=chosen();const i=picks.findIndex(r=>a>=r[0]&&a<=r[1]);
-  // Both handles wait at the end of this range, ready to move on to the next one.
-  A=B;last='A';listPicks();show();$('posA').focus();say(picks.length>n?'已加入片段 '+(i+1)+'，共 '+picks.length+' 個':'和原本的片段重疊，合併成片段 '+(i+1))};
+  stop();spot=null;const n=add(A,B);ahead();show();$('posA').focus();say('已鎖定片段 '+n)};
 const picked=what=>{if(!editable())return null;const r=chosen();
+  if(mk!==null){say('還有一段沒有結束，請先按結束剪輯');return null}
+  if(multi&&loose&&!picks.length){say('請先按鎖定這一段');return null}
+  if(multi&&loose&&!warned){warned=true;say('現在拉的這一段還沒鎖定。要剪它，請先鎖定；不剪它，請再按一次');return null}
+  if(multi&&!r.length){say('還沒有片段');return null}
   if(!r.length){say(A===0&&B===dur()?'請先拖前後的框，選要'+what+'的地方':'起點和終點靠在一起，沒有選到東西');return null}
   stop();return r};
-const change=next=>{cur.marks.push([A,B,picks]);cur.hist.push(segs);segs=cur.segs=next;saveMeta(cur);reset();listPicks()};
+const change=next=>{cur.marks.push([A,B,picks,multi]);cur.hist.push(segs);segs=cur.segs=next;saveMeta(cur);reset();listPicks()};
 $('only').onclick=()=>{const r=picked('保留');if(!r)return;change(r.flatMap(([a,b])=>slice(segs,at(a),at(b))));info();show();$('posA').focus();say((r.length>1?'已保留 '+r.length+' 個片段':'已保留選取的部分')+'，全長 '+fmt(dur()))};
 $('cut').onclick=()=>{const r=picked('刪除');if(!r)return;
   const next=[];let o=0;for(const [a,b] of [...r,[dur(),0]]){next.push(...slice(segs,at(o),at(a)));o=b}
@@ -362,7 +388,7 @@ $('cut').onclick=()=>{const r=picked('刪除');if(!r)return;
   $('posA').focus();say(r.length>1?'已刪除 '+r.length+' 個片段':'已刪除');
   snipT=setTimeout(()=>{if(!player)listen('A',true)},2200)};
 $('undo').onclick=()=>{if(!editable())return;if(!cur.hist.length){say('沒有可以復原的');return}
-  stop();segs=cur.segs=cur.hist.pop();saveMeta(cur);reset();const m=cur.marks.pop();if(m){[A,B]=m;if(Array.isArray(m[2]))picks=m[2]}listPicks();info();show();say('已復原')};
+  stop();segs=cur.segs=cur.hist.pop();saveMeta(cur);reset();const m=cur.marks.pop();if(m){[A,B]=m;if(Array.isArray(m[2])){picks=m[2];multi=m[3]??!!picks.length}}listPicks();info();show();say('已復原')};
 const panel=on=>{$('opts').hidden=!on;$('keepIt').setAttribute('aria-expanded',on)};
 $('keepIt').onclick=()=>panel($('opts').hidden);
 
