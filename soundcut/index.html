@@ -29,28 +29,29 @@ h1:focus{outline-offset:4px}
 .cut{background:var(--hot);color:#2a0b04;border-color:var(--hot)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .two+.two,.gap{margin-top:10px}
-.tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.tools>*{grid-column:span 2}.tools>.half{grid-column:span 3}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tools>*{position:relative;min-height:72px;padding:8px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;line-height:1.2;font-weight:600;border-radius:12px;border:1px solid var(--line)}
 .tools svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .gap1{background:var(--btn)}.gap1 b{font-size:17px;line-height:26px;white-space:nowrap}
 .gap1 input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:transparent;border-radius:12px;cursor:pointer;touch-action:manipulation}
 .gap1 input::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:40px;background:transparent}
 .gap1 input::-moz-range-thumb{width:2px;border:0;background:transparent}
-.top{display:flex;align-items:flex-start;gap:12px}.top>div{flex:1}.top #send{width:auto;min-width:88px;max-width:150px}
+.top{display:grid;grid-template-columns:96px minmax(0,1fr) 96px;gap:8px;align-items:start}
+.ud{display:flex;gap:4px}.ud button{width:46px;padding:0;min-height:48px;display:grid;place-items:center}.ud svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.top #send{min-height:48px;padding:6px 8px}
+/* One line until it is tapped. VoiceOver reads the whole name either way. */
+.mid{text-align:center}#name{font-size:18px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}#name.all{white-space:normal}#len{font-size:14px;line-height:1.35}
 .track .stackb{margin-top:12px}.track .panel{background:var(--bg);color:var(--ink)}.track .panel :focus-visible{outline-color:var(--ink)}
 .panel{border:1px solid var(--line);border-radius:12px;padding:12px}.panel p{margin:0;font-weight:600}
 ul{list-style:none;margin:0;padding:0}
 li{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 li button:first-child{text-align:start;overflow-wrap:anywhere}
-.bar{position:relative;height:128px;margin-top:14px;background:#062c2d;border-radius:14px}
-.wave{position:absolute;inset:0 48px}
+.bar{position:relative;height:132px;margin-top:12px;background:#dcefeb;border-radius:14px;overflow:hidden}
+.bar input:focus-visible{outline-color:#062c2d!important;outline-offset:-3px}
+.wave{position:absolute;inset:0 16px}
 canvas{display:block;width:100%;height:100%}
-.grip{position:absolute;top:0;bottom:0;left:0;width:48px;background:#ff6a4d;color:#2a0b04}
-#headG{bottom:auto;height:48px;background:#ffe08a;border-radius:24px}
-.lane{position:absolute;left:0;right:0}.g-a{border-radius:14px 0 0 14px}.g-b{border-radius:0 14px 14px 0}.grip.on{background:#fff}
-.grip+.grip{border-inline-start:1px solid #2a0b04}
-.grip svg{position:absolute;inset:0;margin:auto;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.grip{position:absolute;top:32px;bottom:0;left:0;width:44px}
+#headG{top:0;bottom:auto;height:32px}
 .grip input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:transparent;touch-action:none;cursor:ew-resize}
 .grip input::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:100px;background:transparent}
 .grip input::-moz-range-thumb{width:2px;border:0;background:transparent}
@@ -94,12 +95,12 @@ main{min-height:calc(100vh - 70px)}
 
 <section id="edit" hidden>
 <div class="track"><div class="in">
-<div class="top"><div><h1 id="name" tabindex="-1" style="font-size:22px"></h1>
-<p id="len"></p></div><button id="send">分享</button></div>
+<div class="top"><div class="ud"><button id="undo" aria-label="回到上一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 5 5v4"/></svg></button><button id="redo" aria-label="下一步"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0-5 5v4"/></svg></button></div>
+<div class="mid"><h1 id="name" tabindex="-1"></h1><p id="len"></p></div><button id="send">分享</button></div>
 <div id="sendP" class="stackb panel" hidden><button id="saveV">分享影片</button><button id="save">分享 MP3</button><button id="noSend">取消</button></div>
 <div class="stackb" id="downP" hidden><button id="down">下載到裝置</button></div>
 <div class="bar" id="bar1"><div class="wave"><canvas id="cv" aria-hidden="true"></canvas></div>
-<div class="grip" id="headG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14l-7 12z"/></svg><input id="head" type="range" aria-label="播放位置"></div>
+<div class="grip" id="headG"><input id="head" type="range" aria-label="播放位置"></div>
 </div>
 <p id="clock"><span aria-hidden="true"></span><span class="sr"></span></p>
 <div class="ends" aria-hidden="true"><span id="tA"><i></i><b></b></span><span id="tB"><i></i><b></b></span></div>
@@ -115,12 +116,10 @@ main{min-height:calc(100vh - 70px)}
 <button id="sel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8v8l6-4zM7 4H4v16h3M17 4h3v16h-3"/></svg><span>只播放選取片段</span></button>
 <button id="cut" class="cut" aria-expanded="false" aria-controls="cutP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 16 17M19 3 8 17"/><circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="19" r="2.6"/></svg>裁剪</button>
 <button id="keepIt" aria-expanded="false" aria-controls="opts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>儲存</button>
-<button id="undo" class="half"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg>回到上一步</button>
-<button id="redo" class="half"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>下一步</button>
 </div>
 <div id="cutP" class="stackb panel" hidden><p id="cutT" aria-hidden="true"></p><button id="del" class="cut">刪除框起來的</button><button id="only">只留框起來的</button><button id="no">取消</button></div>
 <div id="opts" class="stackb panel" hidden><button id="replace">覆蓋原本的音檔</button><button id="asNew">新增一個檔案</button><button id="noSave">取消</button></div>
-<p class="sub">拉起點和終點框出片段，再按裁剪。要剪好幾段，就在框上點兩下定格，或邊播邊按定格，下一段會自己出現。</p>
+<p class="sub">拉起點和終點框出片段，再按裁剪。要剪好幾段，就在起點或終點點兩下鎖定，或邊播邊按定格，下一段會自己出現。</p>
 </div>
 </section>
 
@@ -129,7 +128,7 @@ main{min-height:calc(100vh - 70px)}
 <section id="set" hidden><div class="in"><h1 id="setT" tabindex="-1">設定</h1>
 <h2>播放</h2>
 <label class="chk"><input type="checkbox" id="snip" checked>移動後自動播放</label>
-<p class="sub">版本 18</p>
+<p class="sub">版本 19</p>
 </div></section>
 </main>
 <div id="bar"><nav aria-label="分頁"><button id="tHome" aria-current="page">音頻</button><button id="tEdit">剪輯</button><button id="tSet">設定</button></nav></div>
@@ -141,7 +140,7 @@ main{min-height:calc(100vh - 70px)}
 {
 const $=i=>document.getElementById(i), SR=44100, ms=x=>Math.round(x*SR/1000);
 // Positions are whole milliseconds. An edit is a list of [from,to] sample ranges of the untouched original.
-let files=[], cur=null, buf=null, peaks=null, segs=[], prs=[], chain=null, spot=null, last=[0,'a'], player=null, drag=null, touched=0, snipT=0, msgT=0, out=null, busy=false, opening=0;
+let files=[], cur=null, buf=null, peaks=null, segs=[], prs=[], chain=null, spot=null, aim=null, last=[0,'a'], player=null, drag=null, touched=0, snipT=0, msgT=0, out=null, busy=false, opening=0;
 
 // Spoken only. Cleared again, so that swiping through the page never lands on an old message.
 const say=t=>{clearTimeout(msgT);$('live').textContent='';setTimeout(()=>$('live').textContent=t,120);msgT=setTimeout(()=>$('live').textContent='',5000)};
@@ -195,19 +194,19 @@ el.onended=()=>{const p=player;if(!p||p.next())return;
   if(chain&&chain.i<chain.list.length-1){const c=chain;player=null;turn++;playSel(c.list,c.i+1);return}
   player=null;chain=null;spot=null;turn++;
   const i=prs.findIndex(q=>q.live&&q.la&&!q.lb);
-  if(i>=0&&p.to===dur()&&dur()-prs[i].a>=10){note('定格');Object.assign(prs[i],{b:hi(i,'b'),lb:true});tail();show();say('播完了，片段 '+(i+1)+' 已定格')}
-  else if(p.by!=='end')say(p.to<dur()?'片段播完了':'播完了');
+  if(i>=0&&p.to===dur()&&dur()-prs[i].a>=10){note('定格');Object.assign(prs[i],{b:hi(i,'b'),lb:true});tail();show();say('播完了，片段 '+(i+1)+' 已鎖定')}
+  else if(p.by!=='end'&&!(p.by==='seg'&&p.to<dur()))say(p.to<dur()?'片段播完了':'播完了');
   label();headShow();draw()};
 // Paused from outside the page, such as a call or the lock screen: treat it as the pause button.
 el.onpause=()=>{if(player&&el.paused&&!el.ended)press()};
 const here=()=>player?Math.max(player.from,Math.min(player.to,Math.round(player.from+player.base*1000/SR+el.currentTime*1000))):null;
-function stop(){clearTimeout(snipT);turn++;const was=player;if(was){const t=here();spot=t<was.to?{t,to:was.by==='end'?dur():was.to,chain}:null}player=null;const c=chain;chain=null;if(unlocked||was)el.pause();if(was||c){label();if(prs.length){headShow();draw()}}}
+function stop(){clearTimeout(snipT);turn++;const was=player;if(was){const t=here();spot=t<was.to&&was.by!=='end'?{t,to:was.to,chain}:null}player=null;const c=chain;chain=null;if(unlocked||was)el.pause();if(was||c){label();if(prs.length){headShow();draw()}}}
 // The spoken value follows once a second.
 const tick=()=>{if(!player)return;draw();if(performance.now()-headT>1000)headShow();requestAnimationFrame(tick)};
 const ICON={play:'M7 4v16l13-8z',pause:'M8 4v16M16 4v16'};
 const label=()=>{const on=!!(player||chain);$('top').lastChild.textContent=player?.by==='top'?'停止':'從頭播放';$('sel').lastChild.textContent=chain||player?.by==='sel'?'停止播放片段':'只播放選取片段';$('play').lastChild.textContent=on?'暫停':'播放';$('play').querySelector('path').setAttribute('d',on?ICON.pause:ICON.play)};
 // Wait for the spoken time to finish. A start plays on from there; an end plays the 2 seconds before it, to hear where the cut falls.
-const follow=(i,w,wait)=>{clearTimeout(snipT);if($('snip').checked)snipT=setTimeout(()=>{const p=prs[i];if(!p)return;if(w==='a'){if(p.a<dur())start(p.a,dur(),'',true)}else if(p.b>0)start(Math.max(0,p.b-2000),p.b,'end',true)},wait)};
+const follow=(i,w,wait)=>{clearTimeout(snipT);if($('snip').checked)snipT=setTimeout(()=>{const p=prs[i];if(!p)return;if(w==='a'){if(p.a<dur())start(p.a,until(p),'seg',true)}else if(p.b>0)start(Math.max(0,p.b-2000),p.b,'end',true)},wait)};
 // Plays the chosen ranges one after another, naming each when there are several.
 function playSel(list,i=0,from=list[i][0]){
   const go=()=>{start(from,list[i][1],'sel');chain={list,i}};
@@ -231,21 +230,23 @@ const hi=(i,w)=>w==='a'?prs[i].b:i+1<prs.length&&!fresh(i+1)?prs[i+1].a:dur();
 // After a cut both handles rest on the join; from there, moving the start later takes the end along.
 const closed=(i,w)=>w==='a'&&free(prs[i])&&prs[i].b-prs[i].a<10;
 function put(i,w,t,carry=closed(i,w)){
-  spot=null;const p=prs[i],top=carry?hi(i,'b'):hi(i,w);t=Math.max(lo(i,w),Math.min(top,Math.round(t)));
+  spot=null;aim=i;const p=prs[i],top=carry?hi(i,'b'):hi(i,w);t=Math.max(lo(i,w),Math.min(top,Math.round(t)));
   p[w]=t;if(carry)p.b=t;p.m=true;last=[i,w];if(fresh(i+1))prs[i+1].a=p.b}
 const bump=(i,w,carry)=>{const t=prs[i][w];if(carry)return '';
   if(w==='a')return t===prs[i].b?'碰到'+nm(i,'b')+'了':i&&t===prs[i-1].b?'碰到'+nm(i-1,'b')+'了':'';
   return t===prs[i].a?'碰到'+nm(i,'a')+'了':i+1<prs.length&&!fresh(i+1)&&t===prs[i+1].a?'碰到'+nm(i+1,'a')+'了':''};
-const reset=()=>{prs=[{a:0,b:dur()}];spot=null;last=[0,'a']};
+const reset=()=>{prs=[{a:0,b:dur()}];spot=aim=null;last=[0,'a']};
 // The playhead: where the sound is, or where play will start. It shows on the bar all the time.
 const base0=()=>(prs.find(p=>!full(p))||prs[prs.length-1]).a;
-const pos=()=>drag?.head?drag.v:here()??(spot&&spot.t<=dur()?spot.t:base0());
+// aim: the pair touched last, if the playhead has not been moved since. Play then plays just that pair.
+const home=()=>prs[aim]?prs[aim].a:base0(), until=p=>p.b-p.a<10?dur():p.b;
+const pos=()=>drag?.head?drag.v:here()??(spot&&spot.t<=dur()?spot.t:home());
 let headT=0;
 function headShow(){const r=$('head'),s=5000,v=Math.round(pos()),t=fmt(Math.round(v/100)*100);headT=performance.now();
   r.min=v%s-s;r.max=dur()+s;r.step=s;r.value=v;r.last=+r.value;if(r.getAttribute('aria-valuetext')!==t)r.setAttribute('aria-valuetext',t)}
 // Moves the playhead. Sound that is playing goes on from there.
 function seek(t,on=!!(player||chain)){
-  clearTimeout(snipT);t=Math.max(0,Math.min(on?Math.max(0,dur()-200):dur(),Math.round(t)));
+  clearTimeout(snipT);aim=null;t=Math.max(0,Math.min(on?Math.max(0,dur()-200):dur(),Math.round(t)));
   const p=player,o=p?(t-p.from)*SR/1000-p.base:-1;
   if(on&&p&&!chain&&p.to===dur()&&o>=0&&o<Math.min(PIECE,at(p.to)-at(p.from)-p.base)){p.sought=true;el.currentTime=o/SR}
   else{if(player||chain)stop();if(on)start(t);else spot={t,to:dur()}}
@@ -257,23 +258,20 @@ const copy=()=>prs.map(p=>({...p}));
 function note(what,key=''){panels();cur.redo=[];off('redo',true);const l=cur.steps[cur.steps.length-1];if(key&&l?.key===key)return;cur.steps.push({what,key,segs,pairs:copy()});if(cur.steps.length>100)cur.steps.shift();off('undo',false)}
 let keepT=0;
 const keep=()=>{const f=cur;if(!f)return;f.pairs=copy();clearTimeout(keepT);keepT=setTimeout(()=>saveMeta(f),250)};
-const PIN='M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', ARROW={a:'M15 4 8 12l7 8',b:'m9 4 7 8-7 8'};
 const lanes=[];
 function lane(i){
   const d=document.createElement('div');d.className='lane';
-  for(const w of ['a','b']){const g=document.createElement('div');g.className='grip g-'+w;g.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><input type="range">';const r=g.lastChild;r.id=w+i;handle(r,i,w);d.append(g);d[w]=g}
+  for(const w of ['a','b']){const g=document.createElement('div');g.className='grip g-'+w;g.innerHTML='<input type="range">';const r=g.lastChild;r.id=w+i;handle(r,i,w);d.append(g);d[w]=g}
   $('bar1').append(d);lanes.push(d)}
 function show(){
   keep();while(lanes.length<prs.length)lane(lanes.length);while(lanes.length>prs.length)lanes.pop().remove();
-  // One lane per pair, so that no handle ever covers another.
-  const h=one()?104:56;$('bar1').style.height=48+h*prs.length+'px';const s=step();
-  prs.forEach((p,i)=>{const d=lanes[i];d.style.top=48+i*h+'px';d.style.height=h+'px';
-    for(const w of ['a','b']){const g=d[w],r=g.lastChild,v=p[w],on=!!p['l'+w],name=nm(i,w)+(on?'，已定格':'');
+  const s=step();
+  prs.forEach((p,i)=>{const d=lanes[i];
+    for(const w of ['a','b']){const g=d[w],r=g.lastChild,v=p[w],on=!!p['l'+w],name=nm(i,w)+(on?'，已鎖定':'');
       // The range snaps to min+n*step, so min is shifted to keep the exact position on the grid.
       r.min=v%s-s;r.max=dur()+s;r.step=s;r.value=v;r.last=+r.value;
       if(r.getAttribute('aria-valuetext')!==fmt(v))r.setAttribute('aria-valuetext',fmt(v));
-      if(r.getAttribute('aria-label')!==name)r.setAttribute('aria-label',name);
-      g.classList.toggle('on',on);g.querySelector('path').setAttribute('d',on?PIN:ARROW[w])}});
+      if(r.getAttribute('aria-label')!==name)r.setAttribute('aria-label',name);}});
   for(const [k,w] of [['A','a'],['B','b']])$('t'+k).firstChild.textContent=nm(last[0],w);
   headShow();draw();
 }
@@ -292,20 +290,29 @@ function draw(){
   const c=$('cv'),w=c.clientWidth,h=c.clientHeight,k=devicePixelRatio||1;if(!w||!peaks)return;
   if(c.width!==Math.round(w*k)||c.height!==Math.round(h*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
   const g=c.getContext('2d'),N=count(segs),D=dur()||1;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);
-  const now=here(),shade=prs.map(p=>[p.a,p.live&&!p.lb&&now>p.a?now:p.b]),fr=prs[last[0]]||prs[0];
-  prs.forEach((p,i)=>{const l=lanes[i];if(!l)return;l.a.style.transform='translateX('+p.a/D*w+'px)';l.b.style.transform='translateX('+(p.b/D*w+48)+'px)'});
+  const now=here(),fr=prs[last[0]]||prs[0];areas(w,D);
   $('tA').lastChild.textContent=clock(fr.a);$('tB').lastChild.textContent=clock(fr.b);
-  // A pair still waiting to be placed is not shaded.
-  const lit=shade.filter((r,i)=>!fresh(i));g.fillStyle='#ff6a4d40';for(const [a,b] of lit)g.fillRect(a/D*w,0,Math.max(2,(b-a)/D*w),h);
+  // Locked ranges are dark, the one being set is in between, and everything else is light.
+  const lit=prs.filter((p,i)=>!fresh(i)&&!(one()&&!p.la&&p.a===0&&p.b===dur())).map(p=>[p.a,p.live&&!p.lb?Math.max(p.a,now??p.a):p.b,full(p)]);
+  for(const [a,b,on] of lit){g.fillStyle=on?'#0b3b3c':'#86bdb4';g.fillRect(a/D*w,0,Math.max(2,(b-a)/D*w),h)}
   let i=0,o=0;
   for(let x=0;x<w;x+=4){const s=x/w*N;while(i<segs.length-1&&s>=o+segs[i][1]-segs[i][0]){o+=segs[i][1]-segs[i][0];i++}
     const p=Math.floor((segs[i][0]+s-o)/512),q=Math.max(p+1,Math.floor(p+4/w*N/512));let m=0;for(let j=p;j<q&&j<peaks.length;j++)if(peaks[j]>m)m=peaks[j];
-    const y=Math.max(2,m*(h-24));const t=x/w*D;g.fillStyle=lit.some(([a,b])=>t>=a&&t<=b)?'#ff6a4d':'#a8dcd4';g.fillRect(x,(h-y)/2,2.6,y)}
-  g.fillStyle='#ff6a4d';for(const r of lit)for(const t of r)g.fillRect(Math.min(t/D*w,w-3),0,3,h);
-  const at1=pos(),x=at1/D*w,sec=Math.floor(at1/1000),sp='現在 '+(sec>59?Math.floor(sec/60)+' 分 ':'')+sec%60+' 秒',ck=$('clock');
-  ck.firstChild.textContent='現在 '+Math.floor(sec/60)+':'+((at1%60000)/1000-.0499>0?(Math.floor(at1%60000/100)/10).toFixed(1):'0.0').padStart(4,'0');if(ck.lastChild.textContent!==sp)ck.lastChild.textContent=sp;
-  $('headG').style.transform='translateX('+(x+24)+'px)';g.fillStyle='#ffe08a';g.fillRect(Math.max(0,Math.min(w-4,x-2)),0,4,h)
+    const y=Math.max(2,m*(h-56)),t=x/w*D,r=lit.find(([a,b])=>t>=a&&t<=b);g.fillStyle=r?r[2]?'#e6fff9':'#0b3b3c':'#8fb5af';g.fillRect(x,32+(h-32-y)/2,2.6,y)}
+  g.fillStyle='#d83a12';for(const p of prs)for(const t of [p.a,p.b])g.fillRect(Math.max(0,Math.min(t/D*w-1,w-2)),28,2,h);
+  const at1=pos(),x=Math.max(2,Math.min(w-2,at1/D*w)),sec=Math.floor(at1/1000),sp='現在 '+(sec>59?Math.floor(sec/60)+' 分 ':'')+sec%60+' 秒',ck=$('clock');
+  ck.firstChild.textContent='現在 '+Math.floor(sec/60)+':'+(Math.floor(at1%60000/100)/10).toFixed(1).padStart(4,'0');if(ck.lastChild.textContent!==sp)ck.lastChild.textContent=sp;
+  g.fillStyle='#062c2d';g.fillRect(x-2,10,4,h);g.beginPath();g.arc(x,10,7,0,7);g.fill();g.fillStyle='#ffd24a';g.fillRect(x-1,10,2,h);g.beginPath();g.arc(x,10,5,0,7);g.fill();
 }
+// Every line has its own touch area on the one track. Where lines are close together the areas move apart instead of overlapping.
+const PAD=16;
+function areas(w,D){
+  const W=w+2*PAD,n=prs.length*2,z=Math.min(44,W/n),c=[];
+  prs.forEach(p=>c.push(p.a/D*w+PAD-z/3,p.b/D*w+PAD+z/3));
+  for(let i=0;i<n;i++)c[i]=Math.max(c[i],i?c[i-1]+z:z/2);
+  for(let i=n-1;i>=0;i--)c[i]=Math.min(c[i],i<n-1?c[i+1]-z:W-z/2);
+  lanes.forEach((l,i)=>['a','b'].forEach((k,j)=>{const t=l[k].style;t.width=z+'px';t.transform='translateX('+(c[i*2+j]-z/2)+'px)'}));
+  $('headG').style.transform='translateX('+Math.max(0,Math.min(W-44,pos()/D*w+PAD-22))+'px)'}
 
 const dirty=f=>JSON.stringify(f.segs)!==JSON.stringify(f.saved);
 function go(t){ // home, edit or set
@@ -352,7 +359,7 @@ async function open(f,lead=''){
   peaks=new Float32Array(Math.ceil(b.length/512));let top=0;const ch=b.getChannelData(0),c2=b.numberOfChannels>1?b.getChannelData(1):ch;
   for(let i=0;i<b.length;i+=2){const v=Math.max(Math.abs(ch[i]),Math.abs(c2[i])),j=i>>9;if(v>peaks[j])peaks[j]=v;if(v>top)top=v}
   const mute=top<.0005;if(top)for(let i=0;i<peaks.length;i++)peaks[i]/=top;
-  $('name').textContent=f.name;go('edit');say(lead+'已打開，全長 '+fmt(dur())+(mute?'。這個檔案讀起來沒有聲音':''));
+  $('name').textContent=f.name;$('name').classList.remove('all');go('edit');say(lead+'已打開，全長 '+fmt(dur())+(mute?'。這個檔案讀起來沒有聲音':''));
 }
 
 /* handles */
@@ -361,12 +368,13 @@ let spoke=0, spokeT=0, word='';
 const tell=()=>{const t=Math.floor(drag.v/1000),m=Math.floor(t/60);const x=(m?m+' 分 ':'')+t%60+' 秒';if(x===word)return;
   clearTimeout(spokeT);const wait=700-(performance.now()-spoke);if(wait>0){spokeT=setTimeout(()=>drag&&tell(),wait);return}word=x;spoke=performance.now();$('now').textContent=x};
 const hush=()=>{clearTimeout(spokeT);word='';$('now').textContent=''};
-// Pressing a handle pins it, or lets it go again. Either way it can still be moved.
+// Pressing either line of a pair locks the whole pair, or unlocks it. Either way it can still be moved.
 function pin(i,w){
-  const p=prs[i],k='l'+w;last=[i,w];
-  if(!p[k]&&p['l'+(w==='a'?'b':'a')]&&p.b-p.a<10){say('起點和終點靠在一起，還不能定格');return}
-  note('定格');const n=prs.length;p[k]=!p[k];p.live=false;tail();show();
-  say(p[k]?(full(p)?'片段 '+(i+1)+' 已定格'+(prs.length>n?'，片段 '+prs.length+' 出現了':''):nm(i,w)+'已定格'):'已解除定格'+(prs.length<n?'，片段 '+n+' 收起來了':''))}
+  const p=prs[i],on=!full(p);
+  if(on&&(fresh(i)||p.a===0&&p.b===dur())){say('請先拉起點和終點，框好這一段');return}
+  if(on&&p.b-p.a<10){say('起點和終點靠在一起，還不能鎖定');return}
+  note('鎖定');last=[i,w];aim=i;if(!player)spot=null;const n=prs.length;p.la=p.lb=on;p.live=false;tail();show();
+  say(on?'片段 '+(i+1)+' 已鎖定'+(prs.length>n?'，片段 '+prs.length+' 出現了':''):'已解除鎖定'+(prs.length<n?'，片段 '+n+' 收起來了':''))}
 function handle(r,i,w){
   r.addEventListener('input',()=>{ // VoiceOver swipes and arrow keys: apply as a relative move
     const d=+r.value-r.last;
@@ -417,12 +425,13 @@ const gapNext=()=>{$('gap').value=(+$('gap').value+1)%4;gapSet();say('移動間�
 $('snip').onchange=()=>pref('sc-snip',$('snip').checked?1:0);
 
 // Play goes on from where the sound last stopped. After a move or an edit it starts from the first pair that is not pinned yet.
-$('top').onclick=()=>{if(player?.by==='top'){stop();return}start(0,dur(),'top')};
+$('top').onclick=()=>{if(player?.by==='top'){stop();return}aim=null;start(0,dur(),'top')};
 $('sel').onclick=()=>{if(chain||player?.by==='sel'){stop();spot=null;return}
-  const r=chosen();if(!r.length){say(one()?'還沒有框起來的片段':'還沒有定格好的片段');return}playSel(r)};
+  const r=chosen();if(!r.length){say(one()?'還沒有框起來的片段':'還沒有鎖定好的片段');return}playSel(r)};
 function press(){
   if(player||chain){stop();return}
   if(spot&&spot.t<Math.min(spot.to,dur())){const {t,to,chain:c}=spot;if(c)playSel(c.list,c.i,t);else start(t,to);return}
+  if(prs[aim]){const p=prs[aim];if(p.a<dur()){start(p.a,until(p),'seg');return}}
   const from=base0();if(from>=dur()){say('後面沒有聲音了');return}start(from)}
 $('play').onclick=press;
 for(const [i,d] of [['rew',-5000],['fwd',5000]])$(i).onclick=()=>{const on=!!(player||chain),t=seek(pos()+d);headShow();draw();
@@ -443,6 +452,7 @@ $('mark').onclick=()=>{if(!editable())return;
   if(t===undefined||t===null){if(prs[last[0]].m&&!prs[last[0]]['l'+last[1]])pin(...last);else say('請先按播放，聽到要剪的地方再按定格');return}
   markAt(t)};
 function markAt(t){
+  aim=null;
   const live=prs.findIndex(p=>p.live&&p.la&&!p.lb),h=live>=0?live:prs.findIndex(p=>!p.la!==!p.lb),p=prs[h];
   const inside=prs.findIndex((q,i)=>i!==h&&full(q)&&t>=q.a&&t<q.b);
   if(inside>=0){say('這裡已經在片段 '+(inside+1)+' 裡面');return}
@@ -455,8 +465,8 @@ function markAt(t){
   last=[i,'a'];show();say(again?'改從這裡開始':'片段 '+(i+1)+' 開始')}
 const sum=r=>r.reduce((n,[a,b])=>n+b-a,0);
 $('cut').onclick=()=>{if(!editable())return;if(!$('cutP').hidden){panels();return}
-  const r=chosen();if(!r.length){say(one()?(prs[0].b-prs[0].a<10?'起點和終點靠在一起，沒有框到東西':'請先拉起點和終點，框出要剪的地方'):'還沒有定格好的片段');return}
-  stop();panels();const rest=one()?-1:prs.findIndex((p,i)=>!full(p)&&!fresh(i)),t='框了 '+r.length+' 段，共 '+fmt(sum(r))+(rest<0?'':'。片段 '+(rest+1)+' 還沒定格，不算在內');
+  const r=chosen();if(!r.length){say(one()?(prs[0].b-prs[0].a<10?'起點和終點靠在一起，沒有框到東西':'請先拉起點和終點，框出要剪的地方'):'還沒有鎖定好的片段');return}
+  stop();panels();const rest=one()?-1:prs.findIndex((p,i)=>!full(p)&&!fresh(i)),t='框了 '+r.length+' 段，共 '+fmt(sum(r))+(rest<0?'':'。片段 '+(rest+1)+' 還沒鎖定，不算在內');
   $('cutT').textContent=t;$('del').setAttribute('aria-label',t+'。刪除框起來的');$('cutP').hidden=false;$('cut').setAttribute('aria-expanded',true);$('del').focus()};
 $('no').onclick=()=>{panels();$('cut').focus();say('已取消')};
 // Ranges that touch are joined, so that no fade falls where nothing was cut.
@@ -472,12 +482,13 @@ $('del').onclick=()=>{if(!editable())return;const r=chosen(),next=[];let o=0;for
 function walk(from,to,none,done){
   if(!editable())return;if(!from.length){say(none);return}
   const s=from.pop(),live=s.segs===segs;to.push({what:s.what,key:s.key,segs,pairs:copy()});
-  if(!(live&&player&&s.what==='定格'))stop();
+  if(!(live&&player&&/定格|鎖定/.test(s.what)))stop();
   const at0=live?spot:null;panels();segs=cur.segs=s.segs;reset();spot=at0;if(s.pairs?.length)prs=s.pairs.map(p=>({...p}));saveMeta(cur);info();show();say(done+s.what)}
 $('undo').onclick=()=>walk(cur.steps,cur.redo??=[],'沒有上一步','已退回');
 $('redo').onclick=()=>walk(cur.redo??=[],cur.steps,'沒有下一步','已重做');
 const panels=(save=false)=>{$('opts').hidden=!save;$('keepIt').setAttribute('aria-expanded',save);$('cutP').hidden=true;$('cut').setAttribute('aria-expanded',false);if(!busy)$('sendP').hidden=true};
 $('keepIt').onclick=()=>{const on=$('opts').hidden;panels(on);if(on)$('replace').focus()};
+$('name').onclick=()=>$('name').classList.toggle('all');
 $('noSave').onclick=()=>{panels();$('keepIt').focus();say('已取消')};
 
 /* save */
