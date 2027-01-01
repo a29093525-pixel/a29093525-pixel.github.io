@@ -49,7 +49,7 @@ h1,h2{margin:0;line-height:1.1;outline:0!important}
 #act button{grid-column:span 2}#act button:nth-child(-n+2){grid-column:span 3}
 #act #play,.panel .main{background:#fff;color:#7a1222;border-color:#fff}
 #act [aria-disabled=true]{opacity:.55}
-#act #mic,#act #me{background:#0f5b52;border-color:#7fe3d0}#act #mic.live{background:#fff;color:#a80f22;border-color:#a80f22}#act.net #me{grid-column:span 6}.seat .gifts{display:flex;gap:2px;position:absolute;right:2px;top:2px}.seat .gifts svg{width:30px;height:30px;background:none;border:0;border-radius:0}
+#act #mic,#act #me{background:#0f5b52;border-color:#7fe3d0}#act #mic.live{background:#fff;color:#a80f22;border-color:#a80f22}#act.net #me{grid-column:span 6}#act:not(.net) #me{grid-column:span 4}.tx #act #call{padding:4px 2px;font-size:15px}.seat .gifts{display:flex;gap:2px;position:absolute;right:2px;top:2px}.seat .gifts svg{width:30px;height:30px;background:none;border:0;border-radius:0}
 .fly2{position:fixed;left:0;top:0;width:54px;height:54px;z-index:9;pointer-events:none}.fly2.big{width:110px;height:110px}
 .seat{position:relative}.seat .mess{position:absolute;left:50%;top:2px;width:66px;margin-left:-33px;height:66px;background:none;border:0;border-radius:0}
 @keyframes hit{20%,60%{transform:translateX(-7px) rotate(-5deg)}40%,80%{transform:translateX(7px) rotate(5deg)}}.hit{animation:hit .5s 1}
@@ -116,7 +116,7 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <script src="peerjs.min.js"></script>
 <script src="room.js?v=8"></script>
-<script src="holdem.js?v=4"></script>
+<script src="holdem.js?v=5"></script>
 <script>
 // ---------- 牌：id = 點數*4+花色，數字越大牌越大 ----------
 const R=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],S=['♣','♦','♥','♠'],SN=['梅花','方塊','紅心','黑桃'];
@@ -220,12 +220,13 @@ function choose(p){
 const $=i=>document.getElementById(i),POOL={東方不敗:2,張無忌:1,阿土伯:3,孫小美:2,令狐沖:1,小龍女:2,韋小寶:1,錢夫人:2,金貝貝:2}; // 數字是臉型
 let NAMES=['你','阿土伯','孫小美','張無忌']; // 對手名字
 // 房間等級：一張多少錢、要有多少錢才能進
-const LV=[{n:'小賭房',bet:50,need:0},{n:'中賭房',bet:100,need:10000},{n:'大戶房',bet:500,need:50000},{n:'賭神房',bet:1000,need:100000}],START=5000,LOW=1000,AID=2000,TIMES=3;
+// 每一級的門檻和賭注都多一個零。b 是大老二一張多少錢，t 是德州撲克的大盲
+const LV=[{n:'小賭房',b:50,t:100,need:0},{n:'中賭房',b:500,t:1000,need:50000},{n:'大戶房',b:5000,t:10000,need:500000},{n:'賭神房',b:50000,t:100000,need:5000000}].map(v=>Object.defineProperty(v,'bet',{get(){return v[game]}})),START=5000,LOW=1000,AID=2000,TIMES=3;
 const spare=()=>G?.tx&&!G.over?Math.max(0,coin-G.st[0]):coin,purse=()=>G?.tx&&!G.over?G.base:coin; // 可以花的錢；報給別人的錢
 function spend(x){coin-=x;if(G?.tx&&!G.over)G.base-=x}
 let coin=START,stats={n:0,w:0,run:0,best:0,max:0},level=0;
 const yuan=n=>Number(n).toLocaleString('en-US')+' 元',ruleText=v=>`${(v.g||game)==='t'?'大盲':'一張'} ${yuan(v.bet)}，${v.need?`要有 ${yuan(v.need)}`:'誰都可以進'}`;
-const tier=bet=>bet>=1000?3:bet>=500?2:bet>=100?1:0,skill=bet=>tier(bet)+1; // tier：房間等級；skill：電腦強度 1 到 4
+const tier=bet=>LV.reduce((a,v,i)=>bet>=v.bet?i:a,0),skill=bet=>tier(bet)+1; // tier：房間等級；skill：電腦強度 1 到 4
 let handKey='',shown='';
 let net=null,live=null,foes={}; // 連線中的房間；自己的麥克風；跟每個對手的紀錄
 
@@ -233,13 +234,15 @@ function invite(){const old=NAMES.slice(1),a=Object.keys(POOL).filter(n=>!old.in
 let game='b';const shelf={b:null,t:null},GN={b:'大老二',t:'德州撲克'}; // 現在玩哪個：b 大老二、t 德州撲克；另一個打到一半就先放在 shelf
 function pick2(g){if(g===game)return;shelf[game]={G,N:NAMES};game=g;G=shelf[g]?.G||null;NAMES=shelf[g]?.N||['你','阿土伯','孫小美','張無忌'];handKey='';shown='';sel.clear()}
 const half=g=>{const x=g===game?G:shelf[g]?.G;return!!x&&!x.over}; // 這個遊戲有沒有打到一半
-function load(d){const was=game;game='b';shelf.t=d?.T?{G:d.T.G,N:d.T.N}:null;load2(d);if(was==='t')pick2('t')}
+// 2027 年 1 月改版：錢和戰績從頭開始，只留設定和名字，所以換一個存檔位置，舊的不再讀
+let renew=false;const KEY=()=>{const x=localStorage.getItem('big3');if(x)return x;const y=localStorage.getItem('big2');renew=!!y;return y};
+function load(d){if(d&&d.v!==3){const c={...d.cfg};delete c.aid;delete c.habit;d={cfg:c}}const was=game;game='b';shelf.t=d?.T?{G:d.T.G,N:d.T.N}:null;load2(d);if(was==='t')pick2('t')}
 function load2(d){if(!d)return;Object.assign(cfg,d.cfg,{stuck:'quiet',prank:true,face:'dark',maid:'some',buzz:true});delete cfg.mix;G=d.G||null;foes=d.foes||{};if(d.names)NAMES=d.names;
   if(Number.isFinite(d.coin)){coin=Math.max(0,d.coin);Object.assign(stats,d.stats);level=LV[d.level]?d.level:0;
-    if(d.v!==2){coin*=10;stats.max*=10;G=null}}else G=null} // 舊版：錢乘以 10；規則改了，沒打完的那局不留
+  }else G=null}
 let cfg={speed:180,sound:true,stuck:'quiet',prank:true,face:'dark',rpt:'rand',maid:'some',buzz:true,bgm:'off',out:'',sex:'',seats:4},G=null,sel=new Set(),timer=0,hintAt=0,lastSay='';
-try{load(JSON.parse(localStorage.getItem('big2')||'null'))}catch(e){}
-function save(){try{const b=game==='b'?{G,N:NAMES}:shelf.b||{G:null},t=game==='t'?{G,N:NAMES}:shelf.t,o={v:2,foes,cfg,coin,stats,level,names:b.N,G:b.G,T:t};if(net){const old=JSON.parse(localStorage.getItem('big2')||'{}');o.names=old.names;o.G=old.G||null;o.T=old.T||null}localStorage.setItem('big2',JSON.stringify(o))}catch(e){}}
+try{load(JSON.parse(KEY()||'null'))}catch(e){}
+function save(){try{const b=game==='b'?{G,N:NAMES}:shelf.b||{G:null},t=game==='t'?{G,N:NAMES}:shelf.t,o={v:3,foes,cfg,coin,stats,level,names:b.N,G:b.G,T:t};if(net){const old=JSON.parse(localStorage.getItem('big3')||'{}');o.names=old.names;o.G=old.G||null;o.T=old.T||null}localStorage.setItem('big3',JSON.stringify(o))}catch(e){}}
 // ---------- 聲音 ----------
 // 兩種放法：web＝Web Audio 直接放；file＝先算成音檔，再用播放器放（iPhone 的靜音鍵不擋播放器）。
 // iPhone 預設用 file，只在有音效時才用播放器，放完就放開。背景音樂用 Web Audio。
@@ -336,7 +339,7 @@ const plain=t=>t.replace(/[\s。，：、！？「」]/g,'');
 function pickVoice(){vox=cfg.rpt==='vo'?'':cfg.rpt==='rand'?String(1+Math.random()*4|0):cfg.rpt;loadVoice(vox)}
 function loadVoice(v){
   if(!v||VOX.has(v))return;const o={keys:null};VOX.set(v,o);
-  fetch(`voice/${v}.bin?v=2`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
+  fetch(`voice/${v}.bin?v=3`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
     o.map=new Map(Object.entries(m).map(([t,[a,l]])=>[plain(t),b.slice(4+n+a,4+n+a+l)]));o.max=Math.max(...[...o.map.keys()].map(x=>x.length));o.pcm=new Map();o.keys=true}).catch(()=>VOX.delete(v));
 }
 function callings(){ // 真人的名字沒辦法先錄：男生念老闆，女生念女總裁，沒選念朋友；同桌有重複就加上位置
@@ -346,8 +349,8 @@ function callings(){ // 真人的名字沒辦法先錄：男生念老闆，女�
   return o;
 }
 const TEN=' 一二三四五六七八九',cn=n=>{ // 1,200 念成一千兩百，拆成錄過的短句
-  const L=c=>c==='二'?'兩':c,ten=k=>k===1?'十':TEN[k]+'十',w=Math.floor(n/1e4),r=n%1e4;let o='',gap=false;if(n>=1e6)return String(n);
-  if(w){const a=Math.floor(w/10),b=w%10;o=a?ten(a)+(b?TEN[b]:'')+'萬':L(TEN[b])+'萬';gap=r>0&&r<1000}
+  const L=c=>c==='二'?'兩':c,ten=k=>k===1?'十':TEN[k]+'十',w=Math.floor(n/1e4),r=n%1e4;let o='',gap=false;if(n>=1e8)return String(n);
+  if(w){const k=w/1000|0,h=(w/100|0)%10,a=(w/10|0)%10,b=w%10;if(k)o+=L(TEN[k])+'千';if(h)o+=L(TEN[h])+'百';if(a||b){if(k&&!h||o&&!a)o+='零';o+=a?ten(a)+(b?TEN[b]:''):o?TEN[b]:L(TEN[b])}o+='萬';gap=r>0&&r<1000}
   for(const[v,u]of[[1000,'千'],[100,'百'],[10,'十'],[1,'']]){const k=Math.floor(r/v)%10;if(!k){if(o&&r%v)gap=true;continue}if(gap)o+='零';gap=false;o+=v===10?ten(k):v===1?TEN[k]:L(TEN[k])+u}
   return o;
 };
@@ -607,7 +610,7 @@ function fresh(){if(game==='t'&&(!net||net.host))return TX.deal(true);if(net)ret
 function home(){
   scene=0;music();
   open(`<div class="fan" aria-hidden="true">${[51,46,41,0].map((c,i)=>`<span class="${cls(c)}" style="transform:rotate(${i*9-13}deg) translateY(${Math.abs(i-1.5)*6}px)">${cardIn(c)}</span>`).join('')}</div>
-  <h1 id="pt" tabindex="-1">賭神牌桌</h1><p class="cash">你有 ${yuan(coin)}</p>
+  <h1 id="pt" tabindex="-1">賭神牌桌</h1><p class="cash">你有 ${yuan(coin)}</p>${renew?`<p><b>改版了，大家的錢和戰績都重新開始，每個人 ${yuan(START)}。</b></p>`:''}
   <div class="col">${['b','t'].map(g=>btn('g',g,GN[g]+(half(g)?'，有一局還沒打完':''),'main')).join('')}${btn('a','code','輸入朋友的房間號碼')}${coin<LOW?btn('a','fill','補資金'):''}${btn('a','stat','我的戰績')}${btn('a','set','設定')}</div>`,
   d=>{if(d.g){pick2(d.g);return rooms()}({code:()=>netHome(),fill:()=>refill(),stat:record,set:()=>settings(home)})[d.a]()});
 }
@@ -620,7 +623,7 @@ function refill(){
 }
 const roomBtn=(v,i,main)=>{const miss=v.need-coin;return `<button data-lv="${i}" class="${main?'main':''}"${miss>0?' aria-disabled="true"':''}>${v.n}，${ruleText(v)}${miss>0?`，還差 ${yuan(miss)}`:''}</button>`};
 const best=()=>LV.reduce((a,v,i)=>coin>=v.need?i:a,0);
-function rooms(){ // 選好遊戲以後：繼續、選房間、連線都在同一頁
+function rooms(){renew=false; // 選好遊戲以後：繼續、選房間、連線都在同一頁
   if(!coin&&!half(game))return refill();const t=game==='t';
   open(`<h2 id="pt" tabindex="-1">${GN[game]}，你有 ${yuan(coin)}</h2>${half(game)?`<div class="col">${btn('a','go','繼續上一局','main')}</div>`:''}
   <h3>跟電腦玩，選房間</h3><p>越高級的房間，電腦越厲害。</p>${t?TX.seatBox():''}<div class="col">${LV.map((v,i)=>roomBtn(v,i,i===best()&&!half(game))).join('')}</div>
@@ -899,7 +902,7 @@ function openRoom(){
 }
 function ownRoom(){
   const g=(k,t,o)=>`<div class="set"><span aria-hidden="true">${t}</span><select id="${k}" aria-label="${t}">${o.map(v=>`<option value="${v}">${v?yuan(v):'不限'}</option>`).join('')}</select></div>`;
-  open(`<h2 id="pt" tabindex="-1">特定房間，你有 ${yuan(coin)}</h2>${g('obet',game==='t'?'大盲多少錢':'一張多少錢',[10,20,50,100,200,500,1000,2000])}${g('oneed','要有多少錢才能進',[0,2000,5000,10000,20000,50000,100000,200000])}<div class="col">${btn('a','go','開房間','main')}${btn('a','x','回上一步')}</div>`,d=>{
+  open(`<h2 id="pt" tabindex="-1">特定房間，你有 ${yuan(coin)}</h2>${g('obet',game==='t'?'大盲多少錢':'一張多少錢',[10,50,100,500,1000,5000,10000,50000,100000])}${g('oneed','要有多少錢才能進',[0,5000,10000,50000,100000,500000,1000000,5000000])}<div class="col">${btn('a','go','開房間','main')}${btn('a','x','回上一步')}</div>`,d=>{
     if(d.a==='x')return openRoom();const v={n:'特定房間',bet:+$('obet').value,need:+$('oneed').value};
     if(coin<v.need)return say(`你自己的錢也要夠，還差 ${yuan(v.need-coin)}`,false);enter(true,null,v)});
 }
@@ -925,7 +928,7 @@ async function enter(host,code,rule,keep){
   room.onTell(TX.told);net.off=room.onPeers(heard,bad);room.onVoice(hearVoice);net.tick=setInterval(watch,2000);
 }
 function drop(){const n=net;net=null;notes=[];micOff();ears.forEach(a=>{a.srcObject=null});trying++;halt();clearInterval(n.tick);n.off?.();n.room.leave().catch(()=>{});G=null;NAMES=['你','阿土伯','孫小美','張無忌'];
-  try{load(JSON.parse(localStorage.getItem('big2')||'null'))}catch(e){}}
+  try{load(JSON.parse(KEY()||'null'))}catch(e){}}
 function leave(){drop();home()}
 const others=()=>net.room.peers().filter(p=>!p.sameTab&&p.kind!=='agent'&&p.presence.name);
 const mePeer=()=>net.room.peers().find(p=>p.sameTab)?.peer;
