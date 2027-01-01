@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>簡-SoundCut</title>
-<meta name="description" content="給旁白使用者的聲音剪輯工具。匯入音檔後，拖起點和終點，再刪除選取的部分或只保留選取的部分，存成新檔案、取代舊檔案或匯出 MP3。">
+<meta name="description" content="給旁白使用者的聲音剪輯工具。匯入音檔後，拖起點和終點，再刪除選取的部分或只保留選取的部分，存成新檔案、取代舊檔案，或匯出 MP3 和影片。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1b1b);--ink:light-dark(#102424,#f1f6f4);--sub:light-dark(#456060,#a9c1bd);--line:light-dark(#64807c,#7d9d99);--btn:light-dark(#e3eeeb,#1b3534);--deep:#0b3b3c;--hot:#ff6a4d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -77,7 +77,7 @@ main{min-height:calc(100vh - 70px)}
 <button id="add" class="go">匯入檔案</button>
 <input id="file" type="file" multiple hidden accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.flac,.aif,.aiff,.caf,.ogg,.mp4,.mov">
 <h2>音頻列表</h2>
-<p id="none" class="sub">還沒有檔案。按「匯入檔案」選一個音檔，就會出現在這裡。</p>
+<p id="none" class="sub">還沒有檔案。按「匯入檔案」選一個音檔或影片，就會出現在這裡。</p>
 <ul id="list"></ul>
 <p class="sub">音檔只留在這支裝置的瀏覽器裡，不會上傳。清除瀏覽器資料時會一起消失，剪好請記得匯出。</p>
 </div>
@@ -96,13 +96,16 @@ main{min-height:calc(100vh - 70px)}
 <div class="in stackb">
 <button id="play" class="go">播放</button>
 <button id="top">從頭播放</button>
+<button id="sel">只播放選取片段</button>
 <div class="gap1"><b aria-hidden="true">移動間隔</b><span id="gapT" aria-hidden="true"></span><input id="gap" type="range" min="0" max="3" step="1" aria-label="移動間隔"></div>
+<button id="pick">加入片段</button>
+<ul id="picks" aria-label="已加入的片段" hidden></ul>
 <button id="cut" class="cut">刪除選取的部分</button>
 <button id="only">只保留選取的部分</button>
 <button id="undo">復原上一步</button>
 <button id="keepIt" aria-expanded="false" aria-controls="opts">儲存</button>
-<div id="opts" class="stackb" hidden><button id="asNew">存成新檔案</button><button id="replace">取代舊檔案</button><button id="save">匯出 MP3</button><button id="share" class="go" hidden>分享 MP3</button><button id="down" class="go" hidden>下載 MP3 到裝置</button></div>
-<p class="sub">拖前後的框，選好要剪的地方，再按刪除。</p>
+<div id="opts" class="stackb" hidden><button id="asNew">存成新檔案</button><button id="replace">取代舊檔案</button><button id="saveV" hidden>匯出影片</button><button id="save">匯出 MP3</button><button id="share" class="go" hidden>分享 MP3</button><button id="down" class="go" hidden>下載 MP3 到裝置</button></div>
+<p class="sub">拖前後的框，選好要剪的地方，再按刪除。要剪好幾段，每選好一段就按「加入片段」，最後一起刪除。</p>
 </div>
 </section>
 
@@ -111,7 +114,7 @@ main{min-height:calc(100vh - 70px)}
 <section id="set" hidden><div class="in"><h1 id="setT" tabindex="-1">設定</h1>
 <h2>播放</h2>
 <label class="chk"><input type="checkbox" id="snip" checked>移動後自動播放</label>
-<p class="sub">版本 11</p>
+<p class="sub">版本 12</p>
 </div></section>
 </main>
 <div id="bar"><div id="msg" hidden aria-hidden="true"><div></div></div>
@@ -124,7 +127,7 @@ main{min-height:calc(100vh - 70px)}
 {
 const $=i=>document.getElementById(i), SR=44100, ms=x=>Math.round(x*SR/1000);
 // Positions are whole milliseconds. An edit is a list of [from,to] sample ranges of the untouched original.
-let files=[], cur=null, buf=null, peaks=null, segs=[], A=0, B=0, last='A', player=null, drag=null, touched=0, snipT=0, msgT=0, out=null, busy=false, opening=0;
+let files=[], cur=null, buf=null, peaks=null, segs=[], A=0, B=0, picks=[], spot=null, last='A', player=null, drag=null, touched=0, snipT=0, msgT=0, out=null, busy=false, opening=0;
 
 const say=t=>{clearTimeout(msgT);$('live').textContent='';setTimeout(()=>$('live').textContent=t,120);
   $('msg').firstChild.textContent=t;$('msg').hidden=false;msgT=setTimeout(()=>$('msg').hidden=true,6000)};
@@ -139,7 +142,7 @@ const at=t=>t>=dur()?count(segs):ms(t);
 /* storage */
 const db=new Promise(r=>{try{const q=indexedDB.open('soundcut',1);q.onupgradeneeded=()=>{q.result.createObjectStore('meta',{keyPath:'id'});q.result.createObjectStore('data')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
 const tx=async(store,mode,f)=>{const d=await db;if(!d)return;return new Promise((ok,no)=>{const t=d.transaction(store,mode),q=f(t.objectStore(store));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
-const saveMeta=f=>{const {id,name,segs,hist,saved,data,marks,mark}=f;return tx('meta','readwrite',s=>s.put({id,name,segs,hist,saved,data,marks,mark})).catch(()=>{})};
+const saveMeta=f=>{const {id,name,segs,hist,saved,data,marks,mark,video}=f;return tx('meta','readwrite',s=>s.put({id,name,segs,hist,saved,data,marks,mark,video})).catch(()=>{})};
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 
 /* sound */
@@ -159,40 +162,44 @@ const wake=()=>{try{if(navigator.audioSession)navigator.audioSession.type='playb
   if(unlocked)return;const n=new Int16Array(22+4410),h=new DataView(n.buffer);[[0,0x46464952],[4,36+8820],[8,0x45564157],[12,0x20746d66],[16,16],[20,0x10001],[24,SR],[28,SR*2],[32,0x100002],[36,0x61746164],[40,8820]].forEach(([p,v])=>h.setUint32(p,v,true));
   load(new Blob([n.buffer],{type:'audio/wav'}));el.play().then(()=>unlocked=true).catch(()=>{})};
 addEventListener('click',e=>{if(e.target.id!=='play')wake()},true);
-async function start(list,kind,from,to=dur(),auto=false,set=false,top=false){
-  stop();const total=count(list);if(!total)return;const my=++turn;
+// by names the button that started it. Stopping remembers the spot, so that play goes on from there.
+async function start(from,to=dur(),by='',auto=false){
+  stop();spot=null;const list=slice(segs,at(from),at(to)),total=count(list);if(!total)return;const my=++turn;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-  const p={kind,from,to,set,top,base:0};
+  const p={from,to,by,base:0};
   const piece=async base=>{p.base=base;load(wav(list,base,Math.min(PIECE,total-base)));await el.play()};
   p.next=()=>{const b=p.base+PIECE;if(b>=total)return false;piece(b).catch(fail);return true};
   const fail=e=>{if(my!==turn)return;player=null;turn++;label();draw();if(!auto)say('聲音沒有打開，請再按一次播放。原因：'+(e?.name||'不明'))};
   try{await piece(0)}catch(e){return fail(e)}
   if(my!==turn)return;
-  unlocked=true;player=p;label();if(kind==='main')requestAnimationFrame(tick);
+  unlocked=true;player=p;label();requestAnimationFrame(tick);
   setTimeout(()=>{if(my===turn&&player===p&&!p.base&&el.currentTime===0)fail({name:'播放沒有前進'})},2500);
 }
-el.onended=()=>{const p=player;if(!p||p.next())return;player=null;turn++;if(p.kind==='main')say(p.to<dur()?'播到終點了':'播完了');label();draw()};
+el.onended=()=>{const p=player;if(!p||p.next())return;player=null;turn++;say(p.to<dur()?'片段播完了':'播完了');label();draw()};
 // Paused from outside the page, such as a call or the lock screen: treat it as the pause button.
-el.onpause=()=>{if(player&&el.paused&&!el.ended)media()};
-const here=()=>player?.kind==='main'?Math.max(player.from,Math.min(player.to,Math.round(player.from+player.base*1000/SR+el.currentTime*1000))):null;
-function stop(){clearTimeout(snipT);turn++;const was=player;player=null;if(unlocked||was)el.pause();if(was){label();draw()}}
-const tick=()=>{if(player?.kind!=='main')return;draw();requestAnimationFrame(tick)};
-const label=()=>{$('top').textContent=player?.top?'停止從頭播放':'從頭播放';$('play').textContent=player&&!player.top?(player.kind==='main'?'暫停':'停止試聽'):'播放'};
+el.onpause=()=>{if(player&&el.paused&&!el.ended)press()};
+const here=()=>player?Math.max(player.from,Math.min(player.to,Math.round(player.from+player.base*1000/SR+el.currentTime*1000))):null;
+function stop(){clearTimeout(snipT);turn++;const was=player;if(was){const t=here();spot=t<was.to?{t,to:was.to}:null}player=null;if(unlocked||was)el.pause();if(was){label();draw()}}
+const tick=()=>{if(!player)return;draw();requestAnimationFrame(tick)};
+const label=()=>{$('top').textContent=player?.by==='top'?'停止從頭播放':'從頭播放';$('sel').textContent=player?.by==='sel'?'停止播放片段':'只播放選取片段';$('play').textContent=player?'暫停':'播放'};
 // Wait for the spoken time to finish, then play on from the handle.
-const follow=(w,wait)=>{clearTimeout(snipT);if($('snip').checked)snipT=setTimeout(()=>listen(w,true,true),wait)};
-// From the start handle up to the end handle (through: on to the end of the recording), or from the end handle on. Playing that began at a handle never moves one.
-const listen=(w,auto,fixed,through)=>{const from=w==='B'&&B<dur()?B:A,to=through||together()||from!==A?dur():B;if(from>=dur()){stop();if(!auto)say('後面沒有聲音了');return}return start(slice(segs,at(from),at(to)),'main',from,to,auto,!fixed)};
+const follow=(w,wait)=>{clearTimeout(snipT);if($('snip').checked)snipT=setTimeout(()=>listen(w,true),wait)};
+// Marked ranges wait in picks until one press deletes or keeps them all. The range between the handles counts too.
+const picking=()=>B-A>=10&&!(A===0&&B===dur());
+const chosen=()=>{const r=[];for(const [a,b] of [...picks,...(picking()?[[A,B]]:[])].sort((x,y)=>x[0]-y[0])){const l=r[r.length-1];if(l&&a<=l[1])l[1]=Math.max(l[1],b);else r.push([a,b])}return r};
+// From a handle on to the end of the recording.
+const listen=(w,auto)=>{const from=w==='B'&&B<dur()?B:A;if(from>=dur()){stop();if(!auto)say('後面沒有聲音了');return}return start(from,dur(),'',auto)};
 
 /* view */
 const N={A:'起點',B:'終點'}, val=w=>w==='A'?A:B;
 // After a delete both handles rest on the join. From there, moving the start later takes the end along; moving the end never moves the start.
 const together=()=>B-A<10;
-const put=(w,t,carry=together())=>{t=Math.max(0,Math.min(dur(),Math.round(t)));
+const put=(w,t,carry=together())=>{spot=null;t=Math.max(0,Math.min(dur(),Math.round(t)));
   if(w==='A'){A=carry?t:Math.min(B,t);if(B<A)B=A}else B=Math.max(A,t)};
 const bump=(w,carry)=>A===B&&!(carry&&w==='A')?'碰到'+N[w==='A'?'B':'A']+'了':'';
-const reset=()=>{A=0;B=dur();last='A'};
+const reset=()=>{A=0;B=dur();picks=[];spot=null;last='A'};
 let keepT=0;
-const keep=()=>{const m=[A,B],f=cur;if(!f||JSON.stringify(m)===JSON.stringify(f.mark))return;f.mark=m;clearTimeout(keepT);keepT=setTimeout(()=>saveMeta(f),250)};
+const keep=()=>{const m=[A,B,picks],f=cur;if(!f||JSON.stringify(m)===JSON.stringify(f.mark))return;f.mark=m;clearTimeout(keepT);keepT=setTimeout(()=>saveMeta(f),250)};
 function show(){
   keep();
   for(const w of ['A','B']){const r=$('pos'+w),s=step(),v=val(w);
@@ -200,10 +207,12 @@ function show(){
     r.min=v%s-s;r.max=dur()+s;r.step=s;r.value=v;r.last=+r.value;
     if(r.getAttribute('aria-valuetext')!==fmt(v))r.setAttribute('aria-valuetext',fmt(v));
     r.setAttribute('aria-label',N[w]);$('t'+w).firstChild.textContent=N[w]}
+  const n=picks.length?chosen().length:0;$('cut').textContent=n?'刪除這 '+n+' 個片段':'刪除選取的部分';$('only').textContent=n?'只保留這 '+n+' 個片段':'只保留選取的部分';
   draw();
 }
-const made=()=>out&&out.id===cur.id&&out.segs===segs;
-function outs(){const m=made();$('down').hidden=!m;$('share').hidden=!m||!navigator.canShare?.({files:[out.file]})}
+const made=kind=>out&&out.id===cur.id&&out.segs===segs&&(!kind||out.kind===kind);
+const isVideo=f=>!!f.video||files.some(x=>x.data===f.data&&/\.(mp4|mov|m4v|webm)$/i.test(x.name));
+function outs(){const m=made(),t=m&&out.kind==='video'?'影片':' MP3 ';$('saveV').hidden=!isVideo(cur);$('share').textContent=('分享'+t).trim();$('down').textContent='下載'+t+'到裝置';$('down').hidden=!m;$('share').hidden=!m||!navigator.canShare?.({files:[out.file]})}
 // aria-disabled keeps VoiceOver focus where it is; a disabled button would drop it.
 const off=(i,v)=>$(i).setAttribute('aria-disabled',v);
 function info(){
@@ -215,11 +224,12 @@ function draw(){
   if(c.width!==Math.round(w*k)){c.width=Math.round(w*k);c.height=Math.round(h*k)}
   const g=c.getContext('2d'),N=count(segs),D=dur()||1;g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,h);
   const xa=A/D*w,xb=B/D*w;for(const [k,x] of [['A',xa],['B',xb]]){$('row'+k).style.transform='translateX('+(x+(k==='B'?48:0))+'px)';$('t'+k).lastChild.textContent=clock(val(k))}
+  for(const [a,b] of picks){g.fillStyle='#ff6a4d40';g.fillRect(a/D*w,0,Math.max(2,(b-a)/D*w),h)}
   {g.fillStyle='#ff6a4d40';g.fillRect(xa,0,Math.max(2,xb-xa),h)}
   let i=0,o=0;
   for(let x=0;x<w;x+=4){const s=x/w*N;while(i<segs.length-1&&s>=o+segs[i][1]-segs[i][0]){o+=segs[i][1]-segs[i][0];i++}
     const p=Math.floor((segs[i][0]+s-o)/512),q=Math.max(p+1,Math.floor(p+4/w*N/512));let m=0;for(let j=p;j<q&&j<peaks.length;j++)if(peaks[j]>m)m=peaks[j];
-    const y=Math.max(2,m*(h-24));g.fillStyle=x>=xa&&x<=xb?'#ff6a4d':'#a8dcd4';g.fillRect(x,(h-y)/2,2.6,y)}
+    const y=Math.max(2,m*(h-24));const t=x/w*D;g.fillStyle=x>=xa&&x<=xb||picks.some(([a,b])=>t>=a&&t<=b)?'#ff6a4d':'#a8dcd4';g.fillRect(x,(h-y)/2,2.6,y)}
   g.fillStyle='#ff6a4d';for(const x of [xa,xb])g.fillRect(Math.min(x,w-3),0,3,h);
   const t=here();if(t!==null){g.fillStyle='#fff';g.fillRect(Math.min(w-3,t/D*w),0,3,h)}
 }
@@ -246,7 +256,7 @@ const newId=()=>Date.now()+'-'+Math.random().toString(36).slice(2,8);
 $('add').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
   const got=[...e.target.files];if(!got.length)return;navigator.storage?.persist?.().catch(()=>{});e.target.value='';let kept=true,first=null;
-  for(const x of got){try{const data=await x.arrayBuffer(),id=newId(),f={id,data:id,name:x.name,segs:null,saved:null,hist:[],blob:new Blob([data])};files.unshift(f);first??=f;
+  for(const x of got){try{const data=await x.arrayBuffer(),id=newId(),f={id,data:id,name:x.name,video:x.type.startsWith('video/'),segs:null,saved:null,hist:[],blob:new Blob([data],{type:x.type})};files.unshift(f);first??=f;
     if(!await db)kept=false;else try{await tx('data','readwrite',s=>s.put(data,f.id));await saveMeta(f)}catch{kept=false}}catch{say('讀不到 '+x.name)}}
   render();if(!first)return;const warn=kept?'':'這個瀏覽器沒辦法保留檔案，關掉頁面後要重新匯入。';
   if(got.length===1)return open(first,'已匯入。'+warn);
@@ -261,11 +271,11 @@ async function open(f,lead=''){
     b=await new Promise((ok,no)=>{const p=oc.decodeAudioData(data,ok,no);p?.catch?.(no)});
   }catch{if(my===opening)say('這個檔案打不開。可能是格式不支援，或有版權保護。');return}
   if(my!==opening)return;
-  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}reset();topAt=null;f.marks??=[];if(f.mark){const [a,b2]=f.mark;B=Math.max(0,Math.min(dur(),b2));A=Math.max(0,Math.min(B,a));}
+  buf=b;cur=f;segs=f.segs||[[0,b.length]];if(!f.segs){f.segs=f.saved=segs;saveMeta(f)}reset();f.marks??=[];if(f.mark){const [a,b2,c]=f.mark;if(Array.isArray(c))picks=c;B=Math.max(0,Math.min(dur(),b2));A=Math.max(0,Math.min(B,a));}
   peaks=new Float32Array(Math.ceil(b.length/512));let top=0;const ch=b.getChannelData(0),c2=b.numberOfChannels>1?b.getChannelData(1):ch;
   for(let i=0;i<b.length;i+=2){const v=Math.max(Math.abs(ch[i]),Math.abs(c2[i])),j=i>>9;if(v>peaks[j])peaks[j]=v;if(v>top)top=v}
   const mute=top<.0005;if(top)for(let i=0;i<peaks.length;i++)peaks[i]/=top;
-  $('name').textContent=f.name;go('edit');say(lead+'已打開，全長 '+fmt(dur())+(mute?'。這個檔案讀起來沒有聲音':''));
+  $('name').textContent=f.name;listPicks();go('edit');say(lead+'已打開，全長 '+fmt(dur())+(mute?'。這個檔案讀起來沒有聲音':''));
 }
 
 /* handles */
@@ -275,7 +285,7 @@ const tell=()=>{const t=Math.floor(val(drag.w)/1000),m=Math.floor(t/60);const x=
   clearTimeout(spokeT);const wait=700-(performance.now()-spoke);if(wait>0){spokeT=setTimeout(()=>drag&&tell(),wait);return}word=x;spoke=performance.now();$('now').textContent=x};
 const hush=()=>{clearTimeout(spokeT);word='';$('now').textContent=''};
 // Pressing a handle plays from it, or stops.
-function tap(w,was=!!player){last=w;if(was)stop();else listen(w,false,true)}
+function tap(w,was=!!player){last=w;if(was)stop();else listen(w)}
 for(const w of ['A','B']){const r=$('pos'+w);
   r.addEventListener('input',()=>{ // VoiceOver swipes and arrow keys: apply as a relative move
     const d=+r.value-r.last;
@@ -308,45 +318,51 @@ const gapNext=()=>{$('gap').value=(+$('gap').value+1)%4;gapSet();say('移動間�
   g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)gapNext()}})}
 $('snip').onchange=()=>pref('sc-snip',$('snip').checked?1:0);
 
-// The handle that pausing moves: the first one still at its end, or none once both have been placed.
-const active=()=>together()?'B':A===0?'A':B===dur()?'B':null;
-// Plays the whole recording without touching the handles. A system pause remembers the place; the button always starts over.
-let topAt=null;
-const playTop=from=>start(slice(segs,at(from),count(segs)),'main',from,dur(),false,false,true);
-$('top').onclick=()=>{topAt=null;if(player?.top){stop();say('已停止');return}playTop(0)};
-function media(){
-  if(player?.top){topAt=here();stop();say('已暫停');return}
-  if(!player&&topAt!==null&&topAt<dur()){const t=topAt;topAt=null;playTop(t);return}
-  press()}
+// Play goes on from where the sound last stopped; moving a handle or editing starts over from the start handle.
+$('top').onclick=()=>{if(player?.by==='top'){stop();say('已停止');return}start(0,dur(),'top')};
+$('sel').onclick=()=>{if(player?.by==='sel'){stop();spot=null;say('已停止');return}
+  if(B-A<10){say('起點和終點靠在一起，沒有選到東西');return}start(A,B,'sel')};
 function press(){
-  topAt=null;if(player&&!player.top){const t=player.set?here():null,main=player.kind==='main',w=active();stop();if(!main)return;
-    if(t===null||!w){say('已暫停');return}
-    put(w,snap(t));last=w;show();say(N[w]+'移到 '+fmt(val(w)));return}
-  listen('A',false,false,true)}
+  if(player){stop();say('已暫停');return}
+  if(spot&&spot.t<Math.min(spot.to,dur())){start(spot.t,spot.to);return}
+  listen('A')}
 $('play').onclick=press;
 // Lets the system's play/pause (headphones, lock screen, VoiceOver's two-finger double tap where supported) reach the page.
-try{for(const a of ['play','pause'])navigator.mediaSession.setActionHandler(a,()=>{if(cur&&!$('edit').hidden)media()})}catch{}
+try{for(const a of ['play','pause'])navigator.mediaSession.setActionHandler(a,()=>{if(cur&&!$('edit').hidden)press()})}catch{}
 // On the edit page, a downward pull at the top must not reload the page.
 let y0=0;addEventListener('touchstart',e=>y0=e.touches[0].clientY,{passive:true});
 addEventListener('touchmove',e=>{if(!$('edit').hidden&&e.touches.length===1&&scrollY<=0&&e.touches[0].clientY>y0&&e.cancelable)e.preventDefault()},{passive:false});
 
 /* edits */
 const editable=()=>{if(busy){say('正在匯出，請等一下');return false}return true};
-const picked=what=>{if(!editable())return false;
-  if(A===0&&B===dur()){say('請先拖前後的框，選要'+what+'的地方');return false}
-  if(B-A<10){say('起點和終點靠在一起，沒有選到東西');return false}
-  stop();topAt=null;return true};
-const change=next=>{cur.marks.push([A,B]);cur.hist.push(segs);segs=cur.segs=next;saveMeta(cur)};
-$('only').onclick=()=>{if(!picked('保留'))return;change(slice(segs,at(A),at(B)));reset();info();show();$('posA').focus();say('已保留選取的部分，全長 '+fmt(dur()))};
-$('cut').onclick=()=>{if(!picked('刪除'))return;
-  const next=[...slice(segs,0,at(A)),...slice(segs,at(B),count(segs))];
+const span=([a,b])=>fmt(a)+'到 '+fmt(b);
+function listPicks(){$('picks').hidden=!picks.length;$('picks').replaceChildren(...picks.map((r,i)=>{
+  const li=document.createElement('li'),p=document.createElement('button'),d=document.createElement('button'),t='片段 '+(i+1)+'，'+span(r);
+  p.textContent=t;p.setAttribute('aria-label',t+'，播放這一段');p.onclick=()=>{if(player?.by==='p'+r[0]){stop();spot=null;say('已停止');return}start(r[0],r[1],'p'+r[0])};
+  d.textContent='移除';d.setAttribute('aria-label','移除片段 '+(i+1));
+  d.onclick=()=>{if(!editable())return;stop();spot=null;picks=picks.filter(x=>x!==r);listPicks();show();($('picks').children[Math.min(i,picks.length-1)]?.firstChild||$('pick')).focus();say('已移除')};
+  li.append(p,d);return li}))}
+$('pick').onclick=()=>{if(!editable())return;
+  if(A===0&&B===dur()){say('請先拖前後的框，選好一段');return}
+  if(B-A<10){say('起點和終點靠在一起，沒有選到東西');return}
+  stop();spot=null;const a=A,n=picks.length;picks=chosen();const i=picks.findIndex(r=>a>=r[0]&&a<=r[1]);
+  // Both handles wait at the end of this range, ready to move on to the next one.
+  A=B;last='A';listPicks();show();$('posA').focus();say(picks.length>n?'已加入片段 '+(i+1)+'，共 '+picks.length+' 個':'和原本的片段重疊，合併成片段 '+(i+1))};
+const picked=what=>{if(!editable())return null;const r=chosen();
+  if(!r.length){say(A===0&&B===dur()?'請先拖前後的框，選要'+what+'的地方':'起點和終點靠在一起，沒有選到東西');return null}
+  stop();return r};
+const change=next=>{cur.marks.push([A,B,picks]);cur.hist.push(segs);segs=cur.segs=next;saveMeta(cur);reset();listPicks()};
+$('only').onclick=()=>{const r=picked('保留');if(!r)return;change(r.flatMap(([a,b])=>slice(segs,at(a),at(b))));info();show();$('posA').focus();say((r.length>1?'已保留 '+r.length+' 個片段':'已保留選取的部分')+'，全長 '+fmt(dur()))};
+$('cut').onclick=()=>{const r=picked('刪除');if(!r)return;
+  const next=[];let o=0;for(const [a,b] of [...r,[dur(),0]]){next.push(...slice(segs,at(o),at(a)));o=b}
   if(count(next)<ms(1)){say('全部都選到了，不能整個刪除');return}
-  const join=at(A),t=A;change(next);A=B=Math.min(t,dur());last='B';info();show();
+  // Rest on the first join and play from there, so every join can be heard.
+  const t=r[0][0];change(next);A=B=Math.min(t,dur());last='B';info();show();
   // Moving focus makes VoiceOver read the handle and its time, so the message leaves those out.
-  $('posA').focus();say('已刪除');
-  snipT=setTimeout(()=>{if(!player)start(slice(segs,Math.max(0,join-ms(2000)),join+ms(2000)),'preview')},2200)};
+  $('posA').focus();say(r.length>1?'已刪除 '+r.length+' 個片段':'已刪除');
+  snipT=setTimeout(()=>{if(!player)listen('A',true)},2200)};
 $('undo').onclick=()=>{if(!editable())return;if(!cur.hist.length){say('沒有可以復原的');return}
-  stop();topAt=null;segs=cur.segs=cur.hist.pop();saveMeta(cur);reset();const m=cur.marks.pop();if(m)[A,B]=m;info();show();say('已復原')};
+  stop();segs=cur.segs=cur.hist.pop();saveMeta(cur);reset();const m=cur.marks.pop();if(m){[A,B]=m;if(Array.isArray(m[2]))picks=m[2]}listPicks();info();show();say('已復原')};
 const panel=on=>{$('opts').hidden=!on;$('keepIt').setAttribute('aria-expanded',on)};
 $('keepIt').onclick=()=>panel($('opts').hidden);
 
@@ -356,8 +372,8 @@ $('replace').onclick=()=>{if(!changed())return;stop();cur.saved=segs;saveMeta(cu
 $('asNew').onclick=()=>{if(!changed())return;stop();
   const base=cur.name.replace(/\.[^.]+$/,'').replace(/ 剪輯 \d+$/,'');let n=1;while(files.some(f=>f.name===base+' 剪輯 '+n))n++;
   // The copy shares the original audio; only its list of kept ranges differs.
-  const f={id:newId(),data:cur.data,blob:cur.blob,name:base+' 剪輯 '+n,segs,saved:segs,hist:[],marks:[]};
-  cur.segs=cur.saved;cur.hist=[];cur.marks=[];delete cur.mark;saveMeta(cur);files.unshift(f);cur=f;saveMeta(f);$('name').textContent=f.name;reset();info();show();panel(false);$('keepIt').focus();
+  const f={id:newId(),data:cur.data,blob:cur.blob,name:base+' 剪輯 '+n,video:isVideo(cur),segs,saved:segs,hist:[],marks:[]};
+  cur.segs=cur.saved;cur.hist=[];cur.marks=[];delete cur.mark;saveMeta(cur);files.unshift(f);cur=f;saveMeta(f);$('name').textContent=f.name;reset();listPicks();info();show();panel(false);$('keepIt').focus();
   say('已存成新檔案，'+f.name)};
 async function encode(){
   const n=Math.min(2,buf.numberOfChannels),enc=new lamejs.Mp3Encoder(n,SR,192),ch=[...Array(n)].map((_,i)=>buf.getChannelData(i)),total=count(segs),parts=[],B1=1152;
@@ -369,15 +385,29 @@ async function encode(){
         if(performance.now()-last>40){const p=Math.floor(done/total*100);$('save').textContent='正在匯出 '+p+'%';if(p>=told+25){told=p-p%25;say('匯出進度 '+told+'%')}await new Promise(r=>setTimeout(r));last=performance.now()}}}}
   if(fill)put(fill);const e=enc.flush();if(e.length)parts.push(new Uint8Array(e));return new Blob(parts,{type:'audio/mpeg'});
 }
+const outName=x=>cur.name.replace(/\.(mp3|m4a|wav|aac|flac|aiff?|caf|ogg|mp4|mov|m4v|webm)$/i,'')+(/ 剪輯 \d+$/.test(cur.name)?'':' 剪輯')+x;
+const ready=t=>{outs();say(t+'做好了，'+($('share').hidden?'下面的按鈕可以下載':'下面的按鈕可以分享或下載'))};
 // Safari allows sharing only right after a press, and encoding can outlast that, so sharing gets its own button.
 $('save').onclick=async()=>{
   if(busy)return;stop();show();
-  if(!made()){busy=true;const id=cur.id,now=segs;say('正在匯出，請稍等');
-    try{const b=await encode(),name=cur.name.replace(/\.(mp3|m4a|wav|aac|flac|aiff?|caf|ogg|mp4|mov)$/i,'')+(/ 剪輯 \d+$/.test(cur.name)?'':' 剪輯')+'.mp3';out={id,segs:now,file:new File([b],name,{type:'audio/mpeg'})}}
+  if(!made('mp3')){busy=true;const id=cur.id,now=segs;say('正在匯出，請稍等');
+    try{const b=await encode(),name=outName('.mp3');out={id,kind:'mp3',segs:now,file:new File([b],name,{type:'audio/mpeg'})}}
     catch{say('匯出沒有成功，請再試一次');return}
     finally{busy=false;$('save').textContent='匯出 MP3'}}
-  outs();say('MP3 做好了，'+($('share').hidden?'下一個按鈕可以下載':'下面的按鈕可以分享或下載'))
-};
+  ready('MP3 ')};
+// The video is remade on the device. The library loads only when needed. Pressing again while it works cancels.
+let quit=null;
+$('saveV').onclick=async()=>{
+  if(quit){quit.abort();return}if(busy){say('正在匯出，請等一下');return}stop();show();
+  if(!made('video')){busy=true;quit=new AbortController();const id=cur.id,now=segs,b=$('saveV');let lock=null,told=0,shown=-1;
+    b.textContent='取消匯出影片';say('正在做影片，可能要好幾分鐘。請留在這個頁面，不要關螢幕。再按一次可以取消');
+    try{lock=await navigator.wakeLock?.request('screen').catch(()=>null);
+      const {cutVideo}=await import('./video/video.src.js'),src=cur.blob||new Blob([await tx('data','readonly',s=>s.get(cur.data))]);
+      const v=await cutVideo(src,now,buf,x=>{const p=Math.floor(x*100);if(p>=shown+5){shown=p-p%5;b.textContent='取消匯出影片，已完成 '+shown+'%'}if(p>=told+10&&p<100){told=p-p%10;say('影片進度 '+told+'%')}},quit.signal);
+      out={id,kind:'video',segs:now,file:new File([v],outName('.mp4'),{type:'video/mp4'})}}
+    catch(e){say(quit.signal.aborted?'已取消匯出影片':e?.name==='novideo'?'這個檔案裡沒有畫面，請改按匯出 MP3':e?.name==='unsupported'?'這個瀏覽器沒辦法做這種影片。請更新手機系統再試，或改按匯出 MP3':'影片沒有做成功，可能是影片太大。原因：'+(e?.name||'不明'));return}
+    finally{busy=false;quit=null;b.textContent='匯出影片';lock?.release().catch(()=>{})}}
+  ready('影片')};
 $('share').onclick=async()=>{try{await navigator.share({files:[out.file]})}catch(e){if(e?.name!=='AbortError')say('沒辦法分享，請改按下載')}};
 $('down').onclick=()=>{const u=URL.createObjectURL(out.file),a=document.createElement('a');a.href=u;a.download=out.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say('已開始下載')};
 
