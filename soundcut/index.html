@@ -72,6 +72,7 @@ label{display:block;font-weight:600}
 .chk{display:flex;align-items:center;gap:12px;min-height:52px}
 .chk input{width:26px;height:26px;accent-color:var(--hot)}
 .jump{display:flex;align-items:center;gap:14px;min-height:52px;margin-bottom:10px}.jump input{flex:1;height:44px;accent-color:var(--hot)}.jump b{min-width:56px;text-align:end}
+#logT{font:14px/1.4 ui-monospace,monospace;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 #jumpN,#leadN{font:inherit;width:120px;min-height:52px;padding:8px 14px;margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 #segP{margin:auto auto 0;width:100%;max-width:560px;max-height:85dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink)}
 #segP::backdrop{background:#0009}#segP h2{margin:0 0 12px}
@@ -150,7 +151,11 @@ main{min-height:calc(100vh - 70px)}
 <label for="leadN">輸入秒數，0 到 3</label>
 <input id="leadN" type="number" inputmode="decimal" min="0" max="3" step="0.1">
 <p class="sub">邊播邊按定格定終點時，會自動往前退這麼多，補上按鍵的時間差。</p>
-<p class="sub">版本 27</p>
+<h2>回報問題</h2>
+<button id="logB">複製操作紀錄</button>
+<p class="sub">遇到問題後按一下，再貼給幫忙的人。紀錄只留在這支裝置，不會自動傳出去，裡面沒有檔名和聲音。</p>
+<label for="logT" id="logL" hidden>操作紀錄，請全選後複製</label><textarea id="logT" rows="8" readonly hidden></textarea>
+<p class="sub" id="ver">版本 28</p>
 </div></section>
 </main>
 <div id="bar"><nav aria-label="分頁"><button id="tHome" aria-current="page">音頻</button><button id="tEdit">剪輯</button><button id="tSet">設定</button></nav></div>
@@ -165,8 +170,16 @@ const $=i=>document.getElementById(i), SR=44100, ms=x=>Math.round(x*SR/1000);
 let files=[], cur=null, buf=null, peaks=null, segs=[], prs=[], chain=null, spot=null, aim=null, last=[0,'a'], player=null, drag=null, touched=0, snipT=0, msgT=0, out=null, busy=false, opening=0;
 
 // Spoken only. Cleared again, so that swiping through the page never lands on an old message.
+// A diary of the last actions, to find out what happened on someone's phone. It stays on the device until copied, and file names are taken out.
+let diary=[], diaryT=0, lastState='';
+const sec=t=>(t/1000).toFixed(2).replace(/\.?0+$/,'');
+const state=()=>!cur||!prs.length?'':prs.map((p,i)=>String.fromCharCode(65+i%26)+sec(p.a)+(p.la?'鎖':'')+'~'+sec(p.b)+(p.lb?'鎖':'')).join(' ')+' 留'+segs.map(([a,b])=>sec(a*1000/SR)+'~'+sec(b*1000/SR)).join(',');
+function rec(t){
+  try{let x=String(t);for(const f of [...files].sort((a,b)=>b.name.length-a.name.length))if(f.name)x=x.split(f.name).join('檔案');
+    const n=state(),d=new Date();diary.push(d.toTimeString().slice(0,8)+'.'+Math.floor(d.getMilliseconds()/100)+' '+x+(n!==lastState?' 〔'+n+'〕':''));lastState=n;
+    if(diary.length>300)diary.splice(0,diary.length-300);clearTimeout(diaryT);diaryT=setTimeout(()=>pref('sc-log',JSON.stringify(diary)),800)}catch{}}
 // While the segment window is open the rest of the page is silent to VoiceOver, so it has its own live region.
-const say=t=>{clearTimeout(msgT);const l=$($('segP').open?'live2':'live');$('live').textContent=$('live2').textContent='';setTimeout(()=>l.textContent=t,120);msgT=setTimeout(()=>l.textContent='',5000)};
+const say=t=>{rec('念：'+t);clearTimeout(msgT);const l=$($('segP').open?'live2':'live');$('live').textContent=$('live2').textContent='';setTimeout(()=>l.textContent=t,120);msgT=setTimeout(()=>l.textContent='',5000)};
 const GAPS=[10,100,1000,10000], step=()=>GAPS[+$('gap').value], grain=()=>Math.min(100,step()), snap=t=>Math.round(t/grain())*grain();
 const fmt=t=>{t=snap(t);const m=Math.floor(t/60000),s=(t%60000)/1000;return (m?m+' 分 ':'')+s+' 秒'};
 const clock=t=>{t=snap(t);return Math.floor(t/60000)+':'+((t%60000)/1000).toFixed(1).padStart(4,'0')};
@@ -636,6 +649,28 @@ $('send').onclick=()=>{if(!isVideo(cur)){share('mp3',$('send'));return}
 $('saveV').onclick=()=>share('video',$('saveV'));$('save').onclick=()=>share('mp3',$('save'));
 $('noSend').onclick=()=>{if(busy){quit?.abort();return}panels();$('send').focus();say('已取消')};
 $('down').onclick=()=>{if(!made())return;const u=URL.createObjectURL(out.file),a=document.createElement('a');a.href=u;a.download=out.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say('已開始下載')};
+
+/* diary */
+try{diary=JSON.parse(pref('sc-log'))||[]}catch{}
+{const who=e=>{const b=e.target.closest?.('button,input,h1');if(!b)return '';if(b.closest('#home li'))return '清單裡的檔案';return b.id==='name'?'檔名':b.getAttribute('aria-label')||b.labels?.[0]?.textContent||b.textContent};
+  let down=null,began=0;
+  addEventListener('click',e=>{const n=who(e);if(n)setTimeout(()=>rec('按 '+n))},true);
+  addEventListener('input',e=>{const r=e.target,n=who(e),by=r.last===undefined?'':' '+(+r.value-r.last>0?'+':'')+sec(+r.value-r.last);if(r.type==='range')setTimeout(()=>rec('撥 '+n+by+(by?'':' '+(r.getAttribute('aria-valuetext')||r.value))))},true);
+  addEventListener('pointerdown',e=>{const n=who(e)||(e.target.id==='headG'?'播放桿線':'');down=e.target.closest?.('.grip,.seek')?{n,x:e.clientX,t:performance.now()}:null},true);
+  for(const k of ['pointerup','pointercancel'])addEventListener(k,e=>{const d=down;down=null;if(d)setTimeout(()=>rec((k==='pointerup'?'放開 ':'中斷 ')+d.n+'，手指移 '+Math.round(e.clientX-d.x)+'，按住 '+Math.round(performance.now()-d.t)+' 毫秒'))},true);
+  // How long the sound really ran, next to how long it should have.
+  const real=()=>el.duration>.15;
+  el.addEventListener('playing',()=>{if(!real())return;began=performance.now();rec('開始播，從 '+sec(spot?.t??0)+' 到 '+sec(spot?.to??0)+'，聲音長 '+el.duration.toFixed(2))});
+  for(const k of ['pause','ended'])el.addEventListener(k,()=>{if(real()&&began&&(k==='ended'||!el.ended)){rec((k==='ended'?'播完':'停止')+'，播到 '+el.currentTime.toFixed(2)+'，實際過了 '+((performance.now()-began)/1000).toFixed(2));began=0}});
+  addEventListener('error',e=>rec('錯誤 '+e.message));addEventListener('unhandledrejection',e=>rec('錯誤 '+(e.reason?.message||e.reason)))}
+$('logB').onclick=async()=>{
+  const head=['簡-SoundCut '+$('ver').textContent,navigator.userAgent,'移動間隔 '+sec(step())+'，倒轉 '+jumpV+'，終點提前 '+leadV+'，自動播放 '+($('snip').checked?'開':'關'),
+    cur?'檔案 '+(cur.name.match(/\.(\w{1,5})$/)?.[1]||'')+'，全長 '+sec(dur())+(buf?'，原長 '+buf.duration.toFixed(2)+'，'+buf.sampleRate+' Hz':''):'沒有打開檔案','現在 '+state()];
+  // Kept under LINE's limit of 10,000 characters for one message.
+  let n=head.join('\n').length,i=diary.length;while(i>0&&n+diary[i-1].length+1<9000)n+=diary[--i].length+1;
+  const text=[...head,...diary.slice(i)].join('\n'),box=$('logT');
+  try{await navigator.clipboard.writeText(text);box.hidden=$('logL').hidden=true;say('已複製操作紀錄，可以貼給對方了')}
+  catch{box.value=text;box.hidden=$('logL').hidden=false;box.focus();box.select();say('沒辦法自動複製，請在文字框裡全選再複製')}};
 
 const ro=new ResizeObserver(draw);ro.observe($('cv'));
 $('gap').value=Math.max(0,GAPS.indexOf(+(pref('sc-step')||100)));gapText();jumpSet(+pref('sc-jump')||5);leadSet(+(pref('sc-lead')??1));$('snip').checked=pref('sc-snip')!=='0';
