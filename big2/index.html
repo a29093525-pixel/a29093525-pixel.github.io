@@ -103,6 +103,7 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
  .tx #pot{flex-direction:row;gap:8px;font-size:16px}.tx #pot svg{height:30px}.tx #table .card{--w:min(38px,5vw)}.tx #pile{min-height:0}.tx #hand{--w:min(66px,18vh)}
  .tx #act button:nth-child(n),.tx #act.net #me:nth-child(n),.tx #act:not(.net) button:nth-child(n){grid-column:auto}.tx #act:not(.net) #me:nth-child(n),.tx #act:not(.net) #fold:nth-child(n){grid-column:span 2}
 }
+#game:not(.tx) #act:not(.net) #hint[hidden]~#me:nth-child(n){grid-column:1/-1}@media(orientation:landscape) and (max-height:620px){#game:not(.tx) #act:not(.net) #hint[hidden]~#sort:nth-child(n){grid-column:1/-1}}
 #maid{cursor:pointer}
 #maid video{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block}
 #yypanel{position:fixed;inset:0;z-index:80;background:#140607;color:#fff;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
@@ -557,7 +558,7 @@ function draw(from=-1){$('game').classList.toggle('tx',!!G.tx);if(G.tx)return TX
   tpos=0;tableAdj();
   hand();acts();
 }
-function acts(){$('mic').hidden=!net;$('act').classList.toggle('net',!!net);$('mic').textContent=live?'麥克風 開':'麥克風 關';$('mic').setAttribute('aria-label',live?'麥克風，開':'麥克風，關');$('mic').classList.toggle('live',!!live);$('me').textContent=`我\n${yuan(coin)}`;$('me').setAttribute('aria-label',`我，有 ${yuan(coin)}，點兩下看戰績和設定`);const me=G.turn===0&&!G.over;$('play').setAttribute('aria-disabled',!me);$('hint').setAttribute('aria-disabled',!me);$('pass').setAttribute('aria-disabled',!me||!G.top)}
+function acts(){$('mic').hidden=!net;$('act').classList.toggle('net',!!net);$('mic').textContent=live?'麥克風 開':'麥克風 關';$('mic').setAttribute('aria-label',live?'麥克風，開':'麥克風，關');$('mic').classList.toggle('live',!!live);$('me').textContent=`我\n${yuan(coin)}`;$('me').setAttribute('aria-label',`我，有 ${yuan(coin)}，點兩下看戰績和設定`);const me=G.turn===0&&!G.over;$('play').setAttribute('aria-disabled',!me);$('hint').hidden=tier(G.bet)>1;$('hint').setAttribute('aria-disabled',!me);$('pass').setAttribute('aria-disabled',!me||!G.top)}
 function mark(){
   document.querySelectorAll('#hand .card').forEach(b=>b.setAttribute('aria-pressed',sel.has(+b.dataset.c)));
   document.querySelectorAll('#hand .grp').forEach((d,i)=>{const g=G.groups[i],e=d.querySelector('.adj'),x=items(i)[pos[i]],n=g.filter(c=>sel.has(c)).length;
@@ -866,7 +867,7 @@ function rules(ret){
   <li>旁白操作：左右滑，一組牌算一格，例如「順子 2 到 6」。停在那一組上下滑，會一張一張念。念到整組時點兩下選整組，念到某一張時點兩下只選那一張。檯面的牌也可以上下滑。</li>
   <li>發完牌直接開始，牌由小到大排好。要出什麼就一張一張選，再按出牌，選一張、兩張一樣的或五張都可以，遊戲會自己認。想先把順子、葫蘆或一對排在一起，可以按排牌，再按一次就拆開，不排也能打。還沒輪到你時，牌可以聽，但是不能選。輪到你時，會先念上一家出了什麼牌，念完再輕輕叮一聲提醒你。選好牌以後，按出牌。</li>
   <li>一組牌可以拆開：用手指點哪一張就選哪一張，點上面的字選整組。</li>
-  <li>提示：按提示會列出能出的牌，不用拆的在前面，要拆的會說拆掉哪一組。選了以後再按出牌。</li>
+  <li>提示：按提示會列出能出的牌，不用拆的在前面，要拆的會說拆掉哪一組。選了以後再按出牌。大戶房和賭神房沒有提示，要靠自己。</li>
   <li>電腦的讀屏軟體：按 H 跳到對手、檯面、你的手牌、出牌。選好牌以後，按 Ctrl 加 Enter 直接出牌。</li>
   <li>忘記檯面是什麼，就摸畫面中間的檯面，會念出每張牌的花色。點兩下會念這一輪誰出了什麼。</li></ul>${btn('a','x','知道了','main')}`,()=>ret());
 }
