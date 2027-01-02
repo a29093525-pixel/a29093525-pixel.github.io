@@ -358,7 +358,7 @@ const plain=t=>t.replace(/[\s。，：、！？「」]/g,'');
 let desk='';function pickVoice(v){if(net)v=String(+net.code%4+1);else v=desk=String(+v||+desk||(1+Math.random()*4|0));vox=cfg.rpt==='vo'?'':v;loadVoice(vox)}
 function loadVoice(v){
   if(!v||VOX.has(v))return;const o={keys:null};VOX.set(v,o);
-  fetch(`voice/${v}.bin?v=6`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
+  fetch(`voice/${v}.bin?v=7`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
     o.map=new Map(Object.entries(m).map(([t,[a,l]])=>[plain(t),b.slice(4+n+a,4+n+a+l)]));o.max=Math.max(...[...o.map.keys()].map(x=>x.length));o.pcm=new Map();o.keys=true}).catch(()=>VOX.delete(v));
 }
 function callings(){ // 真人的名字沒辦法先錄：男生念老闆，女生念女總裁，沒選念朋友；同桌有重複就加上位置
@@ -1236,7 +1236,7 @@ else if(q<20){if(Math.random()<.5)yyPlay('big-heart-kiss',YYL.bigheart,{kiss:tru
 else{const c=yyCall();yyPlay('spin',[c+'，你對燕燕最好了，這支舞只跳給你看喔','謝謝'+c+'這麼大方，燕燕的心都是你的了',c+'，這是燕燕的專屬表演，只給你一個人喔'])}}
 const YYGP={flower:100,drink:100,jewel:2000,bag:2000};
 function yyGift(k){const m=yyMult(),rich=k==='jewel'||k==='bag';if(!yyPay(YYGP[k]*m,k==='flower'?'送花':k==='drink'?'送飲料':k==='jewel'?'送珠寶':'送名牌包',['flower','drink','jewel','bag'].indexOf(k)))return;
-if(!rich){yyPlay('gift-flowers',YYL.cheap);return}
+if(!rich){yyPlay('gift-flowers',YYL.cheap.filter(t=>!(k==='flower'?/飲料/:/花/).test(t)));return}
 yyPlay('surprise',YYL.rich);
 if(!yyVIP){yyVIP=true;$('yyvipbox').hidden=false;yyURL('black-idle').then(u=>{const v=$('yyvid');if(v&&u){v.src=u;v.play().catch(()=>{})}});yyAfter+='。燕燕換上黑色晚禮服了，親密版互動解鎖'}}
 function yyOpen(){ // 打開時牌局先停，關掉再繼續
