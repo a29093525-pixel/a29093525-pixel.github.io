@@ -1204,7 +1204,7 @@ const YYACT={smile:{c:['smile-blink-1','smile-blink-2'],l:'smile'},wave:{c:['wav
 function yyAct(k){const a=YYACT[k];if(a)yyPlay(yyPick(a.c),YYL[a.l],{kiss:!!a.k})}
 let yyAmt=100;const yyPurse=()=>G?.tx?TX.tipMax():coin; // 德州撲克：自己跟電腦玩，可以拿桌上的籌碼打賞
 function yyLabels(){const m=yyMult(),gn={flower:'送花',drink:'送飲料',jewel:'送珠寶',bag:'送名牌包'},gp={flower:100,drink:100,jewel:2000,bag:2000};
-const w=100*m,max=Math.floor(yyPurse()/w)*w,can=max>=w;$('yybar').hidden=!can;$('yygive').textContent=can?'打賞':'打賞，遊戲幣不夠';yyAmt=w;
+const w=100*m,max=Math.floor(yyPurse()/w)*w,can=max>=w;$('yybar').hidden=!can;$('yygive').textContent=can?'打賞':coin>=w?'打賞，錢都帶上桌了，這局打完再送':'打賞，遊戲幣不夠';yyAmt=w;
 if(can){const e=$('yytip');e.setAttribute('aria-label','打賞多少，一次 '+yuan(w));slide(e,{min:w,max,step:w,value:w,text:yuan,on:v=>{yyAmt=v;$('yygive').textContent='打賞 '+yuan(v)}})}
 yyPanel.querySelectorAll('[data-gift]').forEach(b=>{b.textContent=gn[b.dataset.gift]+'，'+yuan(gp[b.dataset.gift]*m)})}
 function yyPay(amt,what,g=-1){
