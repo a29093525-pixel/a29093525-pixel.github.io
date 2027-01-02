@@ -129,7 +129,7 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <script src="peerjs.min.js"></script>
 <script src="room.js?v=8"></script>
-<script src="holdem.js?v=12"></script>
+<script src="holdem.js?v=14"></script>
 <script>
 // ---------- 牌：id = 點數*4+花色，數字越大牌越大 ----------
 const R=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],S=['♣','♦','♥','♠'],SN=['梅花','方塊','紅心','黑桃'];
@@ -266,49 +266,53 @@ function save(){try{const b=game==='b'?{G,N:NAMES}:shelf.b||{G:null},t=game==='t
 // ---------- 聲音 ----------
 // 兩種放法：web＝Web Audio 直接放；file＝先算成音檔，再用播放器放（iPhone 的靜音鍵不擋播放器）。
 // iPhone 預設用 file，只在有音效時才用播放器，放完就放開。背景音樂用 Web Audio。
-let ac,ears=[],pool=[],poolAt=0,sndErr='';
+let ac,ears=[],sndErr='';
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-const outWay=()=>cfg.out||(IOS?'file':'web'),wantSound=()=>cfg.sound||cfg.bgm!=='off'||!!net;
+const wantSound=()=>cfg.sound||cfg.bgm!=='off'||cfg.rpt!=='vo'||!!net;
 function wav(chs,rate){ // 16 位元音檔
   const n=chs[0].length,c=chs.length,b=new ArrayBuffer(44+n*c*2),v=new DataView(b),w=(o,t)=>[...t].forEach((x,k)=>v.setUint8(o+k,x.charCodeAt(0)));
   w(0,'RIFF');v.setUint32(4,36+n*c*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,c,true);v.setUint32(24,rate,true);v.setUint32(28,rate*c*2,true);v.setUint16(32,c*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*c*2,true);
   const o=new Int16Array(b,44);for(let i=0;i<n;i++)for(let k=0;k<c;k++)o[i*c+k]=Math.max(-1,Math.min(1,chs[k][i]))*32767;
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
 }
-const oops2=e=>{if(e&&e.name!=='AbortError')sndErr=e.name||'未知錯誤';if(e?.name==='NotAllowedError')pool=[]}; // 被系統擋掉：下次點畫面時重新開通
-const musicFile=()=>cfg.out==='file';
+const oops2=e=>{if(e&&e.name!=='AbortError')sndErr=e.name||'未知錯誤'};
 function session(){ // 固定標成「播放」，手機靜音、桌上一直有影片在播，都不會把聲音關掉
   const t=live?'play-and-record':'playback';try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}
 }
-function unlock(){
+// 遊戲聲音全部走 Web Audio，不用網頁播放器，鎖定畫面才不會跑出播放控制
+const away=()=>IOS&&document.hidden; // 手機離開這一頁時不出聲，免得回來一次全部響
+function newOut(){ // 開一個新的聲音出口，舊的關掉
+  const old=ac;ac=new(window.AudioContext||window.webkitAudioContext)();ac.seen=null;
+  if(old){if(mus){try{mus.stop()}catch(e){}mus=null}old.close().catch(()=>{});setTimeout(music,0)}
+}
+function unlock(ev){
   ears.forEach(a=>{if(a.srcObject&&a.paused)a.play().catch(()=>{})});
   if(!wantSound())return;
   try{
-    session();
-    if((IOS||cfg.out==='file')&&!pool.length){const q=wav([new Float32Array(4410)],44100);
-      pool=[0,1,2,3,4].map(()=>{const a=new Audio(q);a.setAttribute('playsinline','');a.onended=()=>{if(!a.loop)a.free=true};a.play().catch(oops2);return a})} // 第一次點擊時先開通播放器，放完就停
-    if(net&&!ears.length)ears=[0,1,2].map(()=>{const a=new Audio(wav([new Float32Array(2205)],44100));a.setAttribute('playsinline','');a.play().catch(()=>{});return a}); // 給朋友講話用
-    ac=ac||new(window.AudioContext||window.webkitAudioContext)();
-    if(ac.state!=='running'&&(outWay()==='web'||mus))ac.resume().catch(oops2);
+    session();const tap=ev?.type==='click',now=performance.now();
+    if(net&&!ears.length)ears=[0,1,2].map(()=>{const a=new Audio(wav([new Float32Array(2205)],44100));a.setAttribute('playsinline','');a.onended=()=>{if(!a.srcObject){a.removeAttribute('src');a.load()}};a.play().catch(()=>{});return a}); // 給朋友講話用，開通後就清空
+    if(!ac)newOut();
+    else if(tap&&ac.seen&&now-ac.seen.at>700&&ac.currentTime===ac.seen.t)newOut(); // 上次點擊到現在聲音完全沒在走（被別的 App 搶走、來電、鎖定），直接換新的
+    if(ac.state!=='running'&&!away())ac.resume().catch(oops2);
+    if(tap)ac.seen={at:now,t:ac.currentTime};
   }catch(e){oops2(e)}
 }
 document.addEventListener('click',unlock,true); // 每次點擊都確認聲音是開的，來電或切換 App 後也能恢復
-document.addEventListener('visibilitychange',()=>{music()});
-function playUrl(u){const a=pool[poolAt++%pool.length];if(a.src.startsWith('blob:')&&a.own)URL.revokeObjectURL(a.src);a.own=true;a.src=u;a.play().catch(oops2);return a}
+document.addEventListener('visibilitychange',()=>{
+  if(IOS&&ac){if(document.hidden)ac.suspend().catch(()=>{});else{session();ac.resume().catch(()=>{})}} // 離開時把聲音讓給別的 App，回來再接上
+  music()});
 // build(ctx, 輸出, 開始時間) 把聲音接好；sec 是長度
-function emit(build,sec,way=outWay(),loud=0){
+function emit(build,sec,loud=0){
+  if(away())return;
   try{
-    unlock();
-    if(way==='file'){
-      if(!pool.length){const o=cfg.out;cfg.out='file';unlock();cfg.out=o}
-      const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new O(2,Math.ceil(44100*(sec+.1)),44100);build(c,c.destination,.01);
-      const done=b=>{const L=b.getChannelData(0),Q=b.getChannelData(1);if(loud){let p=.01;for(let i=0;i<L.length;i++)p=Math.max(p,Math.abs(L[i]),Math.abs(Q[i]));const g=Math.min(4,loud/p);for(let i=0;i<L.length;i++){L[i]*=g;Q[i]*=g}}playUrl(wav([L,Q],44100))};c.oncomplete=e=>done(e.renderedBuffer);const p=c.startRendering();p?.catch?.(oops2);
-    }else{if(ac.state!=='running')ac.resume().catch(oops2);build(ac,ac.destination,ac.currentTime+.03)}
+    unlock();const at=()=>ac.currentTime+.03;if(!loud)return build(ac,ac.destination,at());
+    const O=window.OfflineAudioContext||window.webkitOfflineAudioContext,c=new O(2,Math.ceil(44100*(sec+.1)),44100);build(c,c.destination,.01);
+    c.oncomplete=e=>{const b=e.renderedBuffer,C=[b.getChannelData(0),b.getChannelData(1)];let p=.01;for(const d of C)for(const x of d)p=Math.max(p,Math.abs(x));const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=Math.min(4,loud/p);s.buffer=b;s.connect(g).connect(ac.destination);s.start()};const q=c.startRendering();q?.catch?.(oops2);
   }catch(e){oops2(e)}
 }
-function tone(list,force,way){
+function tone(list,force){
   if(!cfg.sound&&!force)return;
-  emit((c,out,T)=>list.forEach(([f,at,len])=>{const o=c.createOscillator(),g=c.createGain(),t=T+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.34,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len)}),Math.max(...list.map(x=>x[1]+x[2])),way);
+  emit((c,out,T)=>list.forEach(([f,at,len])=>{const o=c.createOscillator(),g=c.createGain(),t=T+at;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.34,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len)}),Math.max(...list.map(x=>x[1]+x[2])));
 }
 // ---------- 背景音樂：自己編的八小節循環，每種房間一首 ----------
 // 音是離中央 C 的半音數；bass 每小節一個根音，chord 是和弦，tune 每小節八格，. 是休息
@@ -337,14 +341,13 @@ let scene=0,mus=null,duckT=0,duckTo=1;
 const musVol=()=>({low:.07,mid:.16})[cfg.bgm]||0;
 const anyMic=()=>!!live||!!net&&others().some(p=>p.presence.mic);
 function music(){ // 該放就放，該停就停
-  const k=scene&&G&&!document.hidden&&!anyMic()&&musVol()?tier(G.bet):-1,file=musicFile(),id=k<0?'':[k,file,file?cfg.bgm:''].join();
+  const k=scene&&G&&!document.hidden&&!anyMic()&&musVol()?tier(G.bet):-1,id=k<0?'':'m'+k;
   if((mus?.id||'')===id){if(mus?.g)mus.g.gain.setTargetAtTime(musVol()*duckTo,ac.currentTime,.12);return}
   if(mus){try{mus.stop()}catch(e){}mus=null}
-  if(k<0){session();if(ac?.state==='running'&&outWay()==='file')setTimeout(()=>{if(!mus&&ac.state==='running')ac.suspend().catch(()=>{})},900);return}
-  const me=mus={id,stop(){}};session();if(ac&&!file&&ac.state!=='running')ac.resume().catch(()=>{});
+  if(k<0)return session();
+  const me=mus={id,stop(){}};session();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
   song(k).then(d=>{
     if(mus!==me||!ac)return;
-    if(file){const v=musVol(),a=pool[4]&&pool.length>4?pool.pop():new Audio();a.loop=true;a.src=wav([d.map(x=>x*v)],44100);a.play().catch(oops2);me.stop=()=>{a.pause();a.loop=false;pool.push(a)};return}
     const b=ac.createBuffer(1,d.length,44100);b.getChannelData(0).set(d);const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(ac.destination);s.start();me.g=g;me.stop=()=>{g.gain.setTargetAtTime(0,ac.currentTime,.1);s.stop(ac.currentTime+.5)};g.gain.setTargetAtTime(musVol()*duckTo,ac.currentTime,.4);
   }).catch(e=>{oops2(e);if(mus===me)mus=null});
 }
@@ -390,13 +393,13 @@ function clip(o,k){ // 解碼成 24000 赫茲，去掉頭尾的空白
 }
 function hush(){talking=0;try{said?.stop?.();said?.pause?.()}catch(e){}said=null}
 function maidSay(t,done){ // 回傳 false 表示這句沒錄，要給旁白念
-  const o=VOX.get(vox);if(!o?.keys||!vox)return false;const q=script(t,o);if(!q)return false;
+  const o=VOX.get(vox);if(!o?.keys||!vox||away())return false;const q=script(t,o);if(!q)return false;
   hush();const id=talking=Date.now()+Math.random();
   Promise.all(q.map(k=>clip(o,k))).then(L=>{
     if(talking!==id)return;const gap=24000*.05|0,n=L.reduce((a,x)=>a+x.length+gap,0),x=new Float32Array(n);let at=0;for(const c of L){x.set(c,at);at+=c.length+gap}
     unlock();const sec=n/24000;
-    if(outWay()==='file'&&pool.length)said=playUrl(wav([x],24000));
-    else{const b=ac.createBuffer(1,n,24000);b.getChannelData(0).set(x);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();said=s}
+    const b=ac.createBuffer(1,n,24000);b.getChannelData(0).set(x);const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();said=s;
+    const A=ac,t0=A.currentTime;setTimeout(()=>{if(talking===id&&A===ac&&ac.currentTime===t0&&!document.hidden){hush();byLive(t);done?.(0)}},800); // 聲音沒在走，改由旁白念，不要整句不見
     duck(.25,sec*1000+200);setTimeout(()=>{if(talking===id){talking=0;said=null}done?.(sec)},sec*1000+60);
   }).catch(()=>{if(talking===id){talking=0;byLive(t)}done?.(0)});
   return true;
@@ -786,8 +789,8 @@ const FX={ // [長度秒, 做法]
   flip:n=>[.35+n*.22,K=>{for(let i=0;i<n;i++){K.noise(i*.22,.05,'bandpass',2500,4500,.7);K.slap(i*.22+.06,.8)}}],
   buzz:()=>[.35,K=>K.beep(0,.2,190,150,.6,'triangle')]
 };
-function sfx(name,n,p=0,force,way){if(!cfg.sound&&!force)return;const[sec,go]=FX[name](n);emit((c,out,T)=>go(kit(c,out,T,place(p))),sec+.4,way,.95)}
-function fx(k,p0,p1,force,way){
+function sfx(name,n,p=0,force){if(!cfg.sound&&!force)return;const[sec,go]=FX[name](n);emit((c,out,T)=>go(kit(c,out,T,place(p))),sec+.4,.95)}
+function fx(k,p0,p1,force){
   if(!cfg.sound&&!force)return;
   duck(.12,[2900,3200,1500,1700][k]);
   emit((c,out,T)=>{
@@ -796,7 +799,7 @@ function fx(k,p0,p1,force,way){
     else if(k===1){K.move(.2,.7);K.ping(0,2100,.6,.2);K.noise(.18,.4,'bandpass',500,1700,.7);[.62,.8,.93].forEach((t,i)=>{K.ping(t,620-i*40,.7-i*.12,.12);K.noise(t,.04,'lowpass',1500,400,.6)});K.boom(1.2)}
     else if(k===2){K.move(0,.35);K.noise(0,.34,'bandpass',450,2600,.9);for(let i=0;i<5;i++)K.noise(.36+i*.018,.03,'highpass',3500,2200,1.1);K.noise(.37,.25,'lowpass',2600,300,1.8);K.beep(.37,.13,420,110,1);[.62,.78,.95].forEach((t,i)=>K.beep(t,.12,330-i*40,170-i*20,.45))}
     else{K.move(0,.05);[0,.22,.44].forEach(t=>{K.noise(t,.05,'highpass',3000,1500,1.6,true);K.noise(t,.24,'lowpass',7000,300,2,true);K.beep(t,.12,300,60,1.3)});[.8,.9,1.02,1.1].forEach((t,i)=>K.ping(t,2600+(i%2)*420,.35-i*.05,.16))}
-  },[3.1,3.4,1.5,1.8][k],way,.98);
+  },[3.1,3.4,1.5,1.8][k],.98);
 }
 const ART=['<circle cx="46" cy="60" r="34" fill="#17130f"/><path d="M28 46q6-12 18-14" stroke="#fff8" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M68 34q8-16 22-14" stroke="#c99a5b" stroke-width="6" fill="none"/><circle cx="90" cy="19" r="8" fill="#ffb02e"/>','<rect x="38" y="8" width="22" height="18" rx="4" fill="#8f8a80"/><path d="M60 12h20l6 34" stroke="#8f8a80" stroke-width="7" fill="none"/><ellipse cx="49" cy="60" rx="29" ry="36" fill="#43602f"/><path d="M22 50h54M22 70h54M40 26v68M58 26v68" stroke="#2b401d" stroke-width="4"/>','<path d="M50 6c22 0 36 32 36 54a36 34 0 0 1-72 0C14 38 28 6 50 6z" fill="#fdf3e2"/><path d="M30 34q6-14 16-18" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>','<path d="M20 40h40q24 0 24 10t-24 10H20z" fill="#d6a23a"/><path d="M20 40h12v20H20z" fill="#8f6a1e"/>'],
   BOOM='<path d="M50 2l11 24 25-13-9 27 22 12-25 9 8 27-24-12-13 23-9-25-27 9 13-25L1 47l25-8-9-27 24 14z" fill="#ff9d1f"/><path d="M50 24l7 15 16-7-6 17 14 7-16 6 5 16-15-7-7 14-6-15-16 5 8-15-14-7 15-5-5-16 15 8z" fill="#ffe98a"/>',SPLAT='<path d="M50 8c14 2 12 14 24 14s18 14 10 24 10 20-2 28-16 0-22 12-20 6-24-4-20 2-26-10 4-16 0-28S24 26 30 16 40 6 50 8z" fill="#fffdf6"/><circle cx="50" cy="48" r="16" fill="#ffc021"/>';
