@@ -144,7 +144,7 @@ main{min-height:calc(100vh - 70px)}
 <div class="jump"><input id="jump" type="range" min="0" max="61" step="1" value="6"><b id="jumpT" aria-hidden="true"></b></div>
 <label for="jumpN">輸入秒數，0.1 到 60</label>
 <input id="jumpN" type="number" inputmode="decimal" min="0.1" max="60" step="0.1">
-<p class="sub">版本 24</p>
+<p class="sub">版本 25</p>
 </div></section>
 </main>
 <div id="bar"><nav aria-label="分頁"><button id="tHome" aria-current="page">音頻</button><button id="tEdit">剪輯</button><button id="tSet">設定</button></nav></div>
@@ -272,7 +272,8 @@ function seek(t,on=!!(player||chain)){
   else{if(player||chain)stop();if(on)start(t);else spot={t,to:dur()}}
   return t}
 // What gets cut: a single pair needs no pinning; with several, only the pinned ones count. The third value is the range's number.
-const chosen=()=>(one()?prs.filter(p=>p.b-p.a>=10&&!(p.a===0&&p.b===dur())):prs.filter(full)).map(p=>[p.a,p.b,prs.indexOf(p)]);
+const noEnd=()=>one()&&prs[0].la&&!prs[0].lb&&prs[0].b===dur();
+const chosen=()=>(one()?prs.filter(p=>!noEnd()&&p.b-p.a>=10&&!(p.a===0&&p.b===dur())):prs.filter(full)).map(p=>[p.a,p.b,prs.indexOf(p)]);
 // Every step can be taken back. Moving the same handle again counts as one step.
 const copy=()=>prs.map(p=>({...p}));
 function note(what,key=''){panels();cur.redo=[];off('redo',true);const l=cur.steps[cur.steps.length-1];if(key&&l?.key===key)return;cur.steps.push({what,key,segs,pairs:copy()});if(cur.steps.length>100)cur.steps.shift();off('undo',false)}
@@ -419,7 +420,7 @@ function handle(r,i,w){
   r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)pin(i,w)}});
 }
 // The playhead works like the handles: swipe back or forward by the length set in the settings, drag for more, press to pin the spot.
-{const r=$('head'),tapHead=()=>{if(editable())markAt(Math.round(pos()))};
+{const r=$('head'),tapHead=()=>{if(editable()&&!keepSet())markAt(Math.round(pos()))};
   r.addEventListener('input',()=>{const d=+r.value-r.last;
     if(drag&&performance.now()-drag.t>1500){drag=null;hush()}
     if(drag||performance.now()-touched<300){headShow();return}
@@ -473,7 +474,7 @@ function segList(){
     row(btn(String(i),' '+seg(i)+'，'+fmt(a)+'到 '+fmt(b),seg(i),clock(a)+' – '+clock(b),[q]),x)}
   segMark();return r.length}
 $('sel').onclick=()=>{
-  if(!chosen().length){say(one()?'還沒有框起來的片段':'還沒有鎖定好的片段');return}
+  if(!chosen().length){say(noEnd()?'還沒定終點，請再按一次定格，或移動終點':one()?'還沒有框起來的片段':'還沒有鎖定好的片段');return}
   stop();panels();segList();$('segP').showModal();$('segL').querySelector('button').focus()};
 $('segX').onclick=()=>$('segP').close();
 $('segP').onclick=e=>{if(e.target===$('segP')&&e.clientY<$('segP').getBoundingClientRect().top)$('segP').close()};
@@ -507,8 +508,15 @@ addEventListener('touchmove',e=>{if(!$('edit').hidden&&!$('segP').open&&e.touche
 
 /* edits */
 const editable=()=>{if(busy){say('正在製作，請等一下');return false}return true};
+// What was already set by hand is kept: a framed pair gets locked as it is, and a start set alone counts as the start.
+function keepSet(){
+  for(const i of new Set([last[0],...prs.keys()])){const p=prs[i];
+    if(full(p)||fresh(i)||p.b-p.a<10)continue;
+    if(p.b<hi(i,'b')&&(p.m||p.la)){pin(i,'b');return true}
+    if(free(p)&&p.m&&p.a>lo(i,'a')){note('定格');p.la=p.live=true;last=[i,'a'];aim=null;if(!player)spot=null;show();say(seg(i)+' 從 '+fmt(p.a)+'開始，再按一次定終點');return true}}
+  return false}
 // Pins the spot being heard: first a start, then an end, then the next start. The sound plays on.
-$('mark').onclick=()=>{if(!editable())return;
+$('mark').onclick=()=>{if(!editable()||keepSet())return;
   // While the end just moved is being previewed, the press means that end.
   if(player?.by==='end'&&!prs[last[0]]['l'+last[1]]){pin(...last);return}
   const t=here()??spot?.t;
@@ -528,8 +536,8 @@ function markAt(t){
   last=[i,'a'];show();say(again?'改從這裡開始':seg(i)+' 開始')}
 const sum=r=>r.reduce((n,[a,b])=>n+b-a,0);
 $('cut').onclick=()=>{if(!editable())return;if(!$('cutP').hidden){panels();return}
-  const r=chosen();if(!r.length){say(one()?(prs[0].b-prs[0].a<10?'起點和終點靠在一起，沒有框到東西':'請先拉起點和終點，框出要剪的地方'):'還沒有鎖定好的片段');return}
-  stop();panels();const rest=one()?-1:prs.findIndex((p,i)=>!full(p)&&!fresh(i)),t='框了 '+r.length+' 段，共 '+fmt(sum(r))+(rest<0?'':'。'+seg(rest)+' 還沒鎖定，不算在內');
+  const r=chosen();if(!r.length){say(noEnd()?'還沒定終點，請再按一次定格，或移動終點':one()?(prs[0].b-prs[0].a<10?'起點和終點靠在一起，沒有框到東西':'請先拉起點和終點，框出要剪的地方'):'還沒有鎖定好的片段');return}
+  stop();panels();const rest=one()?-1:prs.findIndex((p,i)=>!full(p)&&!fresh(i)),t='框了 '+r.length+' 段，共 '+fmt(sum(r))+'。'+r.map(([a,b,i])=>seg(i)+'，'+fmt(a)+'到 '+fmt(b)).join('。')+(rest<0?'':'。'+seg(rest)+' 還沒鎖定，不算在內');
   $('cutT').textContent=t;$('del').setAttribute('aria-label',t+'。刪除框起來的');$('cutP').hidden=false;$('cut').setAttribute('aria-expanded',true);$('del').focus()};
 $('no').onclick=()=>{panels();$('cut').focus();say('已取消')};
 // Ranges that touch are joined, so that no fade falls where nothing was cut.
