@@ -271,7 +271,7 @@ function sit(T){
   NAMES=['你',...T.names.slice(1)];G=view(T,0,T.hole[0],T);if(net){net.id=T.id;net.seat=0;net.ready=false;publish2()}
   save();seatDown();
 }
-function seatDown(){look=0;pickVoice();G.vox=vox||'vo';close();draw();sfx('deal');pose('deal',1600);music();clearTimeout(timer); // 每局挑一種荷官的聲音，載好才開始念，最多等兩秒半
+function seatDown(){look=0;pickVoice();G.vox=vox;close();draw();sfx('deal');pose('deal',1600);music();clearTimeout(timer); // 荷官的聲音載好才開始念，最多等兩秒半
   const g=G,t0=Date.now(),go=()=>{if(G!==g)return;const t=Date.now()-t0;if(t<2500&&vox&&!VOX.get(vox)?.keys)return void(timer=setTimeout(go,100));wait(next,Math.max(0,900-t))};go()}
 // 朋友的錢：他還沒回報上一局的結果，就由房主先算
 const cash=p=>{const c=Math.floor(Number(p.presence.coin))||0,L=net.last,i=L?L.hum.indexOf(p.peer):-1;return i<0||p.presence.rdy===L.id?c:Math.max(0,c+L.d[i])};
@@ -406,14 +406,14 @@ function result(){
   open(`<h2 id="pt" tabindex="-1">${title}</h2>${rows}<p class="cash"><s aria-hidden="true">${yuan(E.from)}</s>你現在有 ${yuan(coin)}</p>${cfg.maid==='none'||small?'':`<p>荷官${MAID}說：「${ml}」</p>`}
   ${G.up&&!net?`<p><b>恭喜，你可以進${LV[G.up].n}了！</b></p>`:''}${low?`<p><b>${!coin?'你的錢輸光了，可以'+fillT()+'。':net?'你的錢不夠這個房間的門檻了。':`錢低於${LV[level].n}的門檻，要換到別的房間。`}</b></p>`:''}
   <div class="col">${low?(net?'':btn('a',coin>=LV[0].bet?'room':'fill',coin>=LV[0].bet?'選房間':fillT(),'main')):again}${G.up&&!net?btn('a','up',`去${LV[G.up].n}`):''}${!net&&!low?btn('a','room','換房間或人數'):''}${coin<LOW&&!net?btn('a','fill',fillT()):''}${btn('a','home',net?'離開房間':'回到首頁')}</div>`,
-  x=>({new:()=>net&&!net.host?askNext():deal(),swap:()=>deal(true),room:rooms,fill:refill,up:()=>{level=G.up;deal(true)},home:net?leave:home})[x.a](),60000);
+  x=>({new:()=>net&&!net.host?askNext():deal(),swap:()=>deal(true),room:rooms,fill:refill,up:()=>{level=G.up;desk='';deal(true)},home:net?leave:home})[x.a](),60000);
   const h=$('pt'),f=()=>{if($('pt')===h)h.focus()};if(!small)chips(d>0,tier(G.bet));save();
   setTimeout(()=>{if($('pt')===h&&!(cfg.maid!=='none'&&!small&&maidSay(ml,()=>setTimeout(f,150))))f()},small?60:1000);
 }
 function resume(){
   // 中間去玩了大老二，錢可能變了：以現在的錢為準，不夠帶上桌的就少帶
   if(live2()&&G.T&&!net){const T=G.T,lack=T.st[0]-coin;if(lack>0){T.st[0]-=lack;T.from[0]-=lack;G.st[0]=Math.max(0,G.st[0]-lack);T.ev.forEach(e=>{e.s.st[0]=Math.max(0,e.s.st[0]-lack)})}G.base=coin+G.put[0]}
-  if(cfg.rpt!=='vo'&&!vox){if(cfg.rpt==='rand'&&+G.vox){vox=G.vox;loadVoice(vox)}else pickVoice()}close();draw();if(mineNow()&&G.seen===G.T.k)return cue(deskText(),'deal',undefined,0,0);wait(next,300)}
+  pickVoice(G.vox);close();draw();if(mineNow()&&G.seen===G.T.k)return cue(deskText(),'deal',undefined,0,0);wait(next,300)}
 function quit(go2,ret){ // 離開這局：押下去的錢拿不回來
   const x=G.put[0];if(!x||G.fold[0]){G.over=true;save();if(net)drop();return go2()}
   open(`<h2 id="pt" tabindex="-1">放棄這局，已經押的 ${yuan(x)} 拿不回來，確定嗎？</h2><div class="col">${btn('a','x','不放棄，繼續打','main')}${btn('a','ok','確定放棄')}</div>`,d=>{
