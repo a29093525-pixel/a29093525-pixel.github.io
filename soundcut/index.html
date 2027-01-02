@@ -72,7 +72,7 @@ label{display:block;font-weight:600}
 .chk{display:flex;align-items:center;gap:12px;min-height:52px}
 .chk input{width:26px;height:26px;accent-color:var(--hot)}
 .jump{display:flex;align-items:center;gap:14px;min-height:52px;margin-bottom:10px}.jump input{flex:1;height:44px;accent-color:var(--hot)}.jump b{min-width:56px;text-align:end}
-#jumpN{font:inherit;width:120px;min-height:52px;padding:8px 14px;margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+#jumpN,#leadN{font:inherit;width:120px;min-height:52px;padding:8px 14px;margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
 #segP{margin:auto auto 0;width:100%;max-width:560px;max-height:85dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink)}
 #segP::backdrop{background:#0009}#segP h2{margin:0 0 12px}
 .row2{display:flex;gap:8px;margin-bottom:10px}.row2 .del{flex:0 0 84px;width:84px}.pl{display:flex;align-items:center;gap:10px;text-align:start}.pl svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.pl small{font-size:15px;font-weight:500;margin-inline-start:auto}
@@ -144,7 +144,13 @@ main{min-height:calc(100vh - 70px)}
 <div class="jump"><input id="jump" type="range" min="0" max="61" step="1" value="6"><b id="jumpT" aria-hidden="true"></b></div>
 <label for="jumpN">輸入秒數，0.1 到 60</label>
 <input id="jumpN" type="number" inputmode="decimal" min="0.1" max="60" step="0.1">
-<p class="sub">版本 25</p>
+<h2>定格</h2>
+<label for="lead">終點提前秒數</label>
+<div class="jump"><input id="lead" type="range" min="0" max="3" step="0.1" value="1"><b id="leadT" aria-hidden="true"></b></div>
+<label for="leadN">輸入秒數，0 到 3</label>
+<input id="leadN" type="number" inputmode="decimal" min="0" max="3" step="0.1">
+<p class="sub">邊播邊按定格定終點時，會自動往前退這麼多，補上按鍵的時間差。</p>
+<p class="sub">版本 26</p>
 </div></section>
 </main>
 <div id="bar"><nav aria-label="分頁"><button id="tHome" aria-current="page">音頻</button><button id="tEdit">剪輯</button><button id="tSet">設定</button></nav></div>
@@ -453,6 +459,11 @@ const jump=()=>Math.round(jumpV*1000);
 function jumpSet(v){jumpV=v;const r=$('jump');r.value=JUMPS.reduce((m,x,i)=>Math.abs(x-v)<Math.abs(JUMPS[m]-v)?i:m,0);$('jumpN').value=v;$('jumpT').textContent=v+' 秒';r.setAttribute('aria-valuetext',v+' 秒');pref('sc-jump',v);$('rew').setAttribute('aria-label','倒轉 '+v+' 秒');$('fwd').setAttribute('aria-label','快轉 '+v+' 秒');if(cur&&prs.length)headShow()}
 $('jump').oninput=()=>jumpSet(JUMPS[$('jump').value]);
 $('jumpN').onchange=()=>{const n=Math.round($('jumpN').value*10)/10,ok=n>=.1;jumpSet(ok?Math.min(60,n):jumpV);say(!ok?'請輸入 0.1 到 60，維持 '+jumpV+' 秒':n>60?'最多 60 秒，已改成 60 秒':'已改成 '+n+' 秒')};
+// Pressing while listening comes late, so an end marked that way is moved back by this much.
+let leadV=1;
+function leadSet(v){leadV=v;const r=$('lead');r.value=v;$('leadN').value=v;$('leadT').textContent=v+' 秒';r.setAttribute('aria-valuetext',v+' 秒');pref('sc-lead',v)}
+$('lead').oninput=()=>leadSet(Math.round($('lead').value*10)/10);
+$('leadN').onchange=()=>{const x=$('leadN').value,n=Math.round(x*10)/10,ok=x!==''&&n>=0;leadSet(ok?Math.min(3,n):leadV);say(!ok?'請輸入 0 到 3，維持 '+leadV+' 秒':n>3?'最多 3 秒，已改成 3 秒':'已改成 '+n+' 秒')};
 $('snip').onchange=()=>pref('sc-snip',$('snip').checked?1:0);
 
 // Play goes on from where the sound last stopped. After a move or an edit it starts from the first pair that is not pinned yet.
@@ -522,18 +533,23 @@ $('mark').onclick=()=>{if(!editable()||keepSet())return;
   const t=here()??spot?.t;
   if(t===undefined||t===null){if(prs[last[0]].m&&!prs[last[0]]['l'+last[1]])pin(...last);else say('請先按播放，聽到要剪的地方再按定格');return}
   markAt(t)};
+let ended={t:-1e9,b:-1}; // the end marked last while listening, and when
 function markAt(t){
-  aim=null;
+  aim=null;const heard=here()!==null,now=performance.now();
   const live=prs.findIndex(p=>p.live&&p.la&&!p.lb),h=live>=0?live:prs.findIndex(p=>!p.la!==!p.lb),p=prs[h];
   const inside=prs.findIndex((q,i)=>i!==h&&full(q)&&t>=q.a&&t<q.b);
-  if(inside>=0){say('這裡已經在 '+seg(inside)+' 裡面');return}
+  if(inside>=0&&!(p&&p.la&&t>p.a)){say('這裡已經在 '+seg(inside)+' 裡面');return}
   if(p&&p.la&&t>p.a){if(t-p.a<10)return;
-    const top=hi(h,'b');note('定格');p.b=Math.min(t,top);p.lb=true;last=[h,'b'];tail();show();say(seg(h)+' 完成'+(t>top?'，碰到 '+seg(h+1):''));return}
+    if(heard)t=Math.round(t-Math.min(leadV*1000,(t-p.a)/2));
+    const top=hi(h,'b');note('定格');p.b=Math.min(t,top);p.lb=true;last=[h,'b'];if(heard)ended={t:now,b:p.b};tail();show();say(seg(h)+' 完成，終點 '+fmt(p.b)+(t>top?'，碰到 '+seg(h+1):''));return}
   if(p&&p.lb&&t<p.b&&t>=lo(h,'a')){note('定格');p.a=t;p.la=true;last=[h,'a'];tail();show();say(seg(h)+' 完成');return}
   // A new start, or, before the one already pinned, a start moved earlier.
-  note('定格');const again=p&&p.la;prs=prs.filter(q=>!(again&&q===p)&&!free(q));
+  const again=p&&p.la;
+  // A start marked right after an end follows it at once, 0.1 s on.
+  if(heard&&!again&&now-ended.t<4000&&prs.some(q=>full(q)&&q.b===ended.b)){const s=ended.b+100;if(s<t&&!prs.some(q=>full(q)&&q.a>=ended.b&&q.a<=s+10))t=s}
+  note('定格');prs=prs.filter(q=>!(again&&q===p)&&!free(q));
   let i=prs.findIndex(q=>q.a>t);if(i<0)i=prs.length;prs.splice(i,0,{a:t,b:i<prs.length?prs[i].a:dur(),la:true,lb:false,live:true});
-  last=[i,'a'];show();say(again?'改從這裡開始':seg(i)+' 開始')}
+  last=[i,'a'];show();say((again?'改從這裡開始，':seg(i)+' 開始，')+fmt(t))}
 const sum=r=>r.reduce((n,[a,b])=>n+b-a,0);
 $('cut').onclick=()=>{if(!editable())return;if(!$('cutP').hidden){panels();return}
   const r=chosen();if(!r.length){say(noEnd()?'還沒定終點，請再按一次定格，或移動終點':one()?(prs[0].b-prs[0].a<10?'起點和終點靠在一起，沒有框到東西':'請先拉起點和終點，框出要剪的地方'):'還沒有鎖定好的片段');return}
@@ -619,7 +635,7 @@ $('noSend').onclick=()=>{if(busy){quit?.abort();return}panels();$('send').focus(
 $('down').onclick=()=>{if(!made())return;const u=URL.createObjectURL(out.file),a=document.createElement('a');a.href=u;a.download=out.file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);say('已開始下載')};
 
 const ro=new ResizeObserver(draw);ro.observe($('cv'));
-$('gap').value=Math.max(0,GAPS.indexOf(+(pref('sc-step')||100)));gapText();jumpSet(+pref('sc-jump')||5);$('snip').checked=pref('sc-snip')!=='0';
+$('gap').value=Math.max(0,GAPS.indexOf(+(pref('sc-step')||100)));gapText();jumpSet(+pref('sc-jump')||5);leadSet(+(pref('sc-lead')??1));$('snip').checked=pref('sc-snip')!=='0';
 tx('meta','readonly',s=>s.getAll()).then(a=>{if(a?.length){files=[...files,...a.reverse().filter(x=>!files.some(f=>f.id===x.id))];render();const f=files.find(f=>f.id===pref('sc-open'));if(f&&!cur)open(f,'回到剛才的檔案。')}}).catch(()=>{});
 }
 </script>
