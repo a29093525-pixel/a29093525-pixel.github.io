@@ -215,12 +215,12 @@ const toCall=()=>Math.min(Math.max(0,G.cur-G.bets[0]),G.st[0]);
 const limits=()=>{const max=G.bets[0]+G.st[0],rival=G.fold.some((f,i)=>i&&!f&&G.st[i]>0),ok=!G.acted[0]&&max>G.cur&&rival;return{min:ok?Math.min(G.cur+G.min,max):0,max:ok?max:0}};
 const inPot=()=>sum(G.put);
 function draw(){
-  $('game').classList.add('tx');heads('桌面','你的牌','跟注和加注');seats(G.n-1,'t');document.body.classList.toggle('dark',cfg.face!=='light');
+  $('game').classList.add('tx');wear('t');heads('桌面','你的牌','跟注和加注');seats(G.n-1,'t');document.body.classList.toggle('dark',cfg.face!=='light');
   const key=NAMES.join();if(key!==shown){shown=key;document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p;b.querySelector('em').innerHTML=face(POOL[NAMES[p]]||p%3+1,p)})}
   document.querySelectorAll('.seat').forEach(b=>{const p=+b.dataset.p,think=G.turn===p&&!G.over,f=G.fold[p],all=!f&&!G.st[p]&&!G.over;
     b.querySelector('b').textContent=NAMES[p];b.querySelector('span').innerHTML=`${f?'蓋牌':all?'全下':bare(G.st[p])}<u>${G.bets[p]?`押 ${bare(G.bets[p])}`:''}</u>${p===G.btn?'<i class="dl">莊</i>':''}`;
     b.classList.toggle('on',think);b.classList.toggle('gone',!!f);
-    b.setAttribute('aria-label',`${NAMES[p]}，${think?'正在想，':''}${f?'蓋牌了':all?'全下了':`有 ${yuan(G.st[p])}`}${G.bets[p]?`，押 ${yuan(G.bets[p])}`:''}${G.last[p]?'，剛剛'+G.last[p]:''}${role(p)?'，'+role(p):''}${gifts(p).length?`，面前有${gifts(p).map(k=>GIFT[k].n).join('、')}`:''}${micOf(p)?'，麥克風開著':''}`);
+    b.setAttribute('aria-label',`${NAMES[p]}，${think?'正在想，':''}${f?'蓋牌了':all?'全下了':`有 ${yuan(G.st[p])}`}${G.bets[p]?`，押 ${yuan(G.bets[p])}`:''}${G.last[p]?'，剛剛'+G.last[p]:''}${role(p)?'，'+role(p):''}${gifts(p).length?`，面前有${gifts(p).map(k=>GIFT[k].n).join('、')}`:''}${micOf(p)?'，正在說話':''}，點兩下查看`);
     b.querySelector('.gifts').innerHTML=gifts(p).slice(-2).map(k=>`<svg viewBox="0 0 100 100">${GIFT[k].art}</svg>`).join('')});
   if(G.turn===0&&turned!==0)look=0;turned=G.turn;spin();
   $('pot').innerHTML=heap(inPot())+`<span>${inPot()?yuan(inPot()):''}</span>`;
@@ -239,8 +239,7 @@ function swipe(e){if(PC)return;const v=+e.value,n=G.board.length+1;e.value=50;if
 const tell=()=>say(turnText()+deskText()+(G.log.length?`。這一輪：${G.log.join('，')}`:''),false);
 function acts(){
   const on=mineNow(),c=toCall(),skip=!!G.T&&!net&&G.fold[0]&&!G.over;
-  $('mic').hidden=!net;$('act').classList.toggle('net',!!net);$('mic').textContent=live?'麥克風 開':'麥克風 關';$('mic').setAttribute('aria-label',live?'麥克風，開':'麥克風，關');$('mic').classList.toggle('live',!!live);
-  $('me').textContent=`我\n${yuan(coin)}`;$('me').setAttribute('aria-label',`我，有 ${yuan(coin)}，點兩下看戰績和設定`);
+  bar();
   $('call').textContent=skip?'跳到結果':!on||!c?'過牌':c===G.st[0]?`全下 ${yuan(c)}`:`跟 ${yuan(c)}`;if(!on&&!skip)$('call').textContent=c&&!G.over&&!G.fold[0]?`跟 ${yuan(c)}`:'過牌';
   $('call').setAttribute('aria-disabled',!on&&!skip);$('raise').textContent=G.cur?'加注':'下注';$('raise').setAttribute('aria-disabled',!on||!limits().max);$('fold').setAttribute('aria-disabled',!on);
 }
@@ -256,7 +255,7 @@ function deal(swap){
   let names,hum=null,st;const keepSt=(n,i)=>{const k=!swap&&was?.names.indexOf(n),x=k>0?was.st[k]:0;return x>V.bet*20?Math.min(x,V.bet*250):V.bet*(60+Math.random()*60|0)};
   if(net){
     if(!net.fill&&!enough())return lobby();
-    net.lob=false;const o=friends(),old=(net.hum||[]).slice(1).filter(p=>p&&o.some(x=>x.peer===p)),ids=[...old,...o.map(p=>p.peer).filter(p=>!old.includes(p))].slice(0,people(V)-1),n=V.seats;
+    net.lob=false;const o=friends(),old=(net.hum||[]).slice(1).filter(p=>p&&o.some(x=>x.peer===p)),ids=[...old,...o.map(p=>p.peer).filter(p=>!old.includes(p))].slice(0,V.seats-1),n=V.seats;
     const nm2=ids.map(id=>clean(o.find(x=>x.peer===id).presence.name,'朋友')),pool=Object.keys(POOL).filter(x=>x!==cfg.name&&!nm2.includes(x)),stay=swap?[]:(was?.names||net.names||[]).filter(x=>pool.includes(x)),bots=[...stay,...mix(pool.filter(x=>!stay.includes(x)))];
     const seat=[...ids.map((id,i)=>({id,n:nm2[i]}))];while(seat.length<n-1)seat.splice(Math.random()*(seat.length+1)|0,0,{n:bots.shift()});
     names=[cfg.name,...seat.map(x=>x.n)];hum=[mePeer(),...seat.map(x=>x.id||null)];st=names.map((x,i)=>!i?Math.min(coin,cap):hum[i]?Math.min(cash(o.find(p=>p.peer===hum[i])),cap):keepSt(x,i));
@@ -385,10 +384,10 @@ function settleUp(e){
   G.end={won,sh,d:d[0],from:G.base};
   if(net?.host){const q=e.won.map((x,i)=>x+e.back[i]-e.s.put[i]);net.last={id:G.id,hum:G.T.hum.slice(),d:q}}
   if(net?.spect||G.paid)return;G.paid=true;
-  const from=G.base;coin=Math.max(0,from+d[0]);const S=stats.t=stats.t||{n:0,w:0,max:0,run:0};S.n++;if(won[0]&&d[0]>0){S.w++;S.run=(S.run||0)+1;S.max=Math.max(S.max,d[0])}else S.run=0;
+  const from=G.base;coin=Math.max(0,from+d[0]);const S=stats.t=stats.t||{n:0,w:0,max:0,run:0};G.rise=score1(won[0]>0&&d[0]>0,G.bet);if(G.hole&&G.board.length===5&&!G.fold[0]){const a=G.hole.concat(G.board);topHand(S,score(a),called(a))}S.n++;if(won[0]&&d[0]>0){S.w++;S.run=(S.run||0)+1;S.max=Math.max(S.max,d[0])}else S.run=0;
   for(let i=1;i<G.n;i++){const F=foes[NAMES[i]]=foes[NAMES[i]]||{n:0,w:0,sum:0};F.n++;F.sum+=d[i];if(won[i])F.w++}
   G.up=LV.reduce((a,v,i)=>v.need&&from<v.need&&canGo(v)?i:a,0);
-  if(net)net.room.presence({coin,st:stats,rdy:G.id}).catch(()=>{});
+  if(net)net.room.presence({coin,st:pub(),rdy:G.id}).catch(()=>{});
 }
 function result(){
   G.done=true;const E=G.end,V=net?net.rule:LV[level],d=E.d,low=coin<Math.max(V.need,V.bet),fold=G.fold[0],small=Math.abs(d)<=G.bet*2;
@@ -402,7 +401,7 @@ function result(){
   const again=net&&!net.host?btn('a','new','下一局','main'):btn('a','new','再來一局','main')+btn('a','swap',net?'換電腦對手，再來一局':'換一桌對手，再來一局');
   const title=(other?other+'。':'')+head.replace('MINE',mineWin);
   open(`<h2 id="pt" tabindex="-1">${title}</h2>${rows}<p class="cash"><s aria-hidden="true">${yuan(E.from)}</s>你現在有 ${yuan(coin)}</p>${cfg.maid==='none'||small?'':`<p>荷官${MAID}說：「${ml}」</p>`}
-  ${G.up&&!net?`<p><b>恭喜，你可以進${LV[G.up].n}了！</b></p>`:''}${low?`<p><b>${!coin?'你的錢輸光了，可以'+fillT()+'。':net?'你的錢不夠這個房間的門檻了。':`錢低於${LV[level].n}的門檻，要換到別的房間。`}</b></p>`:''}
+  ${G.rise?`<p><b>${G.rise}</b></p>`:''}${G.up&&!net?`<p><b>恭喜，你可以進${LV[G.up].n}了！</b></p>`:''}${low?`<p><b>${!coin?'你的錢輸光了，可以'+fillT()+'。':net?'你的錢不夠這個房間的門檻了。':`錢低於${LV[level].n}的門檻，要換到別的房間。`}</b></p>`:''}
   <div class="col">${low?(net?'':btn('a',coin>=LV[0].bet?'room':'fill',coin>=LV[0].bet?'選房間':fillT(),'main')):again}${G.up&&!net?btn('a','up',`去${LV[G.up].n}`):''}${!net&&!low?btn('a','room','換房間或人數'):''}${coin<LOW&&!net?btn('a','fill',fillT()):''}${btn('a','home',net?'離開房間':'回到首頁')}</div>`,
   x=>({new:()=>net&&!net.host?askNext():deal(),swap:()=>deal(true),room:rooms,fill:refill,up:()=>{level=G.up;desk='';deal(true)},home:net?leave:home})[x.a](),60000);
   const h=$('pt'),f=()=>{if($('pt')===h)h.focus()};if(!small)chips(d>0,tier(G.bet));save();
@@ -415,12 +414,11 @@ function resume(){
 function quit(go2,ret){ // 離開這局：押下去的錢拿不回來
   const x=G.put[0];if(!x||G.fold[0]){G.over=true;save();if(net)drop();return go2()}
   open(`<h2 id="pt" tabindex="-1">放棄這局，已經押的 ${yuan(x)} 拿不回來，確定嗎？</h2><div class="col">${btn('a','x','不放棄，繼續打','main')}${btn('a','ok','確定放棄')}</div>`,d=>{
-    if(d.a==='x')return ret();const S=stats.t=stats.t||{n:0,w:0,max:0,run:0};S.n++;S.run=0;G.over=true;save();if(net){net.room.presence({act:null,coin}).catch(()=>{});drop()}go2()});
+    if(d.a==='x')return ret();const S=stats.t=stats.t||{n:0,w:0,max:0,run:0};score1(false,G.bet);S.n++;S.run=0;G.over=true;save();if(net){net.room.presence({act:null,coin}).catch(()=>{});drop()}go2()});
 }
 function menu(){
-  const S=stats.t||{n:0,w:0,max:0};
-  open(`<h2 id="pt" tabindex="-1">我，有 ${yuan(coin)}</h2><p>德州撲克，${net?net.rule.n:LV[level].n}，大盲 ${yuan(G.bet)}，${G.n} 個人。玩了 ${S.n} 局，贏 ${S.w} 局，一局最多贏 ${yuan(S.max)}。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','ask','邀請朋友')}${btn('a','set','設定')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','home','先回首頁，這局留著')}</div>`,
-  d=>({x:()=>back('me'),ask:inviteNow,set:()=>settings(menu),quit:()=>quit(home,()=>back('me')),new:()=>quit(()=>deal(),()=>back('me')),home})[d.a]());
+  open(`<h2 id="pt" tabindex="-1">選單</h2><p>德州撲克，${net?net.rule.n:LV[level].n}，大盲 ${yuan(G.bet)}，${G.n} 個人。</p><div class="col">${btn('a','x','回到牌局','main')}${btn('a','ask','邀請朋友')}${btn('a','set','設定')}${btn('a','rule','玩法說明')}${net?btn('a','quit','放棄這局，離開房間'):btn('a','new','放棄這局，重新發牌')+btn('a','home','先回首頁，這局留著')}</div>`,
+  d=>({x:()=>back('menu'),ask:inviteNow,set:()=>settings(menu),rule:()=>rules(menu),quit:()=>quit(home,()=>back('menu')),new:()=>quit(()=>deal(),()=>back('menu')),home})[d.a]());
 }
 function spectate(){ // 等下一局的人先聽：只念桌上看得到的
   const d=net.d;if(!d||d.g!=='t'||!Array.isArray(d.names))return;
