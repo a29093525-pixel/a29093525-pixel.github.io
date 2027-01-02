@@ -39,7 +39,10 @@ h1,h2{margin:0;line-height:1.1;outline:0!important}
 /* 透明的可調整元件：正中央落在標籤和牌之間，旁白點兩下才不會誤選中間那張 */
 .adj{position:absolute;left:0;top:0;width:100%;height:94px;margin:0;opacity:.01;-webkit-appearance:none;appearance:none;background:none;cursor:pointer}
 #table .adj{height:100%;left:112px;width:calc(100% - 112px)}#table{padding-left:118px!important}#maid{position:absolute;left:4px;bottom:0;width:106px;height:100%;display:flex;align-items:flex-end;justify-content:center}#maid svg{width:106px;height:auto;max-height:100%;overflow:visible}#table .card{--w:min(42px,10.6vw)}#pile{gap:3px}
-@keyframes blink{0%,93%,100%{transform:scaleY(0)}95%,97%{transform:scaleY(1)}}#maid .lid{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:top}@keyframes sway{50%{transform:rotate(1.6deg)}}#maid .hair{animation:sway 5s ease-in-out infinite;transform-origin:110px 40px}@keyframes dealt{0%{transform:none}40%{transform:translate(14px,-8px) rotate(-8deg)}}#maid.deal .hand{animation:dealt .16s 9}#maid .joy{opacity:0}#maid.happy .joy{opacity:1}#maid.happy .calm{opacity:0}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}95%,97%{transform:scaleY(.08)}}.girl{overflow:visible}.girl .shut,.girl .grin,.girl .m1,.girl .m2,.girl .g-rear,.girl .pk{display:none}#maid .girl{overflow:hidden}#maid .up{transform:rotate(9deg)}#maid .fo{transform:translate(0,101px) rotate(-14deg)}#maid .ha{transform:translate(0,90px)}
+#maid .eye{animation:blink 4.6s infinite;transform-origin:0 168px}@keyframes sway{50%{transform:rotate(1.2deg)}}#maid .g-hair{animation:sway 5s ease-in-out infinite;transform-origin:200px 90px}@keyframes dealt{0%{transform:none}40%{transform:translate(-22px,-10px) rotate(-8deg)}}#maid.deal .hand{animation:dealt .16s 9}#maid.happy .m1{display:inline}#maid.happy .m0{display:none}
+.stage{background:#120d13!important;border-color:#2a1c22!important;padding:0!important;overflow:hidden auto}#yan{min-height:100%;display:flex;flex-direction:column;position:relative;overflow:hidden}#yan h2{font-size:22px;padding:12px 16px 0;margin:0;text-align:center;min-height:62px;position:relative;z-index:2}#yfig{flex:1 1 0;min-height:290px!important;display:block;width:100%;background:none!important;border:0!important;padding:0!important}#yfig svg{width:100%;height:100%;display:block}#yan .ctl{position:relative;z-index:2;background:#120d13;padding:6px 16px 14px;width:100%;max-width:560px;margin:auto;box-sizing:border-box}#yan .ctl p{margin:4px 0;text-align:center}#yd{min-height:0;color:#ffc9d2}#yan .row{margin:10px 0;gap:8px}#yan .row button{flex:1 1 76px;font-size:15px;line-height:1.3;padding:4px}#yan .ctl>button{width:100%}
+@media(orientation:landscape) and (max-height:620px){#yan{display:grid;grid-template:auto 1fr/44% 56%;height:100%}#yan h2{grid-area:1/2;min-height:0;padding:8px 12px 0;font-size:19px}#yfig{grid-area:1/1/3/2;height:100%;min-height:0!important}#yan .ctl{grid-area:2/2;padding:2px 12px 8px;margin:0}#yan .bar{margin:4px 0}#yan .row{margin:6px 0}#yan .ctl>button,#yan .row button{min-height:42px}#yan .cash{font-size:20px}}#yan .cash{font-size:22px}#yan .bar{margin:8px 0}
 .grp:focus-within,#table:focus-within{outline:4px solid #7fe3d0;outline-offset:2px}
 #hand .card{transition:transform .15s}
 #hand .card[aria-pressed=true]{transform:translateY(-15px);background:#bff3e8;box-shadow:0 0 0 4px #0f8a7b,0 8px 0 #0005}
@@ -107,7 +110,7 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 <main id="game" hidden>
  <h1 class="sr">賭神牌桌</h1>
  <div id="seats"></div>
- <div id="table"><div id="maid" aria-hidden="true"></div><span id="pot" aria-hidden="true"></span><span id="pile" aria-hidden="true"></span><span id="say" aria-hidden="true"></span><input type="range" class="adj" id="tadj" min="0" max="100" value="50"></div>
+ <div id="table"><button id="maid" aria-label="燕燕，點兩下找她"></button><span id="pot" aria-hidden="true"></span><span id="pile" aria-hidden="true"></span><span id="say" aria-hidden="true"></span><input type="range" class="adj" id="tadj" min="0" max="100" value="50"></div>
  <div id="hand" role="group" aria-label="你的手牌"></div>
  <div id="act" role="group" aria-label="動作">
   <button id="call" class="main2"></button><button id="raise">加注</button><button id="fold">蓋牌</button><button id="play">出牌</button><button id="pass">Pass</button><button id="hint">提示</button><button id="sort">排牌</button><button id="mic" hidden>麥克風</button><button id="me"></button>
@@ -117,7 +120,8 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <script src="peerjs.min.js"></script>
 <script src="room.js?v=8"></script>
-<script src="holdem.js?v=6"></script>
+<script src="yan.js?v=1"></script>
+<script src="holdem.js?v=7"></script>
 <script>
 // ---------- 牌：id = 點數*4+花色，數字越大牌越大 ----------
 const R=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],S=['♣','♦','♥','♠'],SN=['梅花','方塊','紅心','黑桃'];
@@ -340,7 +344,7 @@ const plain=t=>t.replace(/[\s。，：、！？「」]/g,'');
 function pickVoice(){vox=cfg.rpt==='vo'?'':cfg.rpt==='rand'?String(1+Math.random()*4|0):cfg.rpt;loadVoice(vox)}
 function loadVoice(v){
   if(!v||VOX.has(v))return;const o={keys:null};VOX.set(v,o);
-  fetch(`voice/${v}.bin?v=3`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
+  fetch(`voice/${v}.bin?v=4`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
     o.map=new Map(Object.entries(m).map(([t,[a,l]])=>[plain(t),b.slice(4+n+a,4+n+a+l)]));o.max=Math.max(...[...o.map.keys()].map(x=>x.length));o.pcm=new Map();o.keys=true}).catch(()=>VOX.delete(v));
 }
 function callings(){ // 真人的名字沒辦法先錄：男生念老闆，女生念女總裁，沒選念朋友；同桌有重複就加上位置
@@ -603,9 +607,15 @@ $('hint').onclick=()=>{if(notMe())return;
 };
 ['call','raise','fold'].forEach(k=>$(k).onclick=()=>TX.press(k));$('me').onclick=menu;$('sort').onclick=()=>{if(!G.over)sorter(G.live===false&&!(net&&net.pressed===net.id))};$('mic').onclick=toggleMic;
 // ---------- 面板 ----------
-function open(html,on,late=60){halt();const P=$('panel');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
-function close(){scene=1;$('panel').hidden=true;$('game').hidden=false;$('game').inert=false}
+function open(html,on,late=60){halt();const P=$('panel');P.classList.remove('stage');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
+function close(){$('panel').classList.remove('stage');scene=1;$('panel').hidden=true;$('game').hidden=false;$('game').inert=false}
 function back(id){close();draw();setTimeout(()=>$(id).focus(),60);if(net||G.turn||G.tx)wait(next)}
+// 金額拉桿：旁白上下滑一次差一格，用手拖就看拉到哪裡。頭尾各多留一格，這樣停在頭尾再滑也會念金額
+function slide(e,o){
+  let v=o.value;const grid=()=>o.min+Math.floor((v-o.min)/o.step)*o.step,tell=()=>{e.setAttribute('aria-valuetext',o.text(v));o.on(v)},put=()=>{e.value=grid();e.old=+e.value};
+  e.limit=m=>{o.max=m;e.step=o.step;e.min=o.min-o.step;e.max=o.min+(Math.ceil((m-o.min)/o.step)+1)*o.step;v=Math.max(o.min,Math.min(m,v));put();tell()};e.limit(o.max);
+  e.oninput=()=>{const n=+e.value;v=Math.max(o.min,Math.min(o.max,v+n-e.old));e.old=n;tell();clearTimeout(e.t);e.t=setTimeout(put,400)};
+}
 const btn=(k,v,t,c='',p)=>`<button data-${k}="${v}" class="${c}"${p===undefined?'':` aria-pressed="${p}"`}>${t}</button>`;
 function fresh(){if(game==='t'&&(!net||net.host))return TX.deal(true);if(net)return net.host?netDeal(true):askNext();invite();deal()}
 function home(){
@@ -639,24 +649,13 @@ function record(){
 }
 // ---------- 荷官燕燕 ----------
 const any1=a=>a[Math.random()*a.length|0],MAID='燕燕';
-$('maid').innerHTML=`<svg viewBox="0 0 220 250" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#2a1611"/><stop offset=".5" stop-color="#5b3022"/><stop offset="1" stop-color="#24120e"/></linearGradient><radialGradient id="sk" cx=".42" cy=".4" r=".75"><stop offset="0" stop-color="#ffe6d5"/><stop offset=".7" stop-color="#f6cbb0"/><stop offset="1" stop-color="#dfa184"/></radialGradient><radialGradient id="ir" cx=".5" cy=".65" r=".6"><stop offset="0" stop-color="#b0713c"/><stop offset=".65" stop-color="#5b3216"/><stop offset="1" stop-color="#22110a"/></radialGradient><linearGradient id="vs" x1="0" x2="1"><stop offset="0" stop-color="#07474c"/><stop offset=".5" stop-color="#12838a"/><stop offset="1" stop-color="#063c41"/></linearGradient></defs>
-<g class="hair"><path d="M110 14C62 12 46 52 50 98c3 34-18 60-10 98 6 26 30 30 38 10l6-90h52l6 90c8 20 34 16 38-12 6-36-14-60-10-96C174 50 158 12 110 14z" fill="url(#hg)"/><path d="M56 110c0 34-14 56-6 88M64 120c-2 30-8 50-2 80M164 110c0 34 14 56 6 86M156 120c2 30 8 50 2 78" stroke="#8a5339" stroke-width="2" fill="none" opacity=".6"/></g>
-<path d="M46 206c-10 14-15 30-16 44h26l8-36zM174 206c10 14 15 30 16 44h-26l-8-36z" fill="#f0c0a3"/><path d="M95 146h30v40l-15 20-15-20z" fill="#eeb99b"/><path d="M95 160q15 14 30 0v-8H95z" fill="#cf9176" opacity=".55"/>
-<path d="M93 176c-22 6-44 10-50 36 8 6 16 8 24 7 2 10 0 20-4 31h94c-4-11-6-21-4-31 8 1 16-1 24-7-6-26-28-30-50-36l-17 27z" fill="url(#vs)"/><path d="M43 212c8 6 16 8 24 7M177 212c-8 6-16 8-24 7" stroke="#e6c36a" stroke-width="3" fill="none"/><path d="M67 219q3-10 2-18M153 219q-3-10-2-18" stroke="#062f33" stroke-width="2" fill="none" opacity=".6"/>
-<path d="M92 164q18 12 36 0l1 13-19 29-19-29z" fill="none"/><path d="M92 162q5 5 11 7l-3 14-9-7zM128 162q-5 5-11 7l3 14 9-7z" fill="url(#vs)" stroke="#e6c36a" stroke-width="2" stroke-linejoin="round"/><path d="M92 176l18 28 18-28M110 204q16 4 30 20 6 10 7 26" stroke="#e6c36a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<g fill="#e6c36a"><circle cx="110" cy="206" r="4"/><circle cx="127" cy="213" r="3"/><circle cx="141" cy="226" r="3"/></g><g fill="#ff9fb2"><circle cx="84" cy="222" r="5"/><circle cx="93" cy="226" r="5"/><circle cx="90" cy="236" r="5"/><circle cx="80" cy="236" r="5"/><circle cx="76" cy="227" r="5"/></g><circle cx="85" cy="230" r="4" fill="#ffe08a"/><path d="M92 240q10 2 14 9M76 238q-6 4-7 11" stroke="#7fd6b0" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-<path d="M70 92c0-40 16-58 40-58s40 18 40 58c0 32-20 62-40 66-20-4-40-34-40-66z" fill="url(#sk)"/><ellipse cx="84" cy="120" rx="10" ry="6" fill="#ff8f8f" opacity=".35"/><ellipse cx="136" cy="120" rx="10" ry="6" fill="#ff8f8f" opacity=".35"/>
-${[88,132].map(x=>`<path d="M${x-15} 99q15-17 30 0-14 12-30 0z" fill="#fff"/><circle cx="${x}" cy="99" r="9" fill="url(#ir)"/><circle cx="${x}" cy="99" r="4" fill="#0d0705"/><circle cx="${x-3}" cy="95" r="3" fill="#fff"/><circle cx="${x+4}" cy="103" r="1.5" fill="#fff"/><path class="lid" d="M${x-16} 86h32v15q-16 9-32 0z" fill="#f3c6aa"/><path d="M${x-17} 99q16-21 33-1" stroke="#1b0d09" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M${x+(x<110?-16:15)} 97l${x<110?-5:5}-5M${x+(x<110?-12:11)} 92l${x<110?-4:4}-6" stroke="#1b0d09" stroke-width="2" stroke-linecap="round"/><path d="M${x-14} 80q14-9 28-1" stroke="#4a281b" stroke-width="3.4" fill="none" stroke-linecap="round"/>`).join('')}
-<path d="M110 104q-5 14-3 18 3 3 7 1" stroke="#c98a6e" stroke-width="2" fill="none" stroke-linecap="round"/><g class="calm"><path d="M97 134q7-5 13-2 6-3 13 2-13 12-26 0z" fill="#d23a50"/><path d="M97 134q13 4 26 0" stroke="#8e1f33" stroke-width="1.4" fill="none"/></g><g class="joy"><path d="M93 131q17 5 34 0-4 17-17 17t-17-17z" fill="#8e1f33"/><path d="M96 132q14 4 28 0l-2 5q-12 3-24 0z" fill="#fff"/><path d="M100 144q10-5 20 0-9 6-20 0z" fill="#f0687c"/></g>
-<path class="hair" d="M110 22c-32-4-52 22-46 76 6-28 20-46 50-54 20 8 34 24 42 56 6-56-16-82-46-78z" fill="url(#hg)"/><path d="M84 38q-14 14-16 40M132 40q14 12 20 38" stroke="#9a6146" stroke-width="2.5" fill="none" opacity=".7"/><circle cx="69" cy="126" r="3.5" fill="#f4dfa0"/><circle cx="151" cy="126" r="3.5" fill="#f4dfa0"/>
-<g class="hand"><path d="M166 250q2-26 20-34 8-2 12 6l6 16q-8 12-24 12z" fill="#f0c0a3"/><path d="M169 238q12-2 20 10" stroke="#e6c36a" stroke-width="3.5" fill="none"/><path d="M182 222q8-14 18-16 6 1 4 8 6 0 4 7-2 8-14 12z" fill="#f6cbb0"/><path d="M190 188l24 6-9 32-24-7z" fill="#b3122b" stroke="#fff" stroke-width="2.5"/></g></svg>`;
+$('maid').innerHTML=GIRL.bust;$('maid').onclick=()=>{if(!G.over)YAN.show()};
 function pose(c,ms){const e=$('maid');e.classList.remove(c);void e.offsetWidth;e.classList.add(c);setTimeout(()=>e.classList.remove(c),ms)}
 const MS={
   deal:['各位好，發牌囉','新的一局，發牌囉','來，看看這把手氣怎麼樣','牌洗好了，祝大家好運'],
   win:['恭喜，這筆錢是你的，收好喔','漂亮，這把打得真好','哇，大贏家，恭喜恭喜'],lose:['沒關係，下一把會更好','別灰心，牌有輪流轉','差一點而已，再來一把'],hot:['今天手氣真旺','你是不是偷偷練過','再贏下去，大家都要哭了'],
   bet:['哇，好大一注','膽子真大','這一把刺激了','籌碼堆得好高喔'],
   five:['這手漂亮','哇，好大一手','厲害']};
-const TIP=[50,100,500];
 // ---------- 喊話 ----------
 const TALK=['你好','快一點啦','這手漂亮'],
   REPLY=[['你好你好，手下留情啊','來來來，坐下來打牌','你好，今天手氣好嗎'],['別急別急，我在想','好啦好啦，催什麼','慢慢來比較快'],['過獎過獎','哈哈，運氣好啦','你也不差啊'],['差一點就贏你了','下次沒這麼好運喔','我也嚇一跳'],['下一局換我贏','哼，等著瞧','厲害厲害']];
@@ -809,7 +808,7 @@ function rules(ret){
   <li>點對手：可以看他的戰績，打招呼，或丟東西嚇他。丟什麼是隨機的，可能是炸彈、雞蛋或開槍，10 秒一次。</li>
   <li>點自己：看你有多少錢和戰績，邀請朋友，設定，或離開。</li>
   <li>麥克風：跟朋友連線時，點兩下打開就能一直講話，再點兩下關掉。關著也聽得到別人。開著時建議戴耳機，不然別人會聽到你的旁白。</li>
-  <li>荷官燕燕：她負責發牌和報牌。她的聲音有四種，每局隨機換一種，也可以在設定選一種，或改成旁白念。聲音是 AI 配音。</li>
+  <li>荷官燕燕：她負責發牌和報牌。滑到她點兩下，整個畫面只剩她一個人，可以逗她、打賞、送禮物，都是用遊戲裡的錢，不影響發牌。打賞越多她越活潑，好感也會越高。她的聲音有四種，每局隨機換一種，也可以在設定選一種，或改成旁白念。聲音是 AI 配音。</li>
   <li>聲音：背景音樂可以在設定裡調大小或關掉。一開始是關的。手機開靜音也聽得到聲音，所以玩的時候，你正在聽的音樂可能會被停掉。</li>
   <li>旁白操作：左右滑，一組牌算一格，例如「順子 2 到 6」。停在那一組上下滑，會一張一張念。念到整組時點兩下選整組，念到某一張時點兩下只選那一張。檯面的牌也可以上下滑。</li>
   <li>發牌後先由小到大排好，你可以選要排順子、葫蘆或一對，也可以請遊戲全部排好，再按開始。打到一半想改，按排牌。還沒輪到你時，牌可以聽，但是不能選。輪到你時會先叮咚，再念換你。選好牌以後，按出牌。</li>
@@ -977,7 +976,7 @@ function heard(){
         const a=(net.d.hum.indexOf(p.peer)-net.seat+cnt())%cnt(),b=(c.to-net.seat+cnt())%cnt();if(!net.spect&&G&&!G.over){if(net.bal[a]!==null)net.bal[a]=Math.max(0,net.bal[a]-GIFT[c.k].p);give(b,c.k)}
         notes.push({ms:c.k===2?2300:1300,after:`${clean(p.presence.name,'朋友')}送${b===0&&!net.spect?'你':clean(net.d.names[c.to],'大家')}${GIFT[c.k].n}`,go(){sfx('gift',c.k,b)}})}}
     const q=p.presence.tip,t2=Number(q?.t)||0,f2=net.tips[p.peer]===undefined;if(f2||t2>net.tips[p.peer]){net.tips[p.peer]=t2;
-      if(!f2&&TIP[q.k]&&net.d){const a=(net.d.hum.indexOf(p.peer)-net.seat+cnt())%cnt();if(net.d.hum.includes(p.peer)&&!net.spect&&G&&!G.over&&net.bal[a]!==null)net.bal[a]=Math.max(0,net.bal[a]-TIP[q.k]);notes.push(`${clean(p.presence.name,'朋友')}給${MAID}小費 ${yuan(TIP[q.k])}`)}}
+      const x=Math.max(0,Math.min(1e9,Math.floor(Number(q?.a)||0))),g=YAN.GIVE[q?.g];if(!f2&&x&&net.d){const a=(net.d.hum.indexOf(p.peer)-net.seat+cnt())%cnt();if(net.d.hum.includes(p.peer)&&!net.spect&&G&&!G.over&&net.bal[a]!==null&&net.bal[a]!==undefined)net.bal[a]=Math.max(0,net.bal[a]-x);notes.push(`${clean(p.presence.name,'朋友')}${g?`送${MAID}${g.n}`:`打賞${MAID} ${yuan(x)}`}`)}}
     const m=!!p.presence.mic;if(m!==!!net.mics[p.peer]){net.mics[p.peer]=m;music();if(net.d)notes.push(`${clean(p.presence.name,'朋友')}${m?'開了':'關了'}麥克風`);if(G&&!net.spect&&scene)draw()}
   }
   if(notes.length&&!timer)wait(()=>next(),0);

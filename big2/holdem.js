@@ -356,16 +356,20 @@ function press(k){
   const L=limits();if(!L.max)return say('現在不能加注，只能跟注或蓋牌',false);
   const P=inPot()+c,u=Math.max(1,G.bet/2),fit=x=>Math.min(L.max,Math.max(L.min,Math.round(x/u)*u)),o=[];
   for(const[n,x]of[['最少',L.min],['半池',fit(G.cur+P/2)],['滿池',fit(G.cur+P)],['全下',L.max]])if(!o.some(y=>y[1]===x)&&(x<L.max||n==='全下'||L.min===L.max&&!o.length))o.push([x===L.max?'全下':n,x]);
-  const range=L.max>L.min,word=x=>x>=L.max?`全下，${yuan(L.max)}`:`${G.cur?'加注到':'下注'} ${yuan(x)}`,bar=(id,t)=>`<div class="bar"><label for="${id}">${t}</label><input type="range" id="${id}"></div>`,S=[['big',Math.max(1,G.bet*5)],['small',u]];let amt=L.min;
+  const range=L.max>L.min,word=x=>x>=L.max?`全下，${yuan(L.max)}`:`${G.cur?'加注到':'下注'} ${yuan(x)}`;let amt=L.min;
   open(`<h2 id="pt" tabindex="-1">${G.cur?'加注到多少？':'要下注多少？'}</h2><p>${c?`要跟 ${yuan(c)}。`:''}中間總共 ${yuan(inPot())}，你面前有 ${yuan(G.st[0])}。</p>
-  ${range?`<p class="cash" id="amt" aria-hidden="true"></p>${bar('big',`大步，一次 ${yuan(S[0][1])}`)}${bar('small',`小步，一次 ${yuan(u)}`)}<div class="col">${btn('ok',1,'','main')}</div><h3>或是直接選</h3>`:''}
+  ${range?`<p class="cash" id="amt" aria-hidden="true"></p><div class="bar"><input type="range" id="bet" aria-label="調整金額，一次 ${yuan(G.bet)}"></div><div class="col">${btn('ok',1,'','main')}</div><h3>或是直接選</h3>`:''}
   <div class="col">${o.map(([n,x])=>btn('to',x,`${n}，${yuan(x)}`)).join('')}${btn('a','x','回到牌局')}</div>`,d=>{
     if(d.a)return back('raise');close();draw();setTimeout(()=>$('call').focus(),60);go({a:'raise',to:d.ok?amt:+d.to})});
-  if(!range)return;
-  // 兩條拉桿調同一個金額。頭尾各多留一格，這樣不管停在哪裡，再滑一次都會動
-  const at2=w=>L.min+Math.floor((amt-L.min)/w)*w,show2=()=>{for(const[id,w]of S){const e=$(id);e.value=at2(w);e.old=+e.value;e.setAttribute('aria-valuetext',word(amt))}$('amt').textContent=word(amt);document.querySelector('#panel [data-ok]').textContent=`確定，${word(amt)}`};
-  for(const[id,w]of S){const e=$(id);e.step=w;e.min=L.min-w;e.max=L.min+(Math.ceil((L.max-L.min)/w)+1)*w;e.oninput=()=>{const v=Math.max(L.min,Math.min(L.max,amt+(+e.value-e.old)));amt=v;e.old=+e.value;e.setAttribute('aria-valuetext',word(amt));const q=S.find(x=>x[0]!==id),f=$(q[0]);f.value=at2(q[1]);f.old=+f.value;f.setAttribute('aria-valuetext',word(amt));$('amt').textContent=word(amt);document.querySelector('#panel [data-ok]').textContent=`確定，${word(amt)}`;clearTimeout(e.t);e.t=setTimeout(()=>{if($(id)===e)show2()},400)}}
-  show2();
+  if(range)slide($('bet'),{min:L.min,max:L.max,step:G.bet,value:L.min,text:word,on:v=>{amt=v;$('amt').textContent=word(v);document.querySelector('#panel [data-ok]').textContent=`確定，${word(v)}`}});
+}
+// 打賞荷官：先用沒帶上桌的錢；不夠時，自己跟電腦玩可以拿面前的籌碼（沒蓋牌要留兩個大盲）
+const chipsOk=()=>!net&&G.T&&live2()?Math.max(0,Math.min(G.st[0],G.T.st[0])-(G.fold[0]?0:G.bet*2)):0;
+const tipMax=()=>G.over?coin:spare()+chipsOk();
+function tipPay(x){
+  const r=G?.tx&&!G.over?Math.max(0,x-spare()):0;
+  if(r){const T=G.T;T.st[0]-=r;T.from[0]-=r;G.st[0]-=r;T.ev.forEach(e=>{e.s.st[0]=Math.max(0,e.s.st[0]-r)})}
+  spend(x);
 }
 function go(a){
   if(!mineNow()||G.sent===G.seen)return;halt();clearTimeout(cueT);
@@ -429,7 +433,7 @@ function rules(ret){
   <li>每個人拿兩張牌，只有自己看得到。桌面會翻開五張大家共用的牌。用自己兩張加桌面五張，選最好的五張來比，最大的人贏走中間全部的錢。</li>
   <li>一局有四次下注：拿到兩張牌以後、翻開三張以後、翻第四張以後、翻最後一張以後。</li>
   <li>小盲和大盲：每局有兩個人要先押一點錢，每局換人。大盲是房間寫的金額，小盲是一半。</li>
-  <li>過牌：沒有人下注時，可以不花錢等別人。跟注：押到跟別人一樣多。加注：押更多，別人要跟才能留下來。按下注或加注以後，有兩條拉桿可以調金額，停在上面上下滑：大步一次五個大盲，小步一次半個大盲。調好再按確定。蓋牌：不玩這一局，已經押的錢拿不回來。全下：把面前的錢全部押下去。</li>
+  <li>過牌：沒有人下注時，可以不花錢等別人。跟注：押到跟別人一樣多。加注：押更多，別人要跟才能留下來。按下注或加注以後，有一條拉桿可以調金額，停在上面上下滑，一次差一個大盲，也可以按住拖。調好再按確定。蓋牌：不玩這一局，已經押的錢拿不回來。全下：把面前的錢全部押下去。</li>
   <li>大小順序，從大到小：同花順、鐵支、葫蘆、同花、順子、三條、兩對、一對、高牌。</li>
   <li>這裡 A 最大，2 最小，跟大老二不一樣。A 也可以當 1，排成 A 到 5。花色沒有大小，一樣大就平分。</li>
   <li>其他人都蓋牌，剩下的人不用亮牌就贏，所以牌不好也可以加注嚇人。</li>
@@ -445,5 +449,5 @@ function rules(ret){
   <li>連線時由房主的手機發牌，你的兩張牌只會傳給你。</li>
   <li>錢跟大老二共用，是遊戲裡的錢，不能儲值，也不能換成真的錢。</li></ul>${btn('a','x','知道了','main')}`,()=>ret());
 }
-return{seatBox,seatPick,seats,spin,place,draw,swipe,tell,press,deal,next,resume,quit,menu,rules,adopt,join,told,mine:()=>say(myText(),false)};
+return{tipMax,tipPay,seatBox,seatPick,seats,spin,place,draw,swipe,tell,press,deal,next,resume,quit,menu,rules,adopt,join,told,mine:()=>say(myText(),false)};
 })();
