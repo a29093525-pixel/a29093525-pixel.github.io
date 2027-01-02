@@ -103,7 +103,7 @@ function frame(t){
 }
 const rest=()=>({la:9,lb:-14,lh:0,ra:9,rb:-14,rh:0,head:0,y:0,sq:1,hair:0,lean:0,hs:1,z:0,lu:1,lf:1,ru:1,rf:1});
 function hand(on){const e=E.rh;if(!e)return;e.querySelector('.hnd').style.display=on?'none':'inline';e.querySelector('.pk').style.display=on?'inline':'none'}
-function item(k2){held?.remove();held=null;if(k2===null||!E.top)return;const g=document.createElementNS(NS,'g');const z=k2===3?150:96;g.innerHTML=`<svg x="${200-z/2}" y="${300-z/2+(k2===3?26:0)}" width="${z}" height="${z}" viewBox="0 0 100 100">${GIVE[k2].art}</svg>`;held=g;E.top.insertBefore(g,E.arms)}
+function item(k2){held?.remove();held=null;if(k2===null||!E.top)return;const g=document.createElementNS(NS,'g');const car=k2===3,z=car?300:120;g.innerHTML=`<svg x="${200-z/2}" y="${(car?790:305)-z/2}" width="${z}" height="${z}" viewBox="0 0 100 100">${GIVE[k2].art}</svg>`;held=g;car?E.fx.before(g):E.top.insertBefore(g,E.arms)}
 function mount(box){
   box.innerHTML=GIRL.full;svg=box.querySelector('svg');const q=s=>svg.querySelector(s),all=s=>[...svg.querySelectorAll(s)];
   E={all:q('.g-all'),front:q('.g-front'),rear:q('.g-rear'),top:q('.g-top'),head:q('.g-head'),hair:q('.g-hair'),shade:q('.g-shade'),tas:q('.g-tassel'),fx:q('.g-fx'),ear:all('.g-front .ear'),eye:all('.g-front .eye'),shut:all('.shut'),grin:all('.grin'),m:[all('.m0'),all('.m1'),all('.m2')],la:q('.L .up'),lb:q('.L .fo'),lh:q('.L .ha'),ra:q('.R .up'),rb:q('.R .fo'),rh:q('.R .ha'),arms:q('.L').parentNode};
