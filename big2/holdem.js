@@ -404,6 +404,7 @@ function result(){
   x=>({new:()=>net&&!net.host?askNext():deal(),swap:()=>deal(true),room:rooms,fill:refill,up:()=>{level=G.up;deal(true)},home:net?leave:home})[x.a](),60000);
   const h=$('pt'),f=()=>{if($('pt')===h)h.focus()};if(!small)chips(d>0,tier(G.bet));save();
   setTimeout(()=>{if($('pt')===h&&!(cfg.maid!=='none'&&!small&&maidSay(ml,()=>setTimeout(f,150))))f()},small?60:1000);
+  try{yyReact({d,run:(stats.t&&stats.t.run)||0,bet:G.bet||0})}catch(e){}
 }
 function resume(){
   // 中間去玩了大老二，錢可能變了：以現在的錢為準，不夠帶上桌的就少帶
