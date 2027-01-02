@@ -349,7 +349,7 @@ const plain=t=>t.replace(/[\s。，：、！？「」]/g,'');
 function pickVoice(){vox=cfg.rpt==='vo'?'':cfg.rpt==='rand'?String(1+Math.random()*4|0):cfg.rpt;loadVoice(vox)}
 function loadVoice(v){
   if(!v||VOX.has(v))return;const o={keys:null};VOX.set(v,o);
-  fetch(`voice/${v}.bin?v=3`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
+  fetch(`voice/${v}.bin?v=6`).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));
     o.map=new Map(Object.entries(m).map(([t,[a,l]])=>[plain(t),b.slice(4+n+a,4+n+a+l)]));o.max=Math.max(...[...o.map.keys()].map(x=>x.length));o.pcm=new Map();o.keys=true}).catch(()=>VOX.delete(v));
 }
 function callings(){ // 真人的名字沒辦法先錄：男生念老闆，女生念女總裁，沒選念朋友；同桌有重複就加上位置
@@ -611,7 +611,8 @@ $('hint').onclick=()=>{if(notMe())return;
     if(d.a==='pass'){close();draw();setTimeout(()=>$('pass').focus(),60);return $('pass').click()}
     back('hint')});
 };
-['call','raise','fold'].forEach(k=>$(k).onclick=()=>TX.press(k));$('me').onclick=menu;$('sort').onclick=()=>{if(!G||G.over||G.tx)return;auto();save();draw();say('幫你排好了')}; // 排牌：點一下直接用 auto 分組排好，不再進選單$('mic').onclick=toggleMic;
+['call','raise','fold'].forEach(k=>$(k).onclick=()=>TX.press(k));$('me').onclick=menu;$('sort').onclick=()=>{if(!G||G.over||G.tx)return;auto();save();draw();say('幫你排好了')}; // 排牌：點一下直接用 auto 分組排好，不再進選單
+$('mic').onclick=toggleMic;
 // ---------- 面板 ----------
 function open(html,on,late=60){halt();const P=$('panel');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
 function close(){scene=1;$('panel').hidden=true;$('game').hidden=false;$('game').inert=false}
@@ -1181,7 +1182,7 @@ bigheart:['這麼疼燕燕，燕燕給你一個最大的愛心','你的心意好
 closeup:['靠近一點，這個吻是偷偷給你的，啾','噓，不要告訴別人，燕燕只親你喔','湊過來，燕燕有一個吻要給你，啾','離你這麼近，人家會害羞啦，啾'],
 cheap:['哇，是花耶，謝謝你，燕燕好喜歡','你送的花好香，跟你的心意一樣甜','謝謝你的飲料，燕燕喝了更有力氣陪你','禮物不分貴重，你的心意最重要了'],
 rich:['天啊，這個太貴重了啦，人家會寵壞的','你對燕燕這麼好，燕燕要更疼你才行','哇，燕燕驚喜到說不出話了，謝謝你','這麼貴重的禮物，人家的心都被你收走了'],
-vip:['今晚的燕燕，只穿給你一個人看喔','靠近一點，人家有悄悄話只想講給你聽','你送的禮物，人家要用一整晚的陪伴謝你','啾啾啾，連續的吻，都是你的','看著人家的眼睛，今晚不准你先睡喔'],
+vip:['靠近一點，人家想跟你說，今天有你真好','噓，這個小秘密，燕燕只跟你說喔','啾啾啾，三個飛吻，你都要接好喔','這件新衣服，是為了謝謝你才換上的','謝謝你一直陪著燕燕，人家好開心'],
 comfort:['沒關係沒關係，下一把燕燕陪你贏回來','不哭不哭，運氣等一下就回來了','輸一點點而已，你的技術還是最棒的','靠在燕燕這裡休息一下，我們再出發'],
 streak:['連勝耶連勝耶，你今天是賭神本人吧','太神了，燕燕的心跳跟著你一起跳','一直贏一直贏，燕燕最崇拜你了','今天的你閃閃發亮，燕燕眼睛都移不開'],
 coquet:['你都不理人家，人家會難過的','陪燕燕玩一下嘛，一下下就好','人家這麼可愛，你忍心不理我嗎','看人家一眼嘛，燕燕想你了啦'],
@@ -1195,7 +1196,8 @@ function yyBlobURL(path,type){if(yyCache[path])return yyCache[path];yyCache[path
 const yyURL=n=>yyBlobURL('yanyan/'+n+'.mp4.b64','video/mp4');
 function yyCall(){return cfg.sex==='m'?'老闆':cfg.sex==='f'?'女總裁':'朋友'}
 function yyMult(){const n=net&&net.rule?(net.rule.need||0):(LV[level].need||0);return n>=5000000?20:n>=50000?5:1}
-function yySpeak(t){if(cfg.maid==='none'){byLive(t);return}const old=vox,st=Math.random()<.7?'2':'1';if(cfg.rpt!=='vo'&&VOX.get(st)&&VOX.get(st).keys)vox=st;const ok=maidSay(t);vox=old;if(!ok)byLive(t)}
+let yyAfter=''; // 花了多少錢這類的話，等燕燕講完再念，才不會疊在一起
+function yySpeak(t){const a=yyAfter;yyAfter='';if(cfg.maid==='none'||!maidSay(t,()=>{if(a)byLive(a)}))byLive(t+(a?'。'+a:''))} // 用這一局荷官的聲音，一局從頭到尾同一個
 function yyNag(){if(talking)return;yySpeak(yyPick(Math.random()<.5?YYL.wait:YYL.coquet))} // 太久沒出牌的撒嬌提醒：只出聲或顯示文字，不跳面板、不搶焦點，她正在講話就不疊上去
 function yyKissSfx(){try{unlock();tone([[1400,0,.05],[800,.06,.08],[1400,.22,.05],[800,.28,.08]])}catch(e){}}
 async function yyIdle(){const u=await yyURL(yyVIP?'black-idle':'idle');if(!u)return;yyBig.loop=true;if(yyBig.getAttribute('src')!==u)yyBig.src=u;yyBig.play().catch(()=>{})}
@@ -1206,7 +1208,7 @@ function yyAct(k){const a=YYACT[k];if(a)yyPlay(yyPick(a.c),YYL[a.l],{kiss:!!a.k}
 function yyLabels(){const m=yyMult(),tn={100:'打賞小額',500:'打賞中額',2000:'打賞大額'},gn={flower:'送花',drink:'送飲料',jewel:'送珠寶',bag:'送名牌包'},gp={flower:100,drink:100,jewel:2000,bag:2000};
 yyPanel.querySelectorAll('[data-tip]').forEach(b=>{const v=+b.dataset.tip;b.textContent=tn[v]+'，'+yuan(v*m)+(m>1?'（這個房間 '+m+' 倍）':'')});
 yyPanel.querySelectorAll('[data-gift]').forEach(b=>{b.textContent=gn[b.dataset.gift]+'，'+yuan(gp[b.dataset.gift]*m)})}
-function yyPay(amt,what){if(spare()<amt){yyPlay('comfort',YYL.poor);byLive('遊戲幣不夠，'+what+'需要 '+yuan(amt)+'，你還差 '+yuan(amt-spare()));return false}spend(amt);save();acts();byLive(what+'，花了 '+yuan(amt)+'，你還有 '+yuan(coin));return true}
+function yyPay(amt,what){if(spare()<amt){yyPlay('comfort',YYL.poor);yyAfter=('遊戲幣不夠，'+what+'需要 '+yuan(amt)+'，你還差 '+yuan(amt-spare()));return false}spend(amt);save();acts();yyAfter=what+'，花了 '+yuan(amt)+'，你還有 '+yuan(coin);return true}
 function yyTip(base){const m=yyMult();if(!yyPay(base*m,base===100?'打賞小額':base===500?'打賞中額':'打賞大額'))return;
 if(base===100)yyPlay(yyPick(['kiss-1','kiss-2']),YYL.kiss,{kiss:true});
 else if(base===500){if(Math.random()<.5)yyPlay('big-heart-kiss',YYL.bigheart,{kiss:true});else yyPlay('closeup-kiss',YYL.closeup,{kiss:true})}
@@ -1215,7 +1217,7 @@ const YYGP={flower:100,drink:100,jewel:2000,bag:2000};
 function yyGift(k){const m=yyMult(),rich=k==='jewel'||k==='bag';if(!yyPay(YYGP[k]*m,k==='flower'?'送花':k==='drink'?'送飲料':k==='jewel'?'送珠寶':'送名牌包'))return;
 if(!rich){yyPlay('gift-flowers',YYL.cheap);return}
 yyPlay('surprise',YYL.rich);
-if(!yyVIP){yyVIP=true;$('yyvipbox').hidden=false;yyURL('black-idle').then(u=>{const v=$('yyvid');if(v&&u){v.src=u;v.play().catch(()=>{})}});setTimeout(()=>byLive('燕燕換上黑色晚禮服了，親密版互動解鎖'),1200)}}
+if(!yyVIP){yyVIP=true;$('yyvipbox').hidden=false;yyURL('black-idle').then(u=>{const v=$('yyvid');if(v&&u){v.src=u;v.play().catch(()=>{})}});yyAfter+='。燕燕換上黑色晚禮服了，親密版互動解鎖'}}
 function yyOpen(){yyPanel.hidden=false;yyLabels();$('yyresp').hidden=true;yyIdle();yySpeak(yyPick(YYL.greet));$('yyclose').focus()}
 function yyClose(){yyPanel.hidden=true;try{yyBig.pause()}catch(e){}hush();$('maid').focus()}
 $('maid').innerHTML='<video id="yyvid" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video>';
