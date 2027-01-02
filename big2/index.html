@@ -611,7 +611,7 @@ $('hint').onclick=()=>{if(notMe())return;
     if(d.a==='pass'){close();draw();setTimeout(()=>$('pass').focus(),60);return $('pass').click()}
     back('hint')});
 };
-['call','raise','fold'].forEach(k=>$(k).onclick=()=>TX.press(k));$('me').onclick=menu;$('sort').onclick=()=>{if(!G.over)sorter()};$('mic').onclick=toggleMic;
+['call','raise','fold'].forEach(k=>$(k).onclick=()=>TX.press(k));$('me').onclick=menu;$('sort').onclick=()=>{if(!G||G.over||G.tx)return;auto();save();draw();say('幫你排好了')}; // 排牌：點一下直接用 auto 分組排好，不再進選單$('mic').onclick=toggleMic;
 // ---------- 面板 ----------
 function open(html,on,late=60){halt();const P=$('panel');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
 function close(){scene=1;$('panel').hidden=true;$('game').hidden=false;$('game').inert=false}
