@@ -29,8 +29,8 @@ h1:focus{outline-offset:4px}
 .cut{background:var(--hot);color:#2a0b04;border-color:var(--hot)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .two+.two,.gap{margin-top:10px}
-.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.tools>*{position:relative;min-height:60px;padding:8px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;line-height:1.2;font-weight:600;border-radius:12px;border:1px solid var(--line)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tools>:not(.seek){position:relative;min-height:60px;padding:8px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;line-height:1.2;font-weight:600;border-radius:12px;border:1px solid var(--line)}
 .tools svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .gap1{position:relative;min-height:52px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--btn);color:var(--ink)}
 #top{display:grid;place-items:center;min-height:48px;margin-top:10px;padding:0}#top svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -54,9 +54,14 @@ li button:first-child{text-align:start;overflow-wrap:anywhere}
 canvas{display:block;width:100%;height:100%}
 .grip{position:absolute;top:32px;bottom:0;left:0;width:44px}
 #headG{top:0;bottom:auto;height:32px}
-.grip input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:transparent;touch-action:none;cursor:ew-resize}
-.grip input::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:100px;background:transparent}
-.grip input::-moz-range-thumb{width:2px;border:0;background:transparent}
+/* The playhead once more, as a full-width bar between the two rows of buttons. */
+.seek{position:relative;grid-column:1/-1;height:52px}
+.seek i{position:absolute;left:16px;right:16px;top:23px;height:6px;border-radius:3px;background:var(--line)}
+.seek b{position:absolute;left:16px;top:14px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--ink)}
+#headG{touch-action:none;cursor:ew-resize}
+.seek input,.grip input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:transparent;touch-action:none;cursor:ew-resize}
+.seek input::-webkit-slider-thumb,.grip input::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:100px;background:transparent}
+.seek input::-moz-range-thumb,.grip input::-moz-range-thumb{width:2px;border:0;background:transparent}
 .ends{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) 88px;gap:10px;align-items:center;margin-top:10px}
 .ends span{font-size:15px}
 .ends i{font-style:normal}
@@ -108,14 +113,17 @@ main{min-height:calc(100vh - 70px)}
 <div class="stackb" id="downP" hidden><button id="down">下載到裝置</button></div>
 <button id="top" aria-label="從頭播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M19 4v16L8 12z"/></svg></button>
 <div class="bar" id="bar1"><div class="wave"><canvas id="cv" aria-hidden="true"></canvas></div>
-<div class="grip" id="headG"><input id="head" type="range" aria-label="播放位置"></div>
+<div class="grip" id="headG" aria-hidden="true"></div>
 </div>
 <div class="ends"><span id="tA" aria-hidden="true"><i></i><b></b></span><span id="tB" aria-hidden="true"><i></i><b></b></span>
 <div class="gap1"><b id="gapT" aria-hidden="true"></b><input id="gap" type="range" min="0" max="3" step="1" aria-label="移動間隔"></div></div>
 </div></div>
 <div class="in stackb">
 <div class="tools">
+<button id="rew" aria-label="倒轉 5 秒"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 12l8 7zM20 5l-8 7 8 7z"/></svg></button>
 <button id="play" aria-label="播放" class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
+<button id="fwd" aria-label="快轉 5 秒"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5 8 7-8 7zM4 5l8 7-8 7z"/></svg></button>
+<div class="seek"><i></i><b id="headT"></b><input id="head" type="range" aria-label="播放位置"></div>
 <button id="mark" aria-label="定格"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12l-3 4 3 4H6"/></svg></button>
 <button id="sel" aria-label="播放片段" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8v8l6-4zM7 4H4v16h3M17 4h3v16h-3"/></svg></button>
 <button id="cut" aria-label="裁剪" class="cut" aria-expanded="false" aria-controls="cutP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3 16 17M19 3 8 17"/><circle cx="6" cy="19" r="2.6"/><circle cx="18" cy="19" r="2.6"/></svg></button>
@@ -131,12 +139,12 @@ main{min-height:calc(100vh - 70px)}
 <section id="set" hidden><div class="in"><h1 id="setT" tabindex="-1">設定</h1>
 <h2>播放</h2>
 <label class="chk"><input type="checkbox" id="snip" checked>移動後自動播放</label>
-<h2>播放位置</h2>
-<label for="jump">播放位置每次移動秒數</label>
+<h2>倒轉和快轉</h2>
+<label for="jump">倒轉和快轉秒數</label>
 <div class="jump"><input id="jump" type="range" min="0" max="61" step="1" value="6"><b id="jumpT" aria-hidden="true"></b></div>
 <label for="jumpN">輸入秒數，0.1 到 60</label>
 <input id="jumpN" type="number" inputmode="decimal" min="0.1" max="60" step="0.1">
-<p class="sub">版本 23</p>
+<p class="sub">版本 24</p>
 </div></section>
 </main>
 <div id="bar"><nav aria-label="分頁"><button id="tHome" aria-current="page">音頻</button><button id="tEdit">剪輯</button><button id="tSet">設定</button></nav></div>
@@ -312,7 +320,7 @@ function draw(){
   for(let x=0;x<w;x+=4){const s=x/w*N;while(i<segs.length-1&&s>=o+segs[i][1]-segs[i][0]){o+=segs[i][1]-segs[i][0];i++}
     const p=Math.floor((segs[i][0]+s-o)/512),q=Math.max(p+1,Math.floor(p+4/w*N/512));let m=0;for(let j=p;j<q&&j<peaks.length;j++)if(peaks[j]>m)m=peaks[j];
     const y=Math.max(2,m*(h-64)),t=x/w*D,r=lit.find(([a,b])=>t>=a&&t<=b);g.fillStyle=(r?r[2]?['#fff','#4c8280']:['#062c2d','#5d958c']:['#17504f','#a3c8c1'])[t<at1?1:0];g.fillRect(x,40+(h-56-y)/2,2.6,y)}
-  const x=at1/D*w;
+  const x=at1/D*w;$('headT').style.transform='translateX('+x+'px)';
   // Playhead: dark with a white edge, so it shows on light and dark alike.
   g.fillStyle='#fff';g.fillRect(x-2.5,10,5,h);g.beginPath();g.arc(x,10,7.5,0,7);g.fill();g.fillStyle='#031d1e';g.fillRect(x-1,10,2,h);g.beginPath();g.arc(x,10,5.5,0,7);g.fill();
   // Small arrows point at the exact spot: starts from above, ends from below.
@@ -416,16 +424,17 @@ function handle(r,i,w){
     if(drag&&performance.now()-drag.t>1500){drag=null;hush()}
     if(drag||performance.now()-touched<300){headShow();return}
     const t=seek(pos()+d);headShow();draw();if(t===0&&d<0)say('已經在最前面');else if(d>0&&t>=dur()-200)say('已經在最後面')});
-  r.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-  r.addEventListener('mousedown',e=>{e.preventDefault();r.focus()});
-  r.addEventListener('pointerdown',e=>{drag={head:false,x:e.clientX,p:pos(),v:pos(),moved:false,on:!!(player||chain),t:performance.now()};try{r.setPointerCapture(e.pointerId)}catch{}});
-  r.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(!drag.moved&&Math.abs(d)<8)return;
+  for(const q of [r,$('headG')]){ // the bar, or the line on the track
+  q.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+  q.addEventListener('mousedown',e=>{e.preventDefault();r.focus()});
+  q.addEventListener('pointerdown',e=>{drag={head:false,x:e.clientX,p:pos(),v:pos(),moved:false,on:!!(player||chain),t:performance.now()};try{q.setPointerCapture(e.pointerId)}catch{}});
+  q.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(!drag.moved&&Math.abs(d)<8)return;
     if(!drag.moved){drag.moved=true;drag.p=drag.v=pos();clearTimeout(snipT);if(drag.on)stop();drag.head=true}
     drag.t=performance.now();drag.v=Math.max(0,Math.min(dur(),Math.round(drag.p+d/($('cv').clientWidth-2*PAD)*dur())));draw();tell()});
   const drop=e=>{if(!drag)return;const {moved:m,on,v}=drag;drag=null;hush();touched=performance.now();if(e.type==='pointerup')wake();
     if(!m){if(e.type==='pointerup')tapHead();return}
     const t=seek(v,on);if(!on)say(fmt(Math.round(t/100)*100));headShow();draw()};
-  r.addEventListener('pointerup',drop);r.addEventListener('pointercancel',drop);r.addEventListener('lostpointercapture',drop);
+  q.addEventListener('pointerup',drop);r.addEventListener('pointercancel',drop);r.addEventListener('lostpointercapture',drop);}
   r.addEventListener('click',()=>{if(performance.now()-touched>600){touched=performance.now();tapHead()}});
   r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)tapHead()}})}
 // Swiping up or down (or the arrow keys) changes the interval in place; a press moves to the next one.
@@ -437,10 +446,10 @@ const gapNext=()=>{$('gap').value=(+$('gap').value+1)%4;gapSet();say('移動間�
   g.addEventListener('pointerup',()=>{t=performance.now();gapNext()});
   g.addEventListener('click',()=>{if(performance.now()-t>600){t=performance.now();gapNext()}});
   g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)gapNext()}})}
-// How far one swipe moves the playhead: 0.1, 0.5, 1, then whole seconds up to 60 by slider, or any tenth typed in.
+// How far rewind, forward and one swipe on the playhead go: 0.1, 0.5, 1, then whole seconds up to 60 by slider, or any tenth typed in.
 const JUMPS=[.1,.5,...Array.from({length:60},(_,i)=>i+1)];let jumpV=5;
 const jump=()=>Math.round(jumpV*1000);
-function jumpSet(v){jumpV=v;const r=$('jump');r.value=JUMPS.reduce((m,x,i)=>Math.abs(x-v)<Math.abs(JUMPS[m]-v)?i:m,0);$('jumpN').value=v;$('jumpT').textContent=v+' 秒';r.setAttribute('aria-valuetext',v+' 秒');pref('sc-jump',v);if(cur&&prs.length)headShow()}
+function jumpSet(v){jumpV=v;const r=$('jump');r.value=JUMPS.reduce((m,x,i)=>Math.abs(x-v)<Math.abs(JUMPS[m]-v)?i:m,0);$('jumpN').value=v;$('jumpT').textContent=v+' 秒';r.setAttribute('aria-valuetext',v+' 秒');pref('sc-jump',v);$('rew').setAttribute('aria-label','倒轉 '+v+' 秒');$('fwd').setAttribute('aria-label','快轉 '+v+' 秒');if(cur&&prs.length)headShow()}
 $('jump').oninput=()=>jumpSet(JUMPS[$('jump').value]);
 $('jumpN').onchange=()=>{const n=Math.round($('jumpN').value*10)/10,ok=n>=.1;jumpSet(ok?Math.min(60,n):jumpV);say(!ok?'請輸入 0.1 到 60，維持 '+jumpV+' 秒':n>60?'最多 60 秒，已改成 60 秒':'已改成 '+n+' 秒')};
 $('snip').onchange=()=>pref('sc-snip',$('snip').checked?1:0);
@@ -488,6 +497,8 @@ function press(){
   if(prs[aim]){const p=prs[aim];if(p.a<dur()){start(p.a,until(p),'seg');return}}
   const from=base0();if(from>=dur()){say('後面沒有聲音了');return}start(from)}
 $('play').onclick=press;
+for(const [i,d] of [['rew',-1],['fwd',1]])$(i).onclick=()=>{const on=!!(player||chain),t=seek(pos()+d*jump());headShow();draw();
+  if(d<0&&t===0)say('已經在最前面');else if(d>0&&t>=dur()-200)say('已經在最後面');else if(!on)say(fmt(Math.round(t/100)*100))};
 // Lets the system's play/pause (headphones, lock screen, VoiceOver's two-finger double tap where supported) reach the page.
 try{for(const a of ['play','pause'])navigator.mediaSession.setActionHandler(a,()=>{if(cur&&!$('edit').hidden)press()})}catch{}
 // On the edit page, a downward pull at the top must not reload the page.
