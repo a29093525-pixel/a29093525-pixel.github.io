@@ -255,7 +255,8 @@ function deal(swap){
   if(coin<Math.max(V.need,V.bet))return net?oops('你的錢不夠這個房間了，房間已經關閉。'):rooms();
   let names,hum=null,st;const keepSt=(n,i)=>{const k=!swap&&was?.names.indexOf(n),x=k>0?was.st[k]:0;return x>V.bet*20?Math.min(x,V.bet*250):V.bet*(60+Math.random()*60|0)};
   if(net){
-    const o=others().filter(p=>cash(p)>=Math.max(V.need,V.bet)),old=(net.hum||[]).slice(1).filter(p=>p&&o.some(x=>x.peer===p)),ids=[...old,...o.map(p=>p.peer).filter(p=>!old.includes(p))].slice(0,7),n=Math.max(cfg.seats,ids.length+1,2);
+    if(!net.fill&&!enough())return lobby();
+    net.lob=false;const o=friends(),old=(net.hum||[]).slice(1).filter(p=>p&&o.some(x=>x.peer===p)),ids=[...old,...o.map(p=>p.peer).filter(p=>!old.includes(p))].slice(0,people(V)-1),n=V.seats;
     const nm2=ids.map(id=>clean(o.find(x=>x.peer===id).presence.name,'朋友')),pool=Object.keys(POOL).filter(x=>x!==cfg.name&&!nm2.includes(x)),stay=swap?[]:(was?.names||net.names||[]).filter(x=>pool.includes(x)),bots=[...stay,...mix(pool.filter(x=>!stay.includes(x)))];
     const seat=[...ids.map((id,i)=>({id,n:nm2[i]}))];while(seat.length<n-1)seat.splice(Math.random()*(seat.length+1)|0,0,{n:bots.shift()});
     names=[cfg.name,...seat.map(x=>x.n)];hum=[mePeer(),...seat.map(x=>x.id||null)];st=names.map((x,i)=>!i?Math.min(coin,cap):hum[i]?Math.min(cash(o.find(p=>p.peer===hum[i])),cap):keepSt(x,i));
@@ -286,9 +287,6 @@ function join(){ // 朋友：房主發了新的一局就坐下
   if(net.id===d.id)return false;
   net.id=d.id;net.seat=s;net.ready=false;NAMES=rel(d.names,s).map((x,i)=>i?clean(x,'朋友'):'你');
   G=view(d,s,net.hole?.id===d.id?net.hole.h:null);net.room.presence({act:null}).catch(()=>{});seatDown();return true;
-}
-function adopt(){ // 打到一半開房間
-  const T=G.T;net.hum=[mePeer(),...Array(T.n-1).fill(null)];net.names=[cfg.name,...NAMES.slice(1)];net.seat=0;net.ready=false;net.bal=[];T.hum=net.hum;T.names=net.names;net.id=T.id;publish2();
 }
 // ---------- 流程：一件一件念，念完才輪到下一個 ----------
 function next(){
@@ -441,7 +439,7 @@ function rules(ret){
   <li>全下的人，只能贏每個對手跟他一樣多的那一份，多的由其他人比。</li>
   <li>每局最多帶 100 個大盲上桌，例如小賭房最多帶 10,000 元，不會一次輸光所有的錢。</li>
   <li>房間：${LV.map(v=>`${v.n}${ruleText(v)}`).join('；')}。小賭房的電腦會看你的動作猜牌，也會嚇人；中賭房翻牌以後會算出最賺的打法；大戶房更常反擊，有一半的時候用賭神的打法；賭神房從拿到牌就開始算，還會記得你常不常蓋牌。電腦都不會偷看你的牌。</li>
-  <li>人數：可以選二到八個人，跟朋友連線最多八個人，不夠由電腦補。</li>
+  <li>人數：可以選二到八個人，跟朋友連線最多八個人，開房間時選要幾個電腦，其他等朋友，人到齊就發牌。</li>
   <li>打完攤牌時，會把桌面和每個人的牌排出來，湊成最大一手的五張特別亮。打牌的時候不會告訴你湊到什麼，要自己看。</li>
   <li>蓋牌以後，跟電腦玩時可以按「跳到結果」，不用等他們打完。</li>
   <li>旁白操作：對手、桌面、你的牌，左右滑就會經過。停在桌面上下滑，會一張一張念。點兩下桌面，會念這一輪誰做了什麼。</li>
@@ -450,5 +448,5 @@ function rules(ret){
   <li>連線時由房主的手機發牌，你的兩張牌只會傳給你。</li>
   <li>錢跟大老二共用，是遊戲裡的錢，不能儲值，也不能換成真的錢。</li></ul>${btn('a','x','知道了','main')}`,()=>ret());
 }
-return{tipMax,tipPay,seatBox,seatPick,seats,spin,place,draw,swipe,tell,press,deal,next,resume,quit,menu,rules,adopt,join,told,mine:()=>say(myText(),false)};
+return{tipMax,tipPay,seatBox,seatPick,seats,spin,place,draw,swipe,tell,press,deal,next,resume,quit,menu,rules,cash,join,told,mine:()=>say(myText(),false)};
 })();

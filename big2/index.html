@@ -127,7 +127,7 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <script src="peerjs.min.js"></script>
 <script src="room.js?v=8"></script>
-<script src="holdem.js?v=10"></script>
+<script src="holdem.js?v=11"></script>
 <script>
 // ---------- 牌：id = 點數*4+花色，數字越大牌越大 ----------
 const R=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],S=['♣','♦','♥','♠'],SN=['梅花','方塊','紅心','黑桃'];
@@ -861,6 +861,7 @@ function rules(ret){
   <li>房間：${LV.map(v=>`${v.n}${ruleText(v)}`).join('；')}。</li>
   <li>點對手：可以看他的戰績，打招呼，或丟東西嚇他。丟什麼是隨機的，可能是炸彈、雞蛋或開槍，10 秒一次。</li>
   <li>點自己：看你有多少錢和戰績，邀請朋友，設定，或離開。</li>
+  <li>跟朋友連線：開房間時先選要幾個電腦，其他位子等朋友，人到齊就自動發牌。有人一直沒來，房主可以按「不等了，用電腦補」。只有你跟電腦在打的時候，朋友一進來，那一局就取消不算。打到一半離開，不管是跟電腦還是跟朋友打，都要照手上剩下的牌賠錢。有人離開了，下一局再等別人補進來。</li>
   <li>麥克風：跟朋友連線時，點兩下打開就能一直講話，再點兩下關掉。關著也聽得到別人。開著時建議戴耳機，不然別人會聽到你的旁白。</li>
   <li>荷官燕燕：她負責發牌和報牌。點她可以互動、打賞和送禮物，用的是遊戲裡的錢，不影響發牌，打開時牌局會先停。一共有四位荷官的聲音，進房間時由系統安排，在這個房間都是同一位；連線的朋友聽到的也一樣。聲音是 AI 配音。</li>
   <li>聲音：背景音樂可以在設定裡調大小或關掉。一開始是關的。手機開靜音也聽得到聲音，所以玩的時候，你正在聽的音樂可能會被停掉。</li>
@@ -918,7 +919,7 @@ const cards=a=>Array.isArray(a)?a.map(Number).filter(c=>Number.isInteger(c)&&c>=
 const SEX=[['','先不選，念朋友'],['m','男生，念老闆'],['f','女生，念女總裁']];
 const sexBox=()=>`<div class="set"><label for="sex">燕燕怎麼叫你</label><select id="sex">${SEX.map(([v,l])=>`<option value="${v}"${(cfg.sex||'')===v?' selected':''}>${l}</option>`).join('')}</select></div>`;
 function netHome(pre=''){
-  open(`<h2 id="pt" tabindex="-1">跟朋友連線玩</h2><p>一個人開房間，把四位數號碼告訴朋友。朋友打開同一個網頁，輸入號碼加入。大老二最多四個人，德州撲克最多八個人，不夠由電腦補。</p>
+  open(`<h2 id="pt" tabindex="-1">跟朋友連線玩</h2><p>一個人開房間，把四位數號碼告訴朋友。朋友打開同一個網頁，輸入號碼加入。開房間的人先選要幾個電腦，其他位子等朋友，人到齊就自動發牌。</p>
   <label for="nick">你的名字</label><input id="nick" maxlength="8" autocomplete="off" value="${clean(cfg.name,'')}">${sexBox()}
   <div class="col">${btn('h','b','我要開大老二房間',game==='b'?'main':'')}${btn('h','t','我要開德州撲克房間',game==='t'?'main':'')}</div>
   <label for="code">房間號碼</label><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" value="${pre}">
@@ -930,28 +931,25 @@ function netHome(pre=''){
     if(d.a==='join'&&code.length!==4){say('請輸入四位數的房間號碼',false);return $('code').focus()}
     if(d.h){pick2(d.h);openRoom()}else enter(false,code)});
 }
+// ---------- 開房間：先講好幾個電腦、幾個真人，人到齊才發牌 ----------
+const CN=['零','一','兩','三','四','五','六','七','八'],seatsIn=r=>r.g==='t'?r.seats:4,people=r=>seatsIn(r)-r.ai; // people：要幾個真人，包含房主
+const aiNow=()=>Math.max(0,Math.min((game==='t'?cfg.seats:4)-2,cfg['ai'+game]??(game==='t'?0:2)));
+const aiOpts=()=>{const n=game==='t'?cfg.seats:4,k=aiNow();return Array.from({length:n-1},(_,i)=>`<option value="${i}"${i===k?' selected':''}>${i?CN[i]+'個電腦':'沒有電腦'}，等${CN[n-1-i]}個朋友</option>`).join('')};
+const aiBox=()=>`<div class="set"><label for="ai">要幾個電腦</label><select id="ai">${aiOpts()}</select></div>`;
+function aiPick(){const e=$('ai');e.onchange=()=>{cfg['ai'+game]=+e.value;save()};if(game==='t'){TX.seatPick();const q=$('seats8'),f=q.onchange;q.onchange=()=>{f();e.innerHTML=aiOpts()}}}
+const friends=()=>others().filter(p=>(game==='t'?TX.cash(p):Math.floor(Number(p.presence.coin))||0)>=Math.max(1,net.rule.need,game==='t'?net.rule.bet:0)),enough=()=>friends().length>=people(net.rule)-1;
+function voidHand(){if(G&&!G.over&&G.tx)coin=G.base;G=null;halt();clearTimeout(cueT);clearTimeout(nagT);save()} // 這一局不算，押的錢退回來
 function invitePanel(){
-  open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>朋友加入後會先聽你們打牌，下一局換掉一個電腦。</p><div class="col">${btn('a','link','分享邀請網址','main')}${btn('a','x','回到牌局')}</div>`,d=>({x:()=>back('me'),link:invitation})[d.a]());
+  const left=people(net.rule)-1-others().length;
+  open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>${left>0?`還可以再進來${CN[left]}個朋友，下一局一起打。`:'人已經滿了。'}</p><div class="col">${btn('a','link','分享邀請網址','main')}${btn('a','x','回到牌局')}</div>`,d=>({x:()=>back('me'),link:invitation})[d.a]());
 }
-function inviteNow(){ // 打到一半邀請：已經在房間就念號碼，不然把這一局直接變成房間
-  if(net)return invitePanel();
-  open(`<h2 id="pt" tabindex="-1">邀請朋友</h2><p>會幫你開${LV[level].n}，這一局繼續打。</p><label for="nick">你的名字</label><input id="nick" maxlength="8" autocomplete="off" value="${clean(cfg.name,'')}">${sexBox()}<div class="col">${btn('a','ok','開房間','main')}${btn('a','x','回到牌局')}</div>`,d=>{
-    if(d.a==='x')return back('me');
-    cfg.name=clean($('nick').value,'');cfg.sex=$('sex').value;save();if(!cfg.name){say('請先輸入你的名字',false);return $('nick').focus()}
-    enter(true,null,LV[level],true)});
-}
-function adopt(){ // 把進行中的單人牌局交給房間
-  const g=G;G=null;const keep=net;net=null;save();net=keep;G=g;if(g.tx)return TX.adopt();g.n=0;
-  net.hum=[mePeer(),null,null,null];net.names=[cfg.name,...NAMES.slice(1)];net.seat=0;net.ready=false;net.bal=[coin,null,null,null];net.calls=[];
-  net.d={id:Date.now(),h:g.h.map(x=>[...x]),s:{turn:g.turn,first:g.first,passes:g.passes,top:g.top?[g.top.p,g.top.m.c]:null,la:[0,1,2,3].map(i=>!!g.la?.[i])},names:net.names,hum:net.hum,m:net.bal.slice(),bet:g.bet,go:true,ev:[]};
-  net.id=net.d.id;publish();
-}
+function inviteNow(){if(net)return invitePanel();giveUp('去開房間',()=>netHome(),()=>back('me'))} // 跟電腦打到一半想找朋友：照規矩，打完，或退出賠錢再去開房間
 function openRoom(){
   if(!coin)return refill();
-  open(`<h2 id="pt" tabindex="-1">${GN[game]}，要開哪一種房間？你有 ${yuan(coin)}</h2>${game==='t'?TX.seatBox():''}<div class="col">${LV.map((v,i)=>roomBtn(v,i,i===best())).join('')}${btn('a','own','開特定房間，自己訂規則')}${btn('a','x','回上一步')}</div>`,d=>{
+  open(`<h2 id="pt" tabindex="-1">${GN[game]}，要開哪一種房間？你有 ${yuan(coin)}</h2>${game==='t'?TX.seatBox():''}${aiBox()}<div class="col">${LV.map((v,i)=>roomBtn(v,i,i===best())).join('')}${btn('a','own','開特定房間，自己訂規則')}${btn('a','x','回上一步')}</div>`,d=>{
     if(d.a)return d.a==='own'?ownRoom():netHome();
     const v=LV[d.lv];if(!canGo(v))return say(whyNot(v),false);enter(true,null,v)});
-  if(game==='t')TX.seatPick();
+  aiPick();
 }
 function ownRoom(){
   const g=(k,t,o)=>`<div class="set"><span aria-hidden="true">${t}</span><select id="${k}" aria-label="${t}">${o.map(v=>`<option value="${v}">${v?yuan(v):'不限'}</option>`).join('')}</select></div>`;
@@ -963,9 +961,9 @@ function ownRoom(){
 const REASON=()=>oops('連不上連線服務，請檢查網路。');
 function oops(t){if(net)drop();open(`<h2 id="pt" tabindex="-1">${t}</h2><div class="col">${btn('a','net','再試一次','main')}${btn('a','home','回到首頁')}</div>`,d=>d.a==='net'?netHome():home())}
 let trying=0;
-async function enter(host,code,rule,keep){
+async function enter(host,code,rule){
   const my=++trying;
-  open(`<h2 id="pt" tabindex="-1">正在連線，請稍等</h2><div class="col">${btn('a','x','取消')}</div>`,()=>{trying++;keep?back('me'):netHome()});
+  open(`<h2 id="pt" tabindex="-1">正在連線，請稍等</h2><div class="col">${btn('a','x','取消')}</div>`,()=>{trying++;netHome()});
   let room=null,why='';
   if(!window.Peer||!window.peerBase)return REASON();
   for(let k=0;k<5;k++){
@@ -974,8 +972,8 @@ async function enter(host,code,rule,keep){
   }
   if(my!==trying){room?.leave?.().catch(()=>{});return}
   if(!room)return why==='missing'?oops(`找不到房間 ${code}，請確認號碼，還有房主的網頁是不是開著。`):why==='timeout'?oops('連線太久沒有回應。可以換成同一個 Wi-Fi 再試。'):REASON();
-  if(rule)rule={n:rule.n,bet:rule.bet,need:rule.need,g:game};net={room,host,code,rule:rule||null,bal:[],chat:{},toss:{},gift:{},tips:{},mics:{},log:[],id:0,seen:{},away:new Set(),people:'',ready:true,known:new Map()};if(!keep)G=null;
-  if(host){room.presence({name:cfg.name,sex:cfg.sex,host:true,coin,st:stats,rule}).catch(()=>{});if(keep){adopt();invitePanel()}else lobby()}
+  if(rule)rule={n:rule.n,bet:rule.bet,need:rule.need,g:game,ai:aiNow(),seats:cfg.seats};net={room,host,code,rule:rule||null,bal:[],chat:{},toss:{},gift:{},tips:{},mics:{},log:[],id:0,seen:{},away:new Set(),people:'',ready:true,known:new Map()};G=null;
+  if(host){room.presence({name:cfg.name,sex:cfg.sex,host:true,coin,st:stats,rule}).catch(()=>{});lobby()}
   else open(`<h2 id="pt" tabindex="-1">找到房間了，正在聽房間規則</h2><div class="col">${btn('a','x','離開')}</div>`,leave);
   const bad=()=>net&&net.room===room&&oops('連線中斷了。');
   room.onTell(TX.told);net.off=room.onPeers(heard,bad);room.onVoice(hearVoice);net.tick=setInterval(watch,2000);
@@ -986,15 +984,21 @@ function leave(){drop();home()}
 const others=()=>net.room.peers().filter(p=>!p.sameTab&&p.kind!=='agent'&&p.presence.name);
 const mePeer=()=>net.room.peers().find(p=>p.sameTab)?.peer;
 function askRule(v){ // 朋友先聽規則，同意而且錢夠才進去
-  pick2(v.g==='t'?'t':'b');G=null;net.rule={g:game,n:clean(v.n,'房間'),bet:Math.max(1,Number(v.bet)||5),need:Math.max(0,Number(v.need)||0)};
+  pick2(v.g==='t'?'t':'b');G=null;net.rule={g:game,n:clean(v.n,'房間'),bet:Math.max(1,Number(v.bet)||5),need:Math.max(0,Number(v.need)||0),seats:Math.max(2,Math.min(8,Number(v.seats)||4)),ai:Math.max(0,Math.min(6,Number(v.ai)||0))};
   const ok=coin&&canGo(net.rule);
-  open(`<h2 id="pt" tabindex="-1">${GN[game]}，${net.rule.n}，${ruleText(net.rule)}</h2><p>你有 ${yuan(coin)}${ok?'。':coin>=net.rule.need&&coin?`。${whyNot(net.rule)}。`:coin?`，還差 ${yuan(net.rule.need-coin)}，現在進不去。`:'，要先回首頁補錢。'}</p><div class="col">${ok?btn('a','ok','加入','main'):''}${btn('a','x','離開')}</div>`,d=>{
+  open(`<h2 id="pt" tabindex="-1">${GN[game]}，${net.rule.n}，${ruleText(net.rule)}</h2><p>一共${CN[seatsIn(net.rule)]}個人，${net.rule.ai?`其中${CN[net.rule.ai]}個是電腦`:'全部都是真人'}。</p><p>你有 ${yuan(coin)}${ok?'。':coin>=net.rule.need&&coin?`。${whyNot(net.rule)}。`:coin?`，還差 ${yuan(net.rule.need-coin)}，現在進不去。`:'，要先回首頁補錢。'}</p><div class="col">${ok?btn('a','ok','加入','main'):''}${btn('a','x','離開')}</div>`,d=>{
     if(d.a==='x')return leave();if(others().find(p=>p.peer===net.boss)?.presence.full)return oops('房間滿了。');
     net.room.presence({name:cfg.name,sex:cfg.sex,coin,st:stats}).catch(()=>{});net.joined=true;lobby()});
 }
-function lobby(){
-  open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>${GN[game]}，${net.rule.n}，${ruleText(net.rule)}</p><p id="who"></p><div class="col">${net.host?btn('a','go','開始發牌','main'):''}${btn('a','link','分享邀請網址')}${btn('a','x','離開房間')}</div>`,d=>({go:netDeal,link:invitation,x:leave})[d.a]());
+function lobby(){ // 等人到齊
+  net.lob=true;scene=0;music();
+  open(`<h2 id="pt" tabindex="-1" aria-label="房間號碼 ${[...net.code].join(' ')}">房間號碼 ${net.code}</h2><p>${GN[game]}，${net.rule.n}，${ruleText(net.rule)}。一共${CN[seatsIn(net.rule)]}個人，${net.rule.ai?`${CN[net.rule.ai]}個電腦`:'全部都是真人'}，人到齊就自動發牌。</p><p id="who"></p><div class="col">${btn('a','link','分享邀請網址','main')}${net.host?btn('a','go','不等了，用電腦補'):''}${btn('a','x','離開房間')}</div>`,d=>({go:()=>{net.fill=true;netDeal()},link:invitation,x:leave})[d.a]());
   net.people='';heard();
+}
+function gather(){ // 房主：人到齊就發牌；只有自己跟電腦在打，朋友來了就取消那一局
+  if(!net||!net.host)return;
+  if(net.fill&&!net.lob&&net.d&&net.hum&&net.hum.filter(Boolean).length<2&&friends().length){net.fill=false;if(G?.over)return;voidHand();net.fill=false;net.d=null;net.room.presence({d:null}).catch(()=>{});notes=[];$('yypanel').hidden=true;$('game').hidden=true;return lobby()}
+  if(net.lob&&enough()&&!net.soon){net.soon=true;say('人到齊了，馬上發牌',false);setTimeout(()=>{if(!net)return;net.soon=false;if(net.lob&&enough())netDeal()},2000)}
 }
 async function invitation(){
   const url=location.origin+location.pathname+'?room='+net.code;
@@ -1006,9 +1010,9 @@ function heard(){
   if(!net.host){
     net.boss=net.boss||o.find(p=>p.presence.host)?.peer;
     const b=o.find(p=>p.peer===net.boss)?.presence,d=b?.d;if(!net.rule){if(b?.rule&&typeof b.rule==='object')return b.full?oops('房間滿了。'):askRule(b.rule);return}
-    if(!net.joined)return;if(d&&typeof d==='object')net.d=d;
+    if(!net.joined)return;if(d&&typeof d==='object')net.d=d;else if(b&&net.d){if(net.spect)G=null;net.d=null}
   }
-  const cap=game==='t'?7:3;if(net.host&&net.full!==(o.length>=cap)){net.full=o.length>=cap;net.room.presence({full:net.full}).catch(()=>{})}
+  const cap=net.rule?people(net.rule)-1:7;if(net.host&&net.full!==(o.length>=cap)){net.full=o.length>=cap;net.room.presence({full:net.full}).catch(()=>{})}
   net.spect=!net.host&&!!net.d&&Array.isArray(net.d.hum)&&net.d.hum.indexOf(mePeer())<0;
   const early=!net.met;net.met=true;
   for(const p of o)if(!net.known.has(p.peer)){const n=clean(p.presence.name,'朋友');net.known.set(p.peer,{n});
@@ -1036,11 +1040,11 @@ function heard(){
   const w=$('who');
   if(w){
     const boss=net.host||net.boss,names=o.map(p=>clean(p.presence.name,'朋友')+(p.peer===net.boss?'（房主）':''));
-    const wait=net.d&&net.d.hum?.indexOf(mePeer())<0;
-    const t=(names.length?`房間裡有你和${names.join('、')}。`:'房間裡目前只有你。')+(net.host?(names.length?'可以開始發牌了。':'等朋友加入，或直接開始跟電腦玩。'):!boss?'還沒找到房主，請確認號碼。':wait?net.d.hum.every(Boolean)?'位子都滿了，你可以先聽，等有人離開。':'這一局已經開始，你可以先聽，下一局會加你進來。':'等房主發牌。');
+    const wait=net.d&&!net.host&&net.d.hum?.indexOf(mePeer())<0,left=people(net.rule)-1-(net.host?friends().length:names.length);
+    const t=(names.length?`房間裡有你和${names.join('、')}，`:'房間裡目前只有你，')+(!net.host&&!boss?'還沒找到房主，請確認號碼。':wait?'這一局已經開始，你可以先聽，下一局會加你進來。':left>0?`還差${CN[left]}個人。`:'人到齊了。');
     if(t!==net.people){net.people=t;w.textContent=t;clearTimeout(net.st);net.st=setTimeout(()=>net&&$('who')&&say(t,false),1200)}
   }
-  ready();
+  gather();if(!net)return;ready();
   if(game==='t')TX.join();else if(!net.host&&net.d&&net.d.id!==net.id){
     if(net.d.hum?.indexOf(mePeer())>=0){
       if(net.ready||(G&&!G.over))takeDeal();
@@ -1053,7 +1057,9 @@ function askNext(){net.ready=true;if(game==='t')return TX.join()||say('等房主
 function netDeal(swap){
   if(game==='t')return TX.deal(swap);
   if(!coin||coin<net.rule.need)return oops('你的錢不夠這個房間了，房間已經關閉。');
-  const o=others().filter(p=>Number(p.presence.coin)>0&&p.presence.coin>=net.rule.need),hum=[mePeer(),null,null,null],old=net.hum||[],names=[cfg.name];
+  if(!net.fill&&!enough())return lobby(); // 有人走了：回去等人補進來
+  net.lob=false;
+  const old=net.hum||[],all=friends(),o=[...all.filter(p=>old.includes(p.peer)),...all.filter(p=>!old.includes(p.peer))].slice(0,people(net.rule)-1),hum=[mePeer(),null,null,null],names=[cfg.name];
   old.forEach((p,i)=>{if(i&&p&&o.some(x=>x.peer===p))hum[i]=p});
   for(const p of o)if(!hum.includes(p.peer)){const i=[2,1,3].find(i=>!hum[i]);if(i)hum[i]=p.peer}
   const real=hum.map((p,i)=>i&&p?clean(o.find(x=>x.peer===p).presence.name,'朋友'):null),used=[cfg.name,...real];
@@ -1223,7 +1229,7 @@ yyPanel.querySelectorAll('[data-gift]').forEach(b=>{b.textContent=gn[b.dataset.g
 function yyPay(amt,what,g=-1){
   if(yyPurse()<amt){yyAfter=coin>=amt?'錢都帶上桌了，這局打完再送':'遊戲幣不夠，'+what+'需要 '+yuan(amt)+'，你還差 '+yuan(amt-coin);yyPlay('comfort',YYL.poor);return false}
   TX.tipPay(amt);if(net){net.bal[0]=coin;net.room.presence({coin:purse(),tip:{t:Date.now(),a:amt,g}}).catch(()=>{})}
-  save();acts();yyAfter=what+'，花了 '+yuan(amt)+'，你還有 '+yuan(coin);const v=$('yytip'),w=100*yyMult(),m=Math.floor(yyPurse()/w)*w;if(m>=w)v.limit(m);else yyLabels();return true}
+  save();acts();yyAfter=what+'，花了 '+yuan(amt)+'，你還有 '+yuan(coin);const v=$('yytip'),w=100*yyMult(),m=Math.floor(yyPurse()/w)*w;if(m>=w&&v.limit)v.limit(m);else yyLabels();return true}
 function yyTip(){const x=yyAmt,q=x/100/yyMult();if(!yyPay(x,'打賞燕燕'))return; // 給越多，反應越大
 if(q<5)yyPlay(yyPick(['kiss-1','kiss-2']),YYL.kiss,{kiss:true});
 else if(q<20){if(Math.random()<.5)yyPlay('big-heart-kiss',YYL.bigheart,{kiss:true});else yyPlay('closeup-kiss',YYL.closeup,{kiss:true})}
