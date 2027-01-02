@@ -117,7 +117,7 @@ s{opacity:.75}.cash{font-size:26px;font-weight:900}.cash s{font-size:20px;margin
 <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
 <script src="peerjs.min.js"></script>
 <script src="room.js?v=8"></script>
-<script src="holdem.js?v=6"></script>
+<script src="holdem.js?v=8"></script>
 <script>
 // ---------- 牌：id = 點數*4+花色，數字越大牌越大 ----------
 const R=['3','4','5','6','7','8','9','10','J','Q','K','A','2'],S=['♣','♦','♥','♠'],SN=['梅花','方塊','紅心','黑桃'];
@@ -222,7 +222,7 @@ const $=i=>document.getElementById(i),POOL={東方不敗:2,張無忌:1,阿土伯
 let NAMES=['你','阿土伯','孫小美','張無忌']; // 對手名字
 // 房間等級：一張多少錢、要有多少錢才能進
 // 每一級的門檻和賭注都多一個零。b 是大老二一張多少錢，t 是德州撲克的大盲
-const LV=[{n:'小賭房',b:50,t:100,need:0},{n:'中賭房',b:500,t:1000,need:50000},{n:'大戶房',b:5000,t:10000,need:500000},{n:'賭神房',b:50000,t:100000,need:5000000}].map(v=>Object.defineProperty(v,'bet',{get(){return v[game]}})),START=5000,LOW=1000,AID=2000,TIMES=3;
+const LV=[{n:'小賭房',b:50,t:100,need:0},{n:'中賭房',b:500,t:1000,need:50000},{n:'大戶房',b:5000,t:10000,need:500000},{n:'賭神房',b:50000,t:100000,need:5000000}].map(v=>Object.defineProperty(v,'bet',{get(){return v[game]}})),START=5000,LOW=1000,TIMES=3,FULL=5000; // FULL：利息滾到這麼多就破產
 const spare=()=>G?.tx&&!G.over?Math.max(0,coin-G.st[0]):coin,purse=()=>G?.tx&&!G.over?G.base:coin; // 可以花的錢；報給別人的錢
 function spend(x){coin-=x;if(G?.tx&&!G.over)G.base-=x}
 let coin=START,stats={n:0,w:0,run:0,best:0,max:0},level=0;
@@ -476,7 +476,7 @@ function finish(w,t){
   if(w===0)mineD=pot;if(bal[w]!==null)bal[w]+=pot;
   coin=Math.max(0,from+mineD);
   stats.n++;if(w===0){stats.w++;stats.run++;stats.best=Math.max(stats.best,stats.run);stats.max=Math.max(stats.max,pot)}else stats.run=0;
-  const up=LV.reduce((a,v,i)=>v.need&&from<v.need&&coin>=v.need?i:a,0);
+  const up=LV.reduce((a,v,i)=>v.need&&from<v.need&&canGo(v)?i:a,0);
   G.result={w,rows,pot,t,from,up,d:mineD};if(net)net.room.presence({coin,st:stats}).catch(()=>{});
   save();draw(w);chips(w===0,tier(G.bet));result();
 }
@@ -606,36 +606,63 @@ $('hint').onclick=()=>{if(notMe())return;
 function open(html,on,late=60){halt();const P=$('panel');P.innerHTML=html;P.hidden=false;P.scrollTop=0;$('game').inert=true;P.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset,b)};setTimeout(()=>$('pt')?.focus(),late)}
 function close(){scene=1;$('panel').hidden=true;$('game').hidden=false;$('game').inert=false}
 function back(id){close();draw();setTimeout(()=>$(id).focus(),60);if(net||G.turn||G.tx)wait(next)}
+// 金額拉桿：旁白上下滑一次差一格，用手拖就看拉到哪裡。頭尾各多留一格，這樣停在頭尾再滑也會念金額
+function slide(e,o){
+  let v=o.value;const grid=()=>o.min+Math.floor((v-o.min)/o.step)*o.step,tell=()=>{e.setAttribute('aria-valuetext',o.text(v));o.on(v)},put=()=>{e.value=grid();e.old=+e.value};
+  e.limit=m=>{o.max=m;e.step=o.step;e.min=o.min-o.step;e.max=o.min+(Math.ceil((m-o.min)/o.step)+1)*o.step;v=Math.max(o.min,Math.min(m,v));put();tell()};e.limit(o.max);
+  e.oninput=()=>{const n=+e.value;v=Math.max(o.min,Math.min(o.max,v+n-e.old));e.old=n;tell();clearTimeout(e.t);e.t=setTimeout(put,400)};
+}
 const btn=(k,v,t,c='',p)=>`<button data-${k}="${v}" class="${c}"${p===undefined?'':` aria-pressed="${p}"`}>${t}</button>`;
 function fresh(){if(game==='t'&&(!net||net.host))return TX.deal(true);if(net)return net.host?netDeal(true):askNext();invite();deal()}
 function home(){
-  scene=0;music();
+  scene=0;music();tick();const nw=news;news='';
   open(`<div class="fan" aria-hidden="true">${[51,46,41,0].map((c,i)=>`<span class="${cls(c)}" style="transform:rotate(${i*9-13}deg) translateY(${Math.abs(i-1.5)*6}px)">${cardIn(c)}</span>`).join('')}</div>
-  <h1 id="pt" tabindex="-1">賭神牌桌</h1><p class="cash">你有 ${yuan(coin)}</p>${renew?`<p><b>改版了，大家的錢和戰績都重新開始，每個人 ${yuan(START)}。</b></p>`:''}
-  <div class="col">${['b','t'].map(g=>btn('g',g,GN[g]+(half(g)?'，有一局還沒打完':''),'main')).join('')}${btn('a','code','輸入朋友的房間號碼')}${coin<LOW?btn('a','fill','補資金'):''}${btn('a','stat','我的戰績')}${btn('a','set','設定')}</div>`,
-  d=>{if(d.g){pick2(d.g);return rooms()}({code:()=>netHome(),fill:()=>refill(),stat:record,set:()=>settings(home)})[d.a]()});
+  <h1 id="pt" tabindex="-1">賭神牌桌</h1><p class="cash">你有 ${yuan(coin)}</p>${renew?`<p><b>改版了，大家的錢和戰績都重新開始，每個人 ${yuan(START)}。</b></p>`:''}${nw?`<p><b>${nw}</b></p>`:''}${cfg.owe?`<p>${MAID}說：「你還欠錢莊 ${yuan(debt())}，要記得還喔」</p>`:''}
+  <div class="col">${['b','t'].map(g=>btn('g',g,GN[g]+(half(g)?'，有一局還沒打完':''),'main')).join('')}${cfg.owe&&coin?btn('a','repay',`還錢，欠 ${yuan(debt())}`):''}${btn('a','code','輸入朋友的房間號碼')}${coin<LOW?btn('a','fill',fillT()):''}${btn('a','stat','我的戰績')}${btn('a','set','設定')}</div>`,
+  d=>{if(d.g){pick2(d.g);return rooms()}({code:()=>netHome(),fill:()=>refill(),repay,stat:record,set:()=>settings(home)})[d.a]()});
 }
-const today=()=>{const d=new Date();return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`},aidLeft=()=>cfg.aid?.d===today()?Math.max(0,TIMES-cfg.aid.n):TIMES;
+// ---------- 補錢、借錢、破產 ----------
+// cfg.helped：補過幾次，一支手機一共三次；cfg.owe：{p 還沒還的本金, i 利息, d 上次算利息那天}；cfg.broke：破產過幾次
+const today=()=>{const d=new Date(),z=x=>String(x).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`},helpLeft=()=>Math.max(0,TIMES-(cfg.helped||0)),debt=()=>cfg.owe?cfg.owe.p+cfg.owe.i:0,rate1=()=>Math.ceil(cfg.owe.p/10);
+const fillT=()=>helpLeft()?`補到 ${yuan(START)}`:cfg.owe?'申請破產':'跟錢莊借錢';
+const canGo=v=>coin>=v.need&&!(cfg.owe&&v.need),whyNot=v=>cfg.owe&&v.need?`欠錢莊的錢還清了，才能進${v.n}`:`錢不夠，還差 ${yuan(v.need-coin)}`;
+let news='';
+function tick(){ // 有打開遊戲的那天才算利息，一天一次
+  const o=cfg.owe,t=today();if(!o||!(t>o.d))return;o.i+=rate1();o.d=t;
+  if(o.i<FULL)news=`錢莊來算利息了，今天加 ${yuan(rate1())}，現在一共欠 ${yuan(debt())}。再過 ${Math.ceil((FULL-o.i)/rate1())} 個有玩的日子還沒還清，就會破產。`;
+  else if(coin>=debt()){const x=debt();coin-=x;cfg.owe=null;news=`利息滾到上限了，錢莊直接收走 ${yuan(x)}，你還清了。`}
+  else{bust();news=`利息滾到 ${yuan(FULL)} 還沒還清，你破產了。欠的錢都清掉，從 ${yuan(START)} 重新開始，戰績歸零。`}
+  save();
+}
+function bust(){cfg.owe=null;cfg.broke=(cfg.broke||0)+1;coin=START;stats={n:0,w:0,run:0,best:0,max:0};foes={};level=0;G=null;shelf.b=shelf.t=null}
+const after=(t,p)=>open(`<h2 id="pt" tabindex="-1">${t}</h2>${p?`<p>${p}</p>`:''}<div class="col">${btn('a','new','選房間','main')}${btn('a','home','回到首頁')}</div>`,d=>d.a==='new'?rooms():home(),700);
 function refill(){
-  if(coin>=LOW)return home();const left=aidLeft();
-  if(!left)return open(`<h2 id="pt" tabindex="-1">今天的 ${TIMES} 次補資金用完了，你有 ${yuan(coin)}</h2><p>明天可以再補。${coin?'現在還可以用剩下的錢玩小賭房。':''}</p><div class="col">${coin?btn('a','new','選房間','main'):''}${btn('a','home','回到首頁',coin?'':'main')}</div>`,d=>d.a==='new'?rooms():home());
-  coin+=AID;cfg.aid={d:today(),n:TIMES-left+1};save();chips(true,0);
-  open(`<h2 id="pt" tabindex="-1">補了 ${yuan(AID)}，你有 ${yuan(coin)}</h2><p>今天還可以補 ${left-1} 次。這是遊戲裡的錢，不用付錢，也不能換成真的錢。</p><div class="col">${btn('a','new','選房間','main')}${btn('a','home','回到首頁')}</div>`,d=>d.a==='new'?rooms():home(),700);
+  if(coin>=LOW)return home();const left=helpLeft(),ask=(t,p,ok,f)=>open(`<h2 id="pt" tabindex="-1">${t}</h2>${p.map(x=>`<p>${x}</p>`).join('')}<div class="col">${btn('a','ok',ok,'main')}${coin?btn('a','new','先用剩下的錢玩小賭房'):''}${btn('a','home','回到首頁')}</div>`,d=>d.a==='ok'?(f(),save()):d.a==='new'?rooms():home());
+  if(left)return ask(`要補到 ${yuan(START)} 嗎？你現在有 ${yuan(coin)}`,[`這支手機一輩子只能補 ${TIMES} 次，還剩 ${left} 次。不用還，也不用付真的錢。`],`補到 ${yuan(START)}`,()=>{coin=START;cfg.helped=(cfg.helped||0)+1;save();chips(true,0);after(`補好了，你有 ${yuan(coin)}`,left>1?`一輩子還可以補 ${left-1} 次。`:'三次都用完了，下次輸光就要跟錢莊借錢。')});
+  if(!cfg.owe)return ask(`要跟錢莊借 ${yuan(START)} 嗎？你現在有 ${yuan(coin)}`,['這是遊戲裡的錢，不是真的借錢。',`利息一天 10%，就是 ${yuan(START/10)}，有打開遊戲的那天才算。隨時可以還，越早還越省。`,`利息滾到 ${yuan(FULL)} 還沒還清，就會破產。沒還清以前，不能進中賭房以上，也不能再借。`],`借 ${yuan(START)}`,()=>{coin+=START;level=0;cfg.owe={p:START,i:0,d:today()};save();chips(true,0);after(`借到了，你有 ${yuan(coin)}`,`欠錢莊 ${yuan(debt())}。要還錢的話，首頁有還錢的按鈕。`)});
+  ask('確定要申請破產嗎？',[`你有 ${yuan(coin)}，欠錢莊 ${yuan(debt())}。`,`破產以後，欠的錢全部清掉，從 ${yuan(START)} 重新開始，但是戰績會歸零，還會留下破產的紀錄。`],'確定破產',()=>{bust();save();chips(false,1);after(`你破產了，重新拿到 ${yuan(coin)}`,`這是第 ${cfg.broke} 次破產。欠的錢都清掉了，加油。`)});
 }
-const roomBtn=(v,i,main)=>{const miss=v.need-coin;return `<button data-lv="${i}" class="${main?'main':''}"${miss>0?' aria-disabled="true"':''}>${v.n}，${ruleText(v)}${miss>0?`，還差 ${yuan(miss)}`:''}</button>`};
-const best=()=>LV.reduce((a,v,i)=>coin>=v.need?i:a,0);
-function rooms(){renew=false; // 選好遊戲以後：繼續、選房間、連線都在同一頁
+function repay(){
+  if(!cfg.owe)return home();const all=debt(),max=Math.min(coin,all),min=Math.min(500,max);let amt=max>=all?all:min;if(!coin)return home();
+  open(`<h2 id="pt" tabindex="-1">你欠錢莊 ${yuan(all)}，要還多少？</h2><p>本金 ${yuan(cfg.owe.p)}，利息 ${yuan(cfg.owe.i)}。你有 ${yuan(coin)}。還的錢先扣利息，再扣本金。</p>${max>min?`<p class="cash" id="amt" aria-hidden="true"></p><div class="bar"><input type="range" id="pay" aria-label="還多少，一次 500 元"></div>`:''}<div class="col">${btn('a','ok',`還 ${yuan(amt)}`,'main')}${btn('a','x','先不還，回到首頁')}</div>`,d=>{
+    if(d.a==='x')return home();const o=cfg.owe,i=Math.min(o.i,amt);coin-=amt;o.i-=i;o.p-=amt-i;if(!debt())cfg.owe=null;save();chips(false,0);
+    after(cfg.owe?`還了 ${yuan(amt)}，還欠 ${yuan(debt())}`:'還清了，你不欠錢莊了',`你有 ${yuan(coin)}。`)});
+  if(max>min)slide($('pay'),{min,max,step:500,value:amt,text:yuan,on:v=>{amt=v;$('amt').textContent=`還 ${yuan(v)}`;document.querySelector('#panel [data-a=ok]').textContent=v===all?`全部還清，${yuan(v)}`:`還 ${yuan(v)}`}});
+}
+const roomBtn=(v,i,main)=>{const miss=v.need-coin,lock=cfg.owe&&v.need;return `<button data-lv="${i}" class="${main?'main':''}"${miss>0||lock?' aria-disabled="true"':''}>${v.n}，${ruleText(v)}${lock?'，要先還清錢莊':miss>0?`，還差 ${yuan(miss)}`:''}</button>`};
+const best=()=>LV.reduce((a,v,i)=>canGo(v)?i:a,0);
+function rooms(){renew=false;tick();if(news)return home(); // 選好遊戲以後：繼續、選房間、連線都在同一頁
   if(!coin&&!half(game))return refill();const t=game==='t';
   open(`<h2 id="pt" tabindex="-1">${GN[game]}，你有 ${yuan(coin)}</h2>${half(game)?`<div class="col">${btn('a','go','繼續上一局','main')}</div>`:''}
   <h3>跟電腦玩，選房間</h3><p>越高級的房間，電腦越厲害。</p>${t?TX.seatBox():''}<div class="col">${LV.map((v,i)=>roomBtn(v,i,i===best()&&!half(game))).join('')}</div>
-  <div class="col">${btn('a','net','跟朋友連線玩')}${coin<LOW?btn('a','fill','補資金'):''}${btn('a','rule','玩法說明')}${btn('a','home','回到首頁')}</div>`,d=>{
+  <div class="col">${btn('a','net','跟朋友連線玩')}${coin<LOW?btn('a','fill',fillT()):''}${btn('a','rule','玩法說明')}${btn('a','home','回到首頁')}</div>`,d=>{
     if(d.a)return({go:resume,net:()=>netHome(),fill:refill,rule:()=>t?TX.rules(rooms):rules(rooms),home})[d.a]();
-    const v=LV[d.lv];if(coin<v.need)return say(`錢不夠，還差 ${yuan(v.need-coin)}`,false);
-    giveUp(`去${v.n}`,()=>{if(coin<v.need)return rooms();level=+d.lv;fresh()},rooms)});
+    const v=LV[d.lv];if(!canGo(v))return say(whyNot(v),false);
+    giveUp(`去${v.n}`,()=>{if(!canGo(v))return rooms();level=+d.lv;fresh()},rooms)});
   if(t)TX.seatPick();
 }
 function record(){
-  open(`<h2 id="pt" tabindex="-1">我的戰績</h2><ul><li>現在有 ${yuan(coin)}</li><li>大老二：玩了 ${stats.n} 局，贏了 ${stats.w} 局，最多連贏 ${stats.best} 局，現在連贏 ${stats.run} 局，一局最多贏 ${yuan(stats.max)}</li><li>德州撲克：玩了 ${stats.t?.n||0} 局，贏了 ${stats.t?.w||0} 局，一局最多贏 ${yuan(stats.t?.max||0)}</li><li>可以進的最高房間：${LV[best()].n}</li></ul>${btn('a','x','回到首頁','main')}`,()=>home());
+  open(`<h2 id="pt" tabindex="-1">我的戰績</h2><ul><li>現在有 ${yuan(coin)}</li><li>大老二：玩了 ${stats.n} 局，贏了 ${stats.w} 局，最多連贏 ${stats.best} 局，現在連贏 ${stats.run} 局，一局最多贏 ${yuan(stats.max)}</li><li>德州撲克：玩了 ${stats.t?.n||0} 局，贏了 ${stats.t?.w||0} 局，一局最多贏 ${yuan(stats.t?.max||0)}</li><li>可以進的最高房間：${LV[best()].n}</li><li>補錢：用了 ${cfg.helped||0} 次，還剩 ${helpLeft()} 次</li>${cfg.owe?`<li>欠錢莊 ${yuan(debt())}</li>`:''}${cfg.broke?`<li>破產過 ${cfg.broke} 次</li>`:''}</ul>${btn('a','x','回到首頁','main')}`,()=>home());
 }
 // ---------- 荷官燕燕 ----------
 const any1=a=>a[Math.random()*a.length|0],MAID='燕燕';
@@ -780,7 +807,7 @@ function giveUp(label,go,ret){
   open(`<h2 id="pt" tabindex="-1">放棄這局要賠 ${yuan(pay)}，確定嗎？</h2><p>你還剩 ${h.length} 張${why?`，${why}`:''}。</p><div class="col">${btn('a','x','不放棄，繼續打','main')}${btn('a','ok',`確定放棄，賠 ${yuan(pay)}`)}</div>`,d=>{
     if(d.a==='x')return ret();
     const from=coin;coin-=pay;stats.n++;stats.run=0;G.over=true;save();if(net)drop();chips(false,1);
-    open(`<h2 id="pt" tabindex="-1">你放棄了，賠了 ${yuan(pay)}</h2><p class="cash"><s aria-hidden="true">${yuan(from)}</s>你現在有 ${yuan(coin)}</p><div class="col">${btn('a','go',coin?label:'補資金','main')}${btn('a','home','回到首頁')}</div>`,e=>e.a==='home'?home():coin?go():refill(),900)});
+    open(`<h2 id="pt" tabindex="-1">你放棄了，賠了 ${yuan(pay)}</h2><p class="cash"><s aria-hidden="true">${yuan(from)}</s>你現在有 ${yuan(coin)}</p><div class="col">${btn('a','go',coin?label:fillT(),'main')}${btn('a','home','回到首頁')}</div>`,e=>e.a==='home'?home():coin?go():refill(),900)});
 }
 function menu(){
   if(G.tx)return TX.menu();
@@ -804,7 +831,10 @@ function rules(ret){
   <li>拉了：手上剩最後一手，也就是一張、一對，或剛好一組五張，就會叮一聲，報誰拉了。拉了以後不能拆牌，只能整手一起出。</li>
   <li>Pass 之後，同一輪再輪到你還是可以出。連續三個人 pass，最後出牌的人重新出。</li>
   <li>算錢：輸的人照剩下的張數付給贏家。每有一張老二乘以 2，剩 10 張以上再乘以 2。最多輸到 0 元，不會欠錢。打到一半放棄也算輸，照手上剩下的牌賠錢。</li>
-  <li>資金：一開始有 5,000 元，剩不到 1,000 元可以補 2,000 元，一天最多三次。這是遊戲裡的錢，不能儲值，也不能換成真的錢。錢存在這支手機的瀏覽器裡。</li>
+  <li>資金：一開始有 5,000 元，錢存在這支手機的瀏覽器裡。這是遊戲裡的錢，不能儲值，也不能換成真的錢。</li>
+  <li>補錢：錢低於 1,000 元，可以補到 5,000 元，這支手機一輩子三次，不用還。</li>
+  <li>借錢：三次用完又低於 1,000 元，可以跟錢莊借 5,000 元，一次只能借一筆。利息每天 10%，有打開遊戲的那天才算，隨時可以還。沒還清以前，不能進中賭房以上。</li>
+  <li>破產：利息滾到 5,000 元還沒還清就破產；那時候錢夠的話，會直接收走還清。借來的錢又輸光，也可以自己申請破產。破產以後，欠的錢清掉，從 5,000 元重新開始，戰績歸零。</li>
   <li>房間：${LV.map(v=>`${v.n}${ruleText(v)}`).join('；')}。</li>
   <li>點對手：可以看他的戰績，打招呼，或丟東西嚇他。丟什麼是隨機的，可能是炸彈、雞蛋或開槍，10 秒一次。</li>
   <li>點自己：看你有多少錢和戰績，邀請朋友，設定，或離開。</li>
@@ -828,9 +858,9 @@ function result(){
   ${r.w?`<p>${NAMES[r.w]}贏了 ${yuan(r.pot)}，說：「${q(CHEER)}」</p>`:''}
   ${cfg.maid==='none'?'':`<p>荷官${MAID}說：「${stats.run>1?`你連贏 ${stats.run} 局了，`:''}${line}」</p>`}
   ${r.up&&!net?`<p><b>恭喜，你可以進${LV[r.up].n}了！</b></p>`:''}
-  ${low||!coin?`<p><b>${!coin?'你的錢輸光了，可以補資金。':net?'你的錢不夠這個房間的門檻了。':`錢低於${LV[level].n}的門檻，要換到別的房間。`}</b></p>`:''}
+  ${low||!coin?`<p><b>${!coin?'你的錢輸光了，可以'+fillT()+'。':net?'你的錢不夠這個房間的門檻了。':`錢低於${LV[level].n}的門檻，要換到別的房間。`}</b></p>`:''}
   <ul><li>${r.t}，全部出完。</li>${r.rows.map(x=>`<li>${x}</li>`).join('')}</ul>
-  <div class="col">${!coin||low?(net?'':btn('a',coin?'room':'fill',coin?'選房間':'補資金','main')):next}${r.up&&!net?btn('a','up',`去${LV[r.up].n}`):''}${!net&&coin&&!low?btn('a','room','換房間'):''}${coin&&coin<LOW&&!net?btn('a','fill','補資金'):''}${btn('a','home',net?'離開房間':'回到首頁')}</div>`,
+  <div class="col">${!coin||low?(net?'':btn('a',coin?'room':'fill',coin?'選房間':fillT(),'main')):next}${r.up&&!net?btn('a','up',`去${LV[r.up].n}`):''}${!net&&coin&&!low?btn('a','room','換房間'):''}${coin&&coin<LOW&&!net?btn('a','fill',fillT()):''}${btn('a','home',net?'離開房間':'回到首頁')}</div>`,
   d=>({new:deal,swap:fresh,room:rooms,fill:refill,up:()=>{level=r.up;fresh()},home:net?leave:home})[d.a](),60000);
   const h=$('pt'),go=()=>{if($('pt')===h)h.focus()}; // 籌碼聲、燕燕講完，再讓旁白念結果
   setTimeout(()=>{if($('pt')===h&&!(cfg.maid!=='none'&&maidSay(line,()=>setTimeout(go,150))))go()},1000);
@@ -898,14 +928,14 @@ function openRoom(){
   if(!coin)return refill();
   open(`<h2 id="pt" tabindex="-1">${GN[game]}，要開哪一種房間？你有 ${yuan(coin)}</h2>${game==='t'?TX.seatBox():''}<div class="col">${LV.map((v,i)=>roomBtn(v,i,i===best())).join('')}${btn('a','own','開特定房間，自己訂規則')}${btn('a','x','回上一步')}</div>`,d=>{
     if(d.a)return d.a==='own'?ownRoom():netHome();
-    const v=LV[d.lv];if(coin<v.need)return say(`錢不夠，還差 ${yuan(v.need-coin)}`,false);enter(true,null,v)});
+    const v=LV[d.lv];if(!canGo(v))return say(whyNot(v),false);enter(true,null,v)});
   if(game==='t')TX.seatPick();
 }
 function ownRoom(){
   const g=(k,t,o)=>`<div class="set"><span aria-hidden="true">${t}</span><select id="${k}" aria-label="${t}">${o.map(v=>`<option value="${v}">${v?yuan(v):'不限'}</option>`).join('')}</select></div>`;
   open(`<h2 id="pt" tabindex="-1">特定房間，你有 ${yuan(coin)}</h2>${g('obet',game==='t'?'大盲多少錢':'一張多少錢',[10,50,100,500,1000,5000,10000,50000,100000])}${g('oneed','要有多少錢才能進',[0,5000,10000,50000,100000,500000,1000000,5000000])}<div class="col">${btn('a','go','開房間','main')}${btn('a','x','回上一步')}</div>`,d=>{
     if(d.a==='x')return openRoom();const v={n:'特定房間',bet:+$('obet').value,need:+$('oneed').value};
-    if(coin<v.need)return say(`你自己的錢也要夠，還差 ${yuan(v.need-coin)}`,false);enter(true,null,v)});
+    if(coin>=v.need&&!canGo(v))return say(whyNot(v),false);if(coin<v.need)return say(`你自己的錢也要夠，還差 ${yuan(v.need-coin)}`,false);enter(true,null,v)});
 }
 
 const REASON=()=>oops('連不上連線服務，請檢查網路。');
@@ -935,8 +965,8 @@ const others=()=>net.room.peers().filter(p=>!p.sameTab&&p.kind!=='agent'&&p.pres
 const mePeer=()=>net.room.peers().find(p=>p.sameTab)?.peer;
 function askRule(v){ // 朋友先聽規則，同意而且錢夠才進去
   pick2(v.g==='t'?'t':'b');G=null;net.rule={g:game,n:clean(v.n,'房間'),bet:Math.max(1,Number(v.bet)||5),need:Math.max(0,Number(v.need)||0)};
-  const ok=coin&&coin>=net.rule.need;
-  open(`<h2 id="pt" tabindex="-1">${GN[game]}，${net.rule.n}，${ruleText(net.rule)}</h2><p>你有 ${yuan(coin)}${ok?'。':coin?`，還差 ${yuan(net.rule.need-coin)}，現在進不去。`:'，要先回首頁補資金。'}</p><div class="col">${ok?btn('a','ok','加入','main'):''}${btn('a','x','離開')}</div>`,d=>{
+  const ok=coin&&canGo(net.rule);
+  open(`<h2 id="pt" tabindex="-1">${GN[game]}，${net.rule.n}，${ruleText(net.rule)}</h2><p>你有 ${yuan(coin)}${ok?'。':coin>=net.rule.need&&coin?`。${whyNot(net.rule)}。`:coin?`，還差 ${yuan(net.rule.need-coin)}，現在進不去。`:'，要先回首頁補錢。'}</p><div class="col">${ok?btn('a','ok','加入','main'):''}${btn('a','x','離開')}</div>`,d=>{
     if(d.a==='x')return leave();if(others().find(p=>p.peer===net.boss)?.presence.full)return oops('房間滿了。');
     net.room.presence({name:cfg.name,sex:cfg.sex,coin,st:stats}).catch(()=>{});net.joined=true;lobby()});
 }
@@ -1080,6 +1110,6 @@ function watch(){ // 斷線超過 15 秒：朋友由電腦代打；房主不見�
   if(notes.length&&!timer)return wait(()=>next(),0);
   if(!timer)next();
 }
-function start(){document.body.classList.toggle('dark',cfg.face!=='light');const c=new URLSearchParams(location.search).get('room');/^\d{4}$/.test(c||'')?netHome(c):home()}
+function start(){tick();document.body.classList.toggle('dark',cfg.face!=='light');const c=new URLSearchParams(location.search).get('room');/^\d{4}$/.test(c||'')?netHome(c):home()}
 start();
 </script></body></html>

@@ -384,7 +384,7 @@ function settleUp(e){
   if(net?.spect||G.paid)return;G.paid=true;
   const from=G.base;coin=Math.max(0,from+d[0]);const S=stats.t=stats.t||{n:0,w:0,max:0,run:0};S.n++;if(won[0]&&d[0]>0){S.w++;S.run=(S.run||0)+1;S.max=Math.max(S.max,d[0])}else S.run=0;
   for(let i=1;i<G.n;i++){const F=foes[NAMES[i]]=foes[NAMES[i]]||{n:0,w:0,sum:0};F.n++;F.sum+=d[i];if(won[i])F.w++}
-  G.up=LV.reduce((a,v,i)=>v.need&&from<v.need&&coin>=v.need?i:a,0);
+  G.up=LV.reduce((a,v,i)=>v.need&&from<v.need&&canGo(v)?i:a,0);
   if(net)net.room.presence({coin,st:stats,rdy:G.id}).catch(()=>{});
 }
 function result(){
@@ -399,8 +399,8 @@ function result(){
   const again=net&&!net.host?btn('a','new','下一局','main'):btn('a','new','再來一局','main')+btn('a','swap',net?'換電腦對手，再來一局':'換一桌對手，再來一局');
   const title=(other?other+'。':'')+head.replace('MINE',mineWin);
   open(`<h2 id="pt" tabindex="-1">${title}</h2>${rows}<p class="cash"><s aria-hidden="true">${yuan(E.from)}</s>你現在有 ${yuan(coin)}</p>${cfg.maid==='none'||small?'':`<p>荷官${MAID}說：「${ml}」</p>`}
-  ${G.up&&!net?`<p><b>恭喜，你可以進${LV[G.up].n}了！</b></p>`:''}${low?`<p><b>${!coin?'你的錢輸光了，可以補資金。':net?'你的錢不夠這個房間的門檻了。':`錢低於${LV[level].n}的門檻，要換到別的房間。`}</b></p>`:''}
-  <div class="col">${low?(net?'':btn('a',coin>=LV[0].bet?'room':'fill',coin>=LV[0].bet?'選房間':'補資金','main')):again}${G.up&&!net?btn('a','up',`去${LV[G.up].n}`):''}${!net&&!low?btn('a','room','換房間或人數'):''}${coin<LOW&&!net?btn('a','fill','補資金'):''}${btn('a','home',net?'離開房間':'回到首頁')}</div>`,
+  ${G.up&&!net?`<p><b>恭喜，你可以進${LV[G.up].n}了！</b></p>`:''}${low?`<p><b>${!coin?'你的錢輸光了，可以'+fillT()+'。':net?'你的錢不夠這個房間的門檻了。':`錢低於${LV[level].n}的門檻，要換到別的房間。`}</b></p>`:''}
+  <div class="col">${low?(net?'':btn('a',coin>=LV[0].bet?'room':'fill',coin>=LV[0].bet?'選房間':fillT(),'main')):again}${G.up&&!net?btn('a','up',`去${LV[G.up].n}`):''}${!net&&!low?btn('a','room','換房間或人數'):''}${coin<LOW&&!net?btn('a','fill',fillT()):''}${btn('a','home',net?'離開房間':'回到首頁')}</div>`,
   x=>({new:()=>net&&!net.host?askNext():deal(),swap:()=>deal(true),room:rooms,fill:refill,up:()=>{level=G.up;deal(true)},home:net?leave:home})[x.a](),60000);
   const h=$('pt'),f=()=>{if($('pt')===h)h.focus()};if(!small)chips(d>0,tier(G.bet));save();
   setTimeout(()=>{if($('pt')===h&&!(cfg.maid!=='none'&&!small&&maidSay(ml,()=>setTimeout(f,150))))f()},small?60:1000);
