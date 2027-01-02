@@ -150,7 +150,7 @@ main{min-height:calc(100vh - 70px)}
 <label for="leadN">輸入秒數，0 到 3</label>
 <input id="leadN" type="number" inputmode="decimal" min="0" max="3" step="0.1">
 <p class="sub">邊播邊按定格定終點時，會自動往前退這麼多，補上按鍵的時間差。</p>
-<p class="sub">版本 26</p>
+<p class="sub">版本 27</p>
 </div></section>
 </main>
 <div id="bar"><nav aria-label="分頁"><button id="tHome" aria-current="page">音頻</button><button id="tEdit">剪輯</button><button id="tSet">設定</button></nav></div>
@@ -404,7 +404,10 @@ function pin(i,w){
   if(on&&(fresh(i)||p.a===0&&p.b===dur())){say('請先拉起點和終點，框好這一段');return}
   if(on&&p.b-p.a<10){say('起點和終點靠在一起，還不能鎖定');return}
   note('鎖定');last=[i,w];aim=i;if(!player)spot=null;const n=prs.length;p.la=p.lb=on;p.live=false;tail();show();
-  say(on?seg(i)+' 已鎖定'+(prs.length>n?'，'+seg(prs.length-1)+' 出現了':''):'已解除鎖定'+(prs.length<n?'，'+seg(n-1)+' 收起來了':''))}
+  say(on?seg(i)+' 已鎖定，'+fmt(p.a)+'到 '+fmt(p.b)+(prs.length>n?'，'+seg(prs.length-1)+' 出現了':''):'已解除鎖定'+(prs.length<n?'，'+seg(n-1)+' 收起來了':''))}
+// A finger that slips during a double tap must not move anything: a drag starts only after SLIP px, and counts from there.
+const SLIP=24;
+const slid=e=>{let d=e.clientX-drag.x;if(drag.moved)return d;if(Math.abs(d)<SLIP)return null;drag.x+=Math.sign(d)*SLIP;return e.clientX-drag.x};
 function handle(r,i,w){
   r.addEventListener('input',()=>{ // VoiceOver swipes and arrow keys: apply as a relative move
     const d=+r.value-r.last;
@@ -414,7 +417,7 @@ function handle(r,i,w){
   r.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   r.addEventListener('mousedown',e=>{e.preventDefault();r.focus()});
   r.addEventListener('pointerdown',e=>{drag={i,w,x:e.clientX,p:prs[i][w],v:prs[i][w],moved:false,carry:closed(i,w),t:performance.now()};try{r.setPointerCapture(e.pointerId)}catch{}});
-  r.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(!drag.moved&&Math.abs(d)<8)return;
+  r.addEventListener('pointermove',e=>{if(!drag)return;const d=slid(e);if(d===null)return;
     if(!drag.moved){stop();note('移動',w+i)}
     drag.moved=true;drag.t=performance.now();put(i,w,snap(drag.p+d/($('cv').clientWidth-2*PAD)*dur()),drag.carry);drag.v=prs[i][w];draw();tell()});
   const drop=e=>{if(!drag)return;const {moved:m,carry}=drag;drag=null;hush();touched=performance.now();if(e.type==='pointerup')wake();
@@ -435,7 +438,7 @@ function handle(r,i,w){
   q.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   q.addEventListener('mousedown',e=>{e.preventDefault();r.focus()});
   q.addEventListener('pointerdown',e=>{drag={head:false,x:e.clientX,p:pos(),v:pos(),moved:false,on:!!(player||chain),t:performance.now()};try{q.setPointerCapture(e.pointerId)}catch{}});
-  q.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(!drag.moved&&Math.abs(d)<8)return;
+  q.addEventListener('pointermove',e=>{if(!drag)return;const d=slid(e);if(d===null)return;
     if(!drag.moved){drag.moved=true;drag.p=drag.v=pos();clearTimeout(snipT);if(drag.on)stop();drag.head=true}
     drag.t=performance.now();drag.v=Math.max(0,Math.min(dur(),Math.round(drag.p+d/($('cv').clientWidth-2*PAD)*dur())));draw();tell()});
   const drop=e=>{if(!drag)return;const {moved:m,on,v}=drag;drag=null;hush();touched=performance.now();if(e.type==='pointerup')wake();
