@@ -472,7 +472,7 @@ function mine(said0='',before,n,who=0){ // 輪到你：先念上一家做了什�
   const end=lead+900+text.length*cfg.speed;
   clearTimeout(dingT);dingT=setTimeout(()=>{if(same()&&cfg.sound)emit((c,out,t)=>{kit(c,out,t).ping(0,1046,.6,.3)},.7)},end+50); // 輕輕叮一聲，音量約原本三分之一
   if(none){clearTimeout(noneT);const go=()=>{if(!same()||!$('panel').hidden)return;cfg.stuck==='auto'?$('pass').click():$('pass').focus()};noneT=setTimeout(go,end)}
-  clearTimeout(nagT);const nag=()=>{if(!same())return;if(!$('panel').hidden||Date.now()-touched<14000){nagT=setTimeout(nag,2000);return}sfx('turn');buzz(150);setTimeout(()=>same()&&$('panel').hidden&&say('還是換你',false),650)};nagT=setTimeout(nag,end+15000); // 只提醒一次
+  clearTimeout(nagT);const nag=()=>{if(!same())return;if(!$('panel').hidden||Date.now()-touched<14000||talking){nagT=setTimeout(nag,2000);return}sfx('turn');buzz(150);setTimeout(()=>same()&&$('panel').hidden&&yyNag(),650)};nagT=setTimeout(nag,end+15000); // 只提醒一次，改唸燕燕撒嬌提醒
   const e=$('table');e.classList.remove('mine');void e.offsetWidth;e.classList.add('mine');
 }
 let touched=0;for(const t of['click','input','touchstart'])document.addEventListener(t,()=>touched=Date.now(),true);
@@ -1185,6 +1185,7 @@ vip:['今晚的燕燕，只穿給你一個人看喔','靠近一點，人家有�
 comfort:['沒關係沒關係，下一把燕燕陪你贏回來','不哭不哭，運氣等一下就回來了','輸一點點而已，你的技術還是最棒的','靠在燕燕這裡休息一下，我們再出發'],
 streak:['連勝耶連勝耶，你今天是賭神本人吧','太神了，燕燕的心跳跟著你一起跳','一直贏一直贏，燕燕最崇拜你了','今天的你閃閃發亮，燕燕眼睛都移不開'],
 coquet:['你都不理人家，人家會難過的','陪燕燕玩一下嘛，一下下就好','人家這麼可愛，你忍心不理我嗎','看人家一眼嘛，燕燕想你了啦'],
+wait:['輪到你囉，燕燕等你等到花都謝了','在想什麼呀，燕燕陪你一起想','出牌囉出牌囉，人家想看你贏嘛','不要讓燕燕等太久，人家會想你'],
 more:['好貪心喔，不過燕燕喜歡，啾','再一個就再一個，不准再要了喔，啾','你要幾個，人家就給你幾個，啾啾'],
 poor:['人家知道你的心意就好，不用勉勉強強喔','錢錢要留著打牌啦，燕燕陪你玩就好','沒關係，你陪著燕燕，人家就很開心了']};
 const yyPick=a=>a[Math.random()*a.length|0];
@@ -1195,6 +1196,7 @@ const yyURL=n=>yyBlobURL('yanyan/'+n+'.mp4.b64','video/mp4');
 function yyCall(){return cfg.sex==='m'?'老闆':cfg.sex==='f'?'女總裁':'朋友'}
 function yyMult(){const n=net&&net.rule?(net.rule.need||0):(LV[level].need||0);return n>=5000000?20:n>=50000?5:1}
 function yySpeak(t){if(cfg.maid==='none'){byLive(t);return}const old=vox,st=Math.random()<.7?'2':'1';if(cfg.rpt!=='vo'&&VOX.get(st)&&VOX.get(st).keys)vox=st;const ok=maidSay(t);vox=old;if(!ok)byLive(t)}
+function yyNag(){if(talking)return;yySpeak(yyPick(Math.random()<.5?YYL.wait:YYL.coquet))} // 太久沒出牌的撒嬌提醒：只出聲或顯示文字，不跳面板、不搶焦點，她正在講話就不疊上去
 function yyKissSfx(){try{unlock();tone([[1400,0,.05],[800,.06,.08],[1400,.22,.05],[800,.28,.08]])}catch(e){}}
 async function yyIdle(){const u=await yyURL(yyVIP?'black-idle':'idle');if(!u)return;yyBig.loop=true;if(yyBig.getAttribute('src')!==u)yyBig.src=u;yyBig.play().catch(()=>{})}
 async function yyPlay(clip,lines,opt){opt=opt||{};$('yyresp').hidden=true;const u=await yyURL(clip);if(u){yyBig.loop=false;yyBig.src=u;yyBig.play().catch(()=>{})}if(opt.kiss)yyKissSfx();if(lines)setTimeout(()=>yySpeak(yyPick(lines)),opt.kiss?350:150)}

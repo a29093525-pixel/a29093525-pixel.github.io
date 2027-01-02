@@ -342,7 +342,7 @@ function cue(before,fxn,k,who,lead){ // 輪到你：前一個人的動作、叮�
   const text=`${before}。換你，${c?`要跟 ${yuan(c)}`:'可以過牌'}`;
   if(cfg.sound)emit((x,out,t)=>{FX[fxn](k)[1](kit(x,out,t,who===null?[0,.2,-1.6]:place(who)));const K=kit(x,out,t,place(0));K.ping(d,1046,.75,.7);K.ping(d+.24,784,.8,.95)},d+1.6,undefined,.95);
   buzz([120,90,120]);lastSay=text;$('say').textContent=text;clearTimeout(cueT);const all=lead+(cfg.sound?650:0);cueT=setTimeout(()=>{if(same()&&$('panel').hidden)say(text)},all);
-  clearTimeout(nagT);const nag=()=>{if(!same())return;if(!$('panel').hidden||Date.now()-touched<14000){nagT=setTimeout(nag,2000);return}sfx('turn');buzz(150);setTimeout(()=>same()&&$('panel').hidden&&say('還是換你',false),650)};nagT=setTimeout(nag,all+900+text.length*cfg.speed+15000);
+  clearTimeout(nagT);const nag=()=>{if(!same())return;if(!$('panel').hidden||Date.now()-touched<14000||talking){nagT=setTimeout(nag,2000);return}sfx('turn');buzz(150);setTimeout(()=>same()&&$('panel').hidden&&yyNag(),650)};nagT=setTimeout(nag,all+900+text.length*cfg.speed+15000);
   const e=$('table');e.classList.remove('mine');void e.offsetWidth;e.classList.add('mine');
 }
 function press(k){
